@@ -95,7 +95,7 @@
       <div class="css-tank" aria-hidden="true"><i class="tr1"></i><i class="hull"></i><i class="tur"></i><i class="bar"></i><i class="tr2"></i></div>
       <h2>BATTLE OF TANKS</h2>
       <p class="credit">By Manix of KITT Franco-Belge</p>
-      <p class="byk">BY KYRONEXT · BY MANIX</p>
+      <p class="byk">K-4000 · MODE BATAILLE</p>
       <div>
         <button id="intro-go" type="button">ENGAGER LE COMBAT</button>
         <button id="intro-skip" class="skip" type="button">PASSER L’INTRO</button>
@@ -242,7 +242,7 @@
     document.getElementById("hud").classList.add("live");
     startTracker("battle");
     startBattleBed();
-    speakRobot("By Kyronext. By Manix.", true);
+    speakRobot("Systèmes prêts. À toi de jouer.", true);
     last = performance.now();
     if (canvas.requestPointerLock) canvas.requestPointerLock();
     requestAnimationFrame(loop);
@@ -282,21 +282,26 @@
       if (syn) {
         syn.cancel();
         const u = new SpeechSynthesisUtterance(text);
-        u.lang = "en-US";
-        u.rate = 0.72;
-        u.pitch = 0.35;
+        u.lang = "fr-FR";
+        u.rate = 0.82;
+        u.pitch = 0.72;
         u.volume = 1;
-        const pick = () => {
+        let submitted = false;
+        const pick = (fallback = false) => {
+          if (submitted) return;
           const vs = syn.getVoices() || [];
-          const v = vs.find((x) => /en/i.test(x.lang) && /male|david|daniel|george|fred/i.test(x.name))
-            || vs.find((x) => /en/i.test(x.lang))
-            || vs[0];
-          if (v) u.voice = v;
+          if (!vs.length && !fallback) return;
+          const v = vs.find((x) => /^fr-BE/i.test(x.lang))
+            || vs.find((x) => /^fr(?:-|$)/i.test(x.lang));
+          if (v) { u.voice = v; u.lang = v.lang; }
+          submitted = true;
           syn.speak(u);
         };
         if (syn.getVoices().length) pick();
-        else syn.addEventListener("voiceschanged", pick, { once: true });
-        setTimeout(pick, 180);
+        else {
+          syn.addEventListener("voiceschanged", pick, { once: true });
+          setTimeout(() => pick(true), 180);
+        }
       }
     } catch (e) { /* speech optionnelle */ }
     robotBeep();
@@ -577,7 +582,7 @@
         ov.classList.add("show");
         ov.querySelector("h1").textContent = "CHAR DETRUIT";
         ov.querySelectorAll("p")[0].textContent = "Score " + score + " · Vague " + wave + " · Kills " + kills;
-        ov.querySelectorAll("p")[1].textContent = "By Kyronext · By Manix. Redeploie le char.";
+        ov.querySelectorAll("p")[1].textContent = "Bataille terminée. Tu peux redéployer le char.";
         ov.querySelector("button").textContent = "REDEPLOYER";
       }
     } else {

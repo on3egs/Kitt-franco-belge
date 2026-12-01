@@ -9,7 +9,8 @@
     "start": "NODE_ENV=production node dist/index.js",
     "preview": "vite preview --host",
     "check": "tsc --noEmit",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "test:battle-of-tanks-voice": "node scripts/test-battle-of-tanks-voice.cjs"
   },
   "dependencies": {
     "@ffmpeg/core": "^0.12.10",
