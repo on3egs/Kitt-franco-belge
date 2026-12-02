@@ -752,6 +752,7 @@ button,#kitt-kb,#gameOverlay,#kbasicOverlay,#knortonOverlay,.bar,.quick{-webkit-
    <button class="arcadeCard" type="button" data-game-launch="TETRIS"><span class="arcadeArt" aria-hidden="true">▦</span><span><b>TETRIS</b><small>Empile les pièces, complète les lignes et bats ton record.</small><em>RÉFLEXES · RECORD LOCAL</em></span></button>
    <button class="arcadeCard" type="button" data-game-launch="SPACEKR"><span class="arcadeArt" aria-hidden="true">✦</span><span><b>SPACE KNIGHT RIDER</b><small>Défends les secteurs puis affronte le boss KARR-Class.</small><em>ARCADE · 5 SECTEURS</em></span></button>
    <button class="arcadeCard" type="button" data-game-launch="TRONKR"><span class="arcadeArt" aria-hidden="true">⌁</span><span><b>TRON KNIGHT RIDER</b><small>Trace ta route sans toucher les murs ni ta propre lumière.</small><em>SURVIE · COMMANDE AU CLAVIER</em></span></button>
+   <button class="arcadeCard" type="button" data-game-launch="KADIJA"><span class="arcadeArt" aria-hidden="true">◈</span><span><b>KADIJA K4000</b><small>Depuis le cockpit de KARR, vise Michael Knight et KITT.</small><em>TIR · 5 MODES</em></span></button>
   </div>
   <div class="arcadeFoot"><span>KYRONEXT GAME LIBRARY</span><span>ÉCHAP · FERMER</span><span>SON & VOIX GUY</span></div>
  </div>
@@ -2092,7 +2093,7 @@ function closeGameLibrary(){GAME_LIBRARY.classList.remove('show');GAME_LIBRARY.s
 document.getElementById('arcadeClose').addEventListener('click',closeGameLibrary);
 document.getElementById('arcadeReplayVoice').addEventListener('click',()=>playGuyGreeting(lastGuyGreeting<0?undefined:lastGuyGreeting));
 GAME_LIBRARY.addEventListener('click',e=>{if(e.target===GAME_LIBRARY)closeGameLibrary()});
-document.querySelectorAll('[data-game-launch]').forEach(b=>b.addEventListener('click',()=>launchGame(b.dataset.gameLaunch)));
+document.querySelectorAll('[data-game-launch]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.gameLaunch==='KADIJA'){closeGameLibrary();location.href='/static/games/kadija-k4000/';return}launchGame(b.dataset.gameLaunch)}));
 document.addEventListener('keydown',e=>{if(GAME_LIBRARY.classList.contains('show')&&e.key==='Escape'){e.preventDefault();closeGameLibrary()}});
 function gScore(){const score=(game&&game.score)||0;GScore.textContent='SCORE '+String(score).padStart(6,'0');if(!game)return;if(score>game.record){game.record=score;try{localStorage.setItem('kx-game-record-'+game.name,String(score))}catch(e){}}const el=document.getElementById('gameBest');if(el)el.textContent='RECORD '+String(game.record||0).padStart(6,'0')}
 function gameMessage(t){GX.fillStyle='rgba(0,0,0,.82)';GX.fillRect(0,GC.height/2-25,GC.width,50);GX.fillStyle='#ff9a8e';GX.font='bold 14px Courier New';GX.textAlign='center';GX.fillText(t,GC.width/2,GC.height/2+5)}

@@ -1,0 +1,22 @@
+{
+  "id": "kadija-k4000",
+  "title": "KADIJA K4000",
+  "version": "1.0.0",
+  "offline": true,
+  "entry": "index.html",
+  "directory": "kadija-k4000",
+  "launch": {
+    "windows": "launch.ps1",
+    "linux": "launch.sh",
+    "browser": "index.html"
+  },
+  "close": {
+    "windows": "close.ps1",
+    "linux": "close.sh",
+    "message": { "type": "kadija-k4000", "action": "close" }
+  },
+  "embed": {
+    "autostart": "index.html?skipintro=1",
+    "mode": "index.html?autostart=1&mode=A"
+  }
+}

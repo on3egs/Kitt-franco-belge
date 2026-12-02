@@ -24,6 +24,7 @@ export const SITE_LINKS: { href: string; label: string; detail: string; keywords
   { href: "/communaute-pontiac", label: "Pontiac Owners World", detail: "Carte mondiale et galerie des Pontiac Knight Rider" },
   { href: "/salon-kitt", label: "MSN Chat KITT", detail: "Le salon communautaire Knight Rider" },
   { href: "/jeux/", label: "Arcade KITT", detail: "Jouer aux créations Knight Rider du projet" },
+  { href: "/static/games/kadija-k4000/", label: "KADIJA K4000", detail: "Tir depuis le cockpit de KARR · Michael Knight et KITT", keywords: "kadija k4000 karr jeu tir michael knight" },
   { href: "/musique", label: "Musique", detail: "Écouter les créations partagées" },
   { href: "/documents", label: "Documents", detail: "Documentation et ressources PDF" },
   { href: "/kyronext-studio/", label: "Kyronext Studio", detail: "Lecteur Hi-Fi et téléchargements · Windows" },

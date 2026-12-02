@@ -1,0 +1,9 @@
+{
+  "name": "KADIJA K4000",
+  "short_name": "KADIJA",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "background_color": "#000000",
+  "theme_color": "#ff9a1f",
+  "lang": "fr"
+}
