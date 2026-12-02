@@ -3,38 +3,64 @@
   const U = K.util;
 
   function lamp(ctx, x, y, color, on) {
-    ctx.fillStyle = on ? color : '#1a120c';
+    ctx.fillStyle = on ? color : '#140e0a';
     ctx.beginPath();
     ctx.arc(x, y, 5, 0, Math.PI * 2);
     ctx.fill();
     if (on) {
       ctx.strokeStyle = color;
-      ctx.globalAlpha = 0.45;
+      ctx.globalAlpha = 0.4;
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(x, y, 8, 0, Math.PI * 2);
+      ctx.arc(x, y, 9, 0, Math.PI * 2);
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
   }
 
-  function ledColumn(ctx, x, y, h, level) {
-    const rows = 12;
-    for (let i = 0; i < rows; i++) {
-      const on = (rows - i) / rows <= level;
-      ctx.fillStyle = on ? (i < 3 ? '#ff4a1a' : i < 6 ? '#ff9a1f' : '#ffe14a') : '#2a1c0c';
-      ctx.fillRect(x, y + i * (h / rows), 8, h / rows - 2);
-    }
+  function screw(ctx, x, y) {
+    ctx.fillStyle = '#2a241c';
+    ctx.beginPath();
+    ctx.arc(x, y, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#6a5840';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x - 2, y);
+    ctx.lineTo(x + 2, y);
+    ctx.stroke();
   }
 
   function panel(ctx, x, y, w, h, title) {
+    const shell = ctx.createLinearGradient(x, y, x, y + h);
+    shell.addColorStop(0, '#1a1d26');
+    shell.addColorStop(0.2, '#0c0e14');
+    shell.addColorStop(1, '#08090d');
     U.roundRect(ctx, x, y, w, h, 8);
-    ctx.fillStyle = '#0c0e14';
+    ctx.fillStyle = shell;
     ctx.fill();
-    ctx.strokeStyle = '#3a2a16';
+    ctx.strokeStyle = '#5a4630';
     ctx.lineWidth = 1.5;
     ctx.stroke();
-    if (title) {
-      U.text(ctx, title, x + 8, y + 12, { size: 10, mono: true, color: '#ffb000' });
+    ctx.strokeStyle = 'rgba(255,180,80,0.18)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x + 3, y + 3, w - 6, h - 6);
+    if (title) U.text(ctx, title, x + 10, y + 14, { size: 10, mono: true, color: '#ffb000' });
+  }
+
+  function screen(ctx, x, y, w, h) {
+    const glass = ctx.createLinearGradient(x, y, x, y + h);
+    glass.addColorStop(0, '#042018');
+    glass.addColorStop(1, '#010806');
+    ctx.fillStyle = glass;
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = 'rgba(57,255,136,0.18)';
+    ctx.lineWidth = 1;
+    for (let gy = y + 8; gy < y + h; gy += 7) {
+      ctx.beginPath();
+      ctx.moveTo(x + 4, gy);
+      ctx.lineTo(x + w - 4, gy);
+      ctx.stroke();
     }
   }
 
@@ -47,27 +73,47 @@
     const t = model.time || 0;
 
     const shell = ctx.createLinearGradient(0, y0, 0, L.h);
-    shell.addColorStop(0, '#2a241c');
-    shell.addColorStop(0.08, '#12141a');
-    shell.addColorStop(1, '#07080c');
+    shell.addColorStop(0, '#3a3228');
+    shell.addColorStop(0.04, '#1c1814');
+    shell.addColorStop(0.5, '#101218');
+    shell.addColorStop(1, '#05060a');
     ctx.fillStyle = shell;
     ctx.fillRect(0, y0, w, h);
-
-    ctx.fillStyle = '#1a140e';
-    ctx.fillRect(12, y0 + 8, w - 24, 16);
-    const labels = ['SYS', 'SCAN', 'ARM', 'LOCK', 'PWR', 'ECM', 'LSR', 'OIL', 'TEMP', 'AUTO'];
-    const gap = (w - 48) / labels.length;
-    for (let i = 0; i < labels.length; i++) {
-      const on = boot > i / labels.length && (model.lamps[labels[i]] || (i + Math.floor(t * 2)) % 5 === 0);
-      ctx.fillStyle = on ? (labels[i] === 'LOCK' && model.locked ? '#ff2a2a' : '#ff9a1f') : '#2a2118';
-      ctx.fillRect(24 + i * gap, y0 + 11, gap - 10, 8);
-      U.text(ctx, labels[i], 24 + i * gap, y0 + 28, { size: 8, mono: true, color: on ? '#ffb000' : '#5a4630' });
+    ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+    for (let i = 0; i < 8; i++) {
+      ctx.beginPath();
+      ctx.moveTo(0, y0 + 30 + i * (h / 8));
+      ctx.lineTo(w, y0 + 28 + i * (h / 8));
+      ctx.stroke();
     }
+    screw(ctx, 18, y0 + 18);
+    screw(ctx, w - 18, y0 + 18);
+    screw(ctx, 18, L.h - 16);
+    screw(ctx, w - 18, L.h - 16);
+
+    const lip = ctx.createLinearGradient(0, y0, 0, y0 + 18);
+    lip.addColorStop(0, 'rgba(255,190,90,0.28)');
+    lip.addColorStop(1, 'rgba(255,190,90,0)');
+    ctx.fillStyle = lip;
+    ctx.fillRect(0, y0, w, 18);
+
+    const labels = ['SYS', 'SCAN', 'ARM', 'LOCK', 'PWR', 'ECM', 'LSR', 'OIL', 'TEMP', 'AUTO'];
+    const gap = (w - 56) / labels.length;
+    const sweep = (t * 0.35) % 1;
+    for (let i = 0; i < labels.length; i++) {
+      const on = boot > i / labels.length && (model.lamps[labels[i]] || Math.abs(i / labels.length - sweep) < 0.08);
+      const lockOn = labels[i] === 'LOCK' && model.locked;
+      ctx.fillStyle = on ? (lockOn ? '#ff2a2a' : '#ff9a1f') : '#24180e';
+      U.roundRect(ctx, 28 + i * gap, y0 + 22, gap - 12, 9, 2);
+      ctx.fill();
+      U.text(ctx, labels[i], 28 + i * gap, y0 + 44, { size: 8, mono: true, color: on ? '#ffd27a' : '#5a4630' });
+    }
+    U.text(ctx, 'KARR  ·  KADIJA K4000  ·  GUY CHAPELIER', w / 2, L.h - 12, { size: 10, mono: true, align: 'center', color: '#8a6840' });
 
     if (boot < 0.15) return;
 
-    const rowY = y0 + 40;
-    const rowH = h - 52;
+    const rowY = y0 + 54;
+    const rowH = h - 74;
     const colW = (w - 36) / 6;
 
     if (boot > 0.2) {
@@ -80,34 +126,45 @@
         ['ALIM', true]
       ];
       buttons.forEach(function (btn, i) {
-        const by = rowY + 28 + i * ((rowH - 40) / 5);
-        U.roundRect(ctx, 26, by, colW - 34, 22, 4);
-        ctx.fillStyle = btn[1] ? '#ff6a00' : '#24180e';
+        const by = rowY + 26 + i * ((rowH - 36) / 5);
+        const bw = colW - 36;
+        const lit = btn[1];
+        const face = ctx.createLinearGradient(26, by, 26, by + 22);
+        face.addColorStop(0, lit ? '#ffb15a' : '#3a2a1c');
+        face.addColorStop(1, lit ? '#c24100' : '#1a100a');
+        U.roundRect(ctx, 26, by, bw, 22, 5);
+        ctx.fillStyle = face;
         ctx.fill();
-        U.text(ctx, btn[0], 26 + (colW - 34) / 2, by + 11, { size: 11, mono: true, align: 'center', color: btn[1] ? '#1a0c00' : '#aa7a40' });
+        ctx.strokeStyle = lit ? '#ffe1a0' : '#4a3420';
+        ctx.stroke();
+        U.text(ctx, btn[0], 26 + bw / 2, by + 11, { size: 11, mono: true, align: 'center', color: lit ? '#1a0c00' : '#c89860' });
       });
     }
 
     if (boot > 0.35) {
       const x = 14 + colW;
-      panel(ctx, x, rowY, colW * 1.15, rowH, 'ÉCRAN TACTIQUE');
-      ctx.fillStyle = '#03160c';
-      ctx.fillRect(x + 8, rowY + 22, colW * 1.15 - 16, rowH - 32);
-      U.text(ctx, model.modeName || 'KARR', x + 14, rowY + 36, { size: 12, mono: true, color: '#39ff88' });
-      U.text(ctx, 'MANCHE ' + String(model.round || 1).padStart(2, '0'), x + 14, rowY + 54, { size: 12, mono: true, color: '#7dffb0' });
-      U.text(ctx, 'SCORE ' + String(model.score || 0).padStart(6, '0'), x + 14, rowY + 72, { size: 12, mono: true, color: '#7dffb0' });
+      const pw = colW * 1.15;
+      panel(ctx, x, rowY, pw, rowH, 'ÉCRAN TACTIQUE');
+      screen(ctx, x + 8, rowY + 22, pw - 16, rowH - 32);
+      const scanY = rowY + 22 + ((t * 28) % (rowH - 32));
+      ctx.fillStyle = 'rgba(80,255,160,0.08)';
+      ctx.fillRect(x + 8, scanY, pw - 16, 3);
+      U.text(ctx, model.modeName || 'KARR', x + 16, rowY + 38, { size: 13, mono: true, color: '#7dffb0' });
+      U.text(ctx, 'MANCHE ' + String(model.round || 1).padStart(2, '0'), x + 16, rowY + 56, { size: 12, mono: true, color: '#d6ffe4' });
+      U.text(ctx, 'SCORE ' + String(model.score || 0).padStart(6, '0'), x + 16, rowY + 74, { size: 12, mono: true, color: '#d6ffe4' });
       const quota = model.mode === 'D' ? 'VIES ' + (model.lives || 0) : 'QUOTA ' + (model.pass || 6);
-      U.text(ctx, quota, x + 14, rowY + 90, { size: 12, mono: true, color: '#d6ff57' });
+      U.text(ctx, quota, x + 16, rowY + 92, { size: 12, mono: true, color: '#ffe14a' });
       const slots = model.slots || [];
       for (let i = 0; i < 10; i++) {
-        const sx = x + 14 + (i % 5) * 22;
-        const sy = rowY + 112 + Math.floor(i / 5) * 18;
-        ctx.fillStyle = slots[i] === 'hit' ? '#39ff88' : slots[i] === 'miss' ? '#ff3b3b' : '#143222';
-        ctx.fillRect(sx, sy, 16, 10);
+        const sx = x + 16 + (i % 5) * 22;
+        const sy = rowY + 108 + Math.floor(i / 5) * 16;
+        ctx.fillStyle = slots[i] === 'hit' ? '#39ff88' : slots[i] === 'miss' ? '#ff3b3b' : '#0c2818';
+        ctx.fillRect(sx, sy, 16, 9);
+        ctx.strokeStyle = '#1f6a38';
+        ctx.strokeRect(sx, sy, 16, 9);
       }
-      if (model.voiceText) {
-        U.text(ctx, model.voiceText.slice(0, 28), x + 12, rowY + rowH - 16, { size: 9, mono: true, color: '#b8ff9a' });
-      }
+      const caption = model.voiceText ? model.voiceText.slice(0, 32) : 'EN ATTENTE';
+      U.text(ctx, caption, x + 14, rowY + rowH - 16, { size: 9, mono: true, color: '#b8ff9a' });
     }
 
     if (boot > 0.5) {
@@ -117,58 +174,79 @@
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(model.wheel || 0);
-      ctx.strokeStyle = '#1b1e28';
-      ctx.lineWidth = 16;
+      const rim = ctx.createLinearGradient(-radius, 0, radius, 0);
+      rim.addColorStop(0, '#2a2e38');
+      rim.addColorStop(0.5, '#8a909c');
+      rim.addColorStop(1, '#1c2028');
+      ctx.strokeStyle = rim;
+      ctx.lineWidth = 18;
       ctx.beginPath();
-      ctx.arc(0, 0, radius, 0.55, Math.PI * 2 - 0.55);
+      ctx.arc(0, 0, radius, 0.5, Math.PI * 2 - 0.5);
       ctx.stroke();
-      ctx.strokeStyle = '#3a3e4a';
-      ctx.lineWidth = 4;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(0, -radius);
-      ctx.lineTo(0, -18);
-      ctx.moveTo(-radius * 0.7, radius * 0.45);
-      ctx.lineTo(-16, 10);
-      ctx.moveTo(radius * 0.7, radius * 0.45);
-      ctx.lineTo(16, 10);
-      ctx.stroke();
-      ctx.fillStyle = '#0a0c12';
-      ctx.beginPath();
-      ctx.arc(0, 0, 22, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = model.speaking ? '#ff9a1f' : '#6a4a20';
+      ctx.strokeStyle = model.speaking ? '#ff9a1f' : '#4a4034';
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.arc(0, 0, 18, t % (Math.PI * 2), (t % (Math.PI * 2)) + 1.4);
+      ctx.arc(0, 0, radius - 12, t % (Math.PI * 2), (t % (Math.PI * 2)) + (model.speaking ? 2.2 : 0.8));
       ctx.stroke();
-      U.text(ctx, 'K', 0, 1, { size: 16, align: 'center', color: '#ffb000', weight: 800 });
+      ctx.strokeStyle = '#12141a';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(0, -radius + 16);
+      ctx.lineTo(0, -20);
+      ctx.moveTo(-radius * 0.62, radius * 0.42);
+      ctx.lineTo(-14, 12);
+      ctx.moveTo(radius * 0.62, radius * 0.42);
+      ctx.lineTo(14, 12);
+      ctx.stroke();
+      const hub = ctx.createRadialGradient(0, 0, 4, 0, 0, 24);
+      hub.addColorStop(0, model.speaking ? '#ffb000' : '#3a2a16');
+      hub.addColorStop(1, '#07080c');
+      ctx.fillStyle = hub;
+      ctx.beginPath();
+      ctx.arc(0, 0, 24, 0, Math.PI * 2);
+      ctx.fill();
+      U.text(ctx, 'K', 0, 1, { size: 18, align: 'center', color: '#ffe7c2', weight: 800 });
       ctx.restore();
-      U.text(ctx, 'VOLANT KARR', cx, rowY + 14, { size: 10, mono: true, align: 'center', color: '#8a6a3a' });
+      U.text(ctx, 'VOLANT KARR', cx, rowY + 16, { size: 10, mono: true, align: 'center', color: '#c8a060' });
     }
 
     if (boot > 0.62) {
       const x = w * 0.5 + colW * 0.55;
-      panel(ctx, x, rowY, colW * 1.05, rowH, 'MODULE VOCAL');
-      ctx.fillStyle = '#1a1008';
-      ctx.fillRect(x + 8, rowY + 24, colW * 1.05 - 16, rowH - 58);
-      const level = model.speaking ? (0.25 + model.voiceEnergy * 0.75) : (0.08 + Math.sin(t * 3) * 0.04);
-      const cols = 10;
-      const innerW = colW * 1.05 - 28;
-      for (let i = 0; i < cols; i++) {
-        const wobble = model.speaking ? Math.abs(Math.sin(t * 14 + i)) : 0.25;
-        ledColumn(ctx, x + 14 + i * (innerW / cols), rowY + 30, rowH - 78, Math.max(0.08, Math.min(1, level * wobble * 1.4)));
+      const pw = colW * 1.05;
+      panel(ctx, x, rowY, pw, rowH, 'MODULE VOCAL');
+      screen(ctx, x + 8, rowY + 24, pw - 16, rowH - 64);
+      const mid = rowY + 24 + (rowH - 64) / 2;
+      const innerW = pw - 28;
+      ctx.beginPath();
+      ctx.strokeStyle = model.speaking ? '#ffe14a' : '#1f6a38';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 42; i++) {
+        const px = x + 14 + (i / 41) * innerW;
+        const wave = model.speaking
+          ? Math.sin(t * 16 + i * 0.55) * (8 + model.voiceEnergy * 26)
+          : Math.sin(t * 2 + i * 0.3) * 2;
+        const py = mid + wave;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
       }
-      U.text(ctx, 'K.A.R.R.', x + (colW * 1.05) / 2, rowY + rowH - 18, { size: 13, mono: true, align: 'center', color: '#ffe14a' });
+      ctx.stroke();
+      U.text(ctx, 'GUY CHAPELIER', x + pw / 2, rowY + rowH - 28, { size: 11, mono: true, align: 'center', color: '#ffe14a' });
+      U.text(ctx, model.speaking ? 'EN PAROLE' : 'VEILLE', x + pw / 2, rowY + rowH - 12, { size: 9, mono: true, align: 'center', color: '#c89048' });
     }
 
     if (boot > 0.75) {
       const x = w - 14 - colW * 2.15;
-      panel(ctx, x, rowY, colW * 1.15, rowH, 'RADAR');
-      const rcx = x + colW * 0.58;
-      const rcy = rowY + rowH * 0.52;
-      const rr = Math.min(colW * 0.42, rowH * 0.32);
-      ctx.strokeStyle = '#1f6a38';
+      const pw = colW * 1.15;
+      panel(ctx, x, rowY, pw, rowH, 'RADAR');
+      const rcx = x + pw * 0.5;
+      const rcy = rowY + rowH * 0.48;
+      const rr = Math.min(pw * 0.36, rowH * 0.32);
+      ctx.fillStyle = 'rgba(4,24,14,0.85)';
+      ctx.beginPath();
+      ctx.arc(rcx, rcy, rr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#39ff88';
+      ctx.globalAlpha = 0.45;
       ctx.lineWidth = 1;
       for (let ring = 1; ring <= 3; ring++) {
         ctx.beginPath();
@@ -181,32 +259,48 @@
       ctx.moveTo(rcx, rcy - rr);
       ctx.lineTo(rcx, rcy + rr);
       ctx.stroke();
+      ctx.globalAlpha = 1;
       ctx.save();
       ctx.translate(rcx, rcy);
-      ctx.rotate(t * 1.6);
-      ctx.fillStyle = 'rgba(57,255,136,0.18)';
+      ctx.rotate(t * 1.7);
+      const sweepGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, rr);
+      sweepGrad.addColorStop(0, 'rgba(57,255,136,0.35)');
+      sweepGrad.addColorStop(1, 'rgba(57,255,136,0)');
+      ctx.fillStyle = sweepGrad;
       ctx.beginPath();
       ctx.moveTo(0, 0);
-      ctx.arc(0, 0, rr, -0.4, 0.15);
+      ctx.arc(0, 0, rr, -0.55, 0.05);
       ctx.closePath();
       ctx.fill();
       ctx.restore();
       (model.blips || []).forEach(function (blip) {
-        const ang = blip.a;
         const dist = rr * blip.d;
         ctx.fillStyle = blip.kind === 'kitt' ? '#ff3b3b' : '#ffe14a';
+        ctx.shadowColor = ctx.fillStyle;
+        ctx.shadowBlur = 8;
         ctx.beginPath();
-        ctx.arc(rcx + Math.cos(ang) * dist, rcy + Math.sin(ang) * dist * 0.72, 3.5, 0, Math.PI * 2);
+        ctx.arc(rcx + Math.cos(blip.a) * dist, rcy + Math.sin(blip.a) * dist * 0.72, 3.5, 0, Math.PI * 2);
         ctx.fill();
+        ctx.shadowBlur = 0;
       });
-      U.text(ctx, model.locked ? 'VERROUILLÉ' : 'RECHERCHE', x + 10, rowY + rowH - 14, { size: 10, mono: true, color: model.locked ? '#ff5a3a' : '#39ff88' });
+      U.text(ctx, model.locked ? 'VERROUILLÉ' : 'RECHERCHE', x + pw / 2, rowY + rowH - 14, { size: 10, mono: true, align: 'center', color: model.locked ? '#ff5a3a' : '#39ff88' });
     }
 
     if (boot > 0.88) {
       const x = w - 14 - colW * 0.98;
-      panel(ctx, x, rowY, colW * 0.9, rowH, 'CONDUITE');
-      U.text(ctx, String(model.ammo == null ? 3 : model.ammo), x + colW * 0.42, rowY + 48, { size: 32, mono: true, align: 'center', color: model.ammo === 0 ? '#ff3b3b' : '#ffe14a' });
-      U.text(ctx, 'TIRS', x + colW * 0.42, rowY + 72, { size: 10, mono: true, align: 'center', color: '#aa7a40' });
+      const pw = colW * 0.9;
+      panel(ctx, x, rowY, pw, rowH, 'CONDUITE');
+      const ammo = model.ammo == null ? 3 : model.ammo;
+      for (let i = 0; i < 3; i++) {
+        const ax = x + 16 + i * ((pw - 20) / 3);
+        const loaded = i < ammo;
+        U.roundRect(ctx, ax, rowY + 28, (pw - 36) / 3, 28, 4);
+        ctx.fillStyle = loaded ? '#ff7a18' : '#1a100c';
+        ctx.fill();
+        ctx.strokeStyle = loaded ? '#ffe1a0' : '#3a2418';
+        ctx.stroke();
+      }
+      U.text(ctx, 'TIRS ' + ammo, x + pw / 2, rowY + 74, { size: 12, mono: true, align: 'center', color: ammo === 0 ? '#ff5a3a' : '#ffe14a' });
       const bars = [
         ['PWR', 0.72 + Math.sin(t * 2) * 0.05],
         ['ECM', model.shield ? 0.9 : 0.22],
@@ -214,27 +308,26 @@
         ['TMP', 0.4 + Math.sin(t) * 0.04]
       ];
       bars.forEach(function (bar, i) {
-        const by = rowY + 90 + i * 18;
+        const by = rowY + 92 + i * 16;
         U.text(ctx, bar[0], x + 10, by, { size: 9, mono: true, color: '#c89048' });
-        ctx.fillStyle = '#24180e';
-        ctx.fillRect(x + 38, by - 5, colW * 0.9 - 52, 8);
-        ctx.fillStyle = bar[0] === 'LSR' && bar[1] > 0.6 ? '#ff4a1a' : '#ff9a1f';
-        ctx.fillRect(x + 38, by - 5, (colW * 0.9 - 52) * Math.max(0, Math.min(1, bar[1])), 8);
+        ctx.fillStyle = '#140e0a';
+        ctx.fillRect(x + 38, by - 6, pw - 52, 8);
+        const amount = Math.max(0, Math.min(1, bar[1]));
+        ctx.fillStyle = bar[0] === 'LSR' && amount > 0.6 ? '#ff4a1a' : '#ff9a1f';
+        ctx.fillRect(x + 38, by - 6, (pw - 52) * amount, 8);
       });
       const lights = ['#ff2a2a', '#ff9a1f', '#39ff88', '#ffe14a'];
       for (let i = 0; i < 4; i++) {
         const on = i === 0 ? model.mood === 'miss' : i === 2 ? model.mood === 'hit' : ((Math.floor(t * 3) + i) % 4 === 0);
-        lamp(ctx, x + 18 + i * 18, rowY + rowH - 16, lights[i], on);
+        lamp(ctx, x + 22 + i * 18, rowY + rowH - 16, lights[i], on);
       }
     }
 
-    ctx.fillStyle = 'rgba(255,180,60,0.05)';
-    ctx.fillRect(0, y0, w, 2);
     if (model.mood === 'fire') {
-      ctx.fillStyle = 'rgba(255,120,20,0.16)';
+      ctx.fillStyle = 'rgba(255,120,20,0.12)';
       ctx.fillRect(0, y0, w, h);
     } else if (model.mood === 'miss') {
-      ctx.fillStyle = 'rgba(255,30,20,0.08)';
+      ctx.fillStyle = 'rgba(255,30,20,0.07)';
       ctx.fillRect(0, y0, w, h);
     }
   }

@@ -28,6 +28,7 @@
     actors: [],
     protector: null,
     lasers: [],
+    sparks: [],
     popups: [],
     scene: null,
     env: 'prairie',
@@ -247,6 +248,7 @@
     G.actors = [];
     G.protector = null;
     G.lasers = [];
+    G.sparks = [];
     G.popups = [];
     G.pendingLife = false;
     G.taunt = null;
@@ -265,6 +267,7 @@
     G.actors = [];
     G.protector = null;
     G.lasers = [];
+    G.sparks = [];
     G.state = 'title';
     G.t = 0;
     G.idle = 0;
@@ -438,6 +441,22 @@
     if (G.ammo === 0 && !allHit) K.voice.say('ammo', 0);
   }
 
+  function burst(x, y, color, count) {
+    const n = count || 8;
+    for (let i = 0; i < n; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 50 + Math.random() * 180;
+      G.sparks.push({
+        x: x,
+        y: y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 40,
+        life: 0.22 + Math.random() * 0.2,
+        color: color
+      });
+    }
+  }
+
   function fireAt(x, y) {
     if (G.phase !== 'hunt' && G.phase !== 'flush') return false;
     if (G.ammo <= 0 || G.cool > 0) return false;
@@ -450,12 +469,13 @@
     G.flash = K.storage.settings.reducedFlash ? 0 : 0.45;
     K.audio.laser();
     K.input.rumble(70, 0.45);
-    G.lasers.push({ x0: K.view.w / 2, y0: K.view.windBottom - 8, x1: x, y1: y, life: 0.12, hit: false });
+    G.lasers.push({ x0: K.view.w / 2, y0: K.view.windBottom - 8, x1: x, y1: y, life: 0.18, hit: false });
     const target = pickTarget(x, y);
     if (!target) {
       G.mood = 'miss';
       G.moodT = 0.28;
       K.audio.miss();
+      burst(x, y, '#ffb060', 6);
       G.message = 'TIR MANQUÉ';
       if (!G.missSaid) { K.voice.say('miss', 0); G.missSaid = true; }
       if (G.ammo === 0) closeWave();
@@ -483,6 +503,7 @@
     G.moodT = 0.28;
     G.flash = K.storage.settings.reducedFlash ? 0 : 0.7;
     K.audio.hit();
+    burst(target.x, target.y - 40 * (K.view.unit || 1), '#ffe14a', 12);
     K.input.rumble(120, 0.8);
     G.message = 'TOUCHÉ';
     if (!G.hitSaid) { K.voice.say('hit', 1); G.hitSaid = true; }
@@ -700,12 +721,20 @@
     G.t += dt;
   }
 
+  function voiceLabel(mode) {
+    if (mode === 'guy') return 'GUY CHAPELIER';
+    if (mode === 'visual') return 'VISUEL';
+    if (mode === 'synth') return 'SYNTHÈSE';
+    if (mode === 'piper') return 'PIPER';
+    return 'GUY CHAPELIER';
+  }
+
   function settingsRows() {
     const s = K.storage.settings;
     return [
       { id: 'volume', label: 'VOLUME', value: String(s.volume) },
       { id: 'quality', label: 'QUALITÉ', value: s.quality.toUpperCase() },
-      { id: 'voice', label: 'VOIX KARR', value: s.voiceMode.toUpperCase() },
+      { id: 'voice', label: 'VOIX', value: voiceLabel(s.voiceMode) },
       { id: 'piper', label: 'PIPER LOCAL', value: s.piperUrl || '(désactivé)' },
       { id: 'shake', label: 'SECOUSSE', value: s.shake ? 'OUI' : 'NON' },
       { id: 'scan', label: 'BALAYAGE', value: s.scanlines ? 'OUI' : 'NON' },
@@ -726,9 +755,10 @@
       s.quality = order[(index + (dir > 0 ? 1 : order.length - 1)) % order.length];
       if (K.relayout) K.relayout();
     } else if (row.id === 'voice') {
-      const order = ['visual', 'synth', 'piper'];
-      const index = order.indexOf(s.voiceMode);
+      const order = ['guy', 'visual', 'synth', 'piper'];
+      const index = Math.max(0, order.indexOf(s.voiceMode));
       s.voiceMode = order[(index + (dir > 0 ? 1 : order.length - 1)) % order.length];
+      if (s.voiceMode === 'guy') K.voice.say('module', 2);
     } else if (row.id === 'shake') s.shake = !s.shake;
     else if (row.id === 'scan') s.scanlines = !s.scanlines;
     else if (row.id === 'flash') s.reducedFlash = !s.reducedFlash;
@@ -909,6 +939,14 @@
     for (let i = G.lasers.length - 1; i >= 0; i--) {
       G.lasers[i].life -= dt;
       if (G.lasers[i].life <= 0) G.lasers.splice(i, 1);
+    }
+    for (let i = G.sparks.length - 1; i >= 0; i--) {
+      const spark = G.sparks[i];
+      spark.x += spark.vx * dt;
+      spark.y += spark.vy * dt;
+      spark.vy += 80 * dt;
+      spark.life -= dt;
+      if (spark.life <= 0) G.sparks.splice(i, 1);
     }
     for (let i = G.popups.length - 1; i >= 0; i--) {
       const popup = G.popups[i];
@@ -1223,6 +1261,12 @@
       drawActors(ctx);
       K.world.drawFront(ctx, frame);
       G.lasers.forEach(function (beam) { K.sprites.laser(ctx, beam); });
+      G.sparks.forEach(function (spark) {
+        ctx.globalAlpha = Math.max(0, spark.life / 0.35);
+        ctx.fillStyle = spark.color;
+        ctx.fillRect(spark.x, spark.y, 3, 3);
+      });
+      ctx.globalAlpha = 1;
       if (G.state === 'play' || G.state === 'pause') K.sprites.crosshair(ctx, K.input.pointer.x, K.input.pointer.y, G.locked, G.clock);
       if (G.flash > 0) {
         ctx.fillStyle = 'rgba(255,244,220,' + (G.flash * 0.18) + ')';
@@ -1290,6 +1334,7 @@
     G.pendingLife = false;
     G.protector = null;
     G.lasers = [];
+    G.sparks = [];
     G.popups = [];
     G.lockSaid = true;
     G.hitSaid = true;

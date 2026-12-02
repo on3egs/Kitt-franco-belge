@@ -1,5 +1,11 @@
 # Changelog — KADIJA K4000
 
+## 1.1.0 — 2026-12-02
+
+- Voix de Guy Chapelier intégrée dans `audio/guy/`. Les répliques sont des fichiers WAV déjà synthétisés avec le modèle du K-4000. Le jeu les lit tout seul, sans appel réseau.
+- Tableau de bord repris : métal brossé, boutons éclairés, écran tactique à balayage, volant métallique, forme d’onde du module vocal, radar phosphorescent, trois cellules de tir.
+- Effets plus présents : laser à halo, impact, étincelles, bourdonnement de cockpit modulé, écho court.
+
 ## 1.0.0 — 2026-12-02
 
 Première version jouable, hors ligne, dans `C:\Games\kadija-k4000`.

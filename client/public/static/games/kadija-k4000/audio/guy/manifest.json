@@ -1,0 +1,9 @@
+{
+  "voice": "Guy Chapellier | Kyronext Studio",
+  "source": "guy_chapelier.onnx",
+  "machine": "kitt_k4000",
+  "effect": "none",
+  "engine": "piper",
+  "lengthScale": 1.12,
+  "note": "Répliques déjà prononcées par la voix Guy Chapelier du K-4000. Le modèle ONNX reste sur la machine. Le jeu lit ces WAV, sans réseau."
+}

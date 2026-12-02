@@ -301,21 +301,33 @@
   }
 
   function laser(ctx, beam) {
-    const alpha = Math.max(0, beam.life / 0.12);
+    const alpha = Math.max(0, beam.life / 0.18);
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.strokeStyle = '#ff5a18';
-    ctx.lineWidth = 3;
-    ctx.shadowColor = '#ffb000';
-    ctx.shadowBlur = 12;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(255,70,10,0.35)';
+    ctx.lineWidth = 14;
     ctx.beginPath();
     ctx.moveTo(beam.x0, beam.y0);
     ctx.lineTo(beam.x1, beam.y1);
     ctx.stroke();
-    ctx.fillStyle = beam.hit ? '#fff2c4' : '#ffd0a0';
+    ctx.strokeStyle = '#ffb000';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.strokeStyle = '#fff6e0';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = beam.hit ? '#fff8e8' : '#ffd0a0';
     ctx.beginPath();
-    ctx.arc(beam.x1, beam.y1, beam.hit ? 10 : 5, 0, Math.PI * 2);
+    ctx.arc(beam.x1, beam.y1, beam.hit ? 14 : 6, 0, Math.PI * 2);
     ctx.fill();
+    if (beam.hit) {
+      ctx.strokeStyle = 'rgba(255,220,140,0.8)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(beam.x1, beam.y1, 22 * (1.2 - alpha), 0, Math.PI * 2);
+      ctx.stroke();
+    }
     ctx.restore();
   }
 

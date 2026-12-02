@@ -20,13 +20,22 @@
       const raw = localStorage.getItem(key);
       if (!raw) return data;
       const parsed = JSON.parse(raw);
+      let migrateVoice = false;
       if (parsed && parsed.settings) {
         data.settings = Object.assign(data.settings, parsed.settings);
+        if (!parsed.settings.voicePack) {
+          data.settings.voiceMode = 'guy';
+          data.settings.voicePack = 'guy';
+          migrateVoice = true;
+        }
       }
       if (parsed && parsed.records) {
         ['A', 'B', 'C', 'D', 'E'].forEach(function (id) {
           if (Array.isArray(parsed.records[id])) data.records[id] = parsed.records[id].slice(0, 5);
         });
+      }
+    if (migrateVoice) {
+        try { localStorage.setItem(key, JSON.stringify(data)); } catch (err) { /* quota */ }
       }
     } catch (err) {
       data.recovered = true;

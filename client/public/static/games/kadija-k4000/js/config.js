@@ -3,7 +3,7 @@
   K.config = {
     id: 'kadija-k4000',
     title: 'KADIJA K4000',
-    version: '1.0.0',
+    version: '1.1.0',
     storageKey: 'kadija-k4000-v1',
     designW: 1280,
     designH: 720,
@@ -27,7 +27,8 @@
     defaults: {
       volume: 8,
       quality: 'auto',
-      voiceMode: 'visual',
+      voiceMode: 'guy',
+      voicePack: 'guy',
       piperUrl: '',
       shake: true,
       scanlines: true,

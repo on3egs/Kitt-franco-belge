@@ -2,7 +2,9 @@
 
 Jeu de tir arcade hors ligne. Le joueur est installé dans le cockpit de KARR et vise, à travers le pare-brise, Michael Knight et KITT. Les règles reprennent la structure de Duck Hunt (NES, 1984) : dix apparitions, trois tirs, quota de réussite, bonus de vitesse et de précision. Les graphismes, les sons et les textes sont originaux. Aucun asset Nintendo ni le thème de Knight Rider ne sont inclus.
 
-Version 1.0.0. Dossier autonome : `C:\Games\kadija-k4000`. Aucun autre jeu ni service KYRONEXT n’est modifié.
+Version 1.0.0. Dossier autonome : `C:\Games\kadija-k4000`.
+
+Sur le site, le jeu est aussi servi dans l’arcade : [https://kitt-franco-belge.be/static/games/kadija-k4000/](https://kitt-franco-belge.be/static/games/kadija-k4000/) et la page [https://kitt-franco-belge.be/jeux/](https://kitt-franco-belge.be/jeux/). Sur le K-4000, le bouton KADIJA ouvre la copie locale.
 
 ## Lancer
 
@@ -59,7 +61,7 @@ Prairie, forêt, désert, route, nuit, base F.L.A.G. Ils se débloquent par pair
 
 ## Voix
 
-Par défaut, KARR affiche le sous-titre et anime le module vocal, sans synthèse audio. Dans les paramètres : VISUAL, SYNTH (`speechSynthesis`, français, tonalité basse) ou PIPER. Piper envoie un POST JSON `{ "text", "lang": "fr" }` vers l’URL locale saisie, avec un délai de 1,5 s, puis revient à la synthèse si l’appel échoue. Aucune URL n’est appelée tant que ce mode n’est pas choisi.
+Par défaut, la voix est celle de Guy Chapelier, déjà enregistrée dans `audio/guy/`. Ces WAV viennent du modèle Piper du K-4000. Le jeu les joue tout seul : le modèle de 61 Mo n’est pas recopié, et aucun serveur vocal n’est requis. Les sous-titres et le module vocal restent affichés. Dans les paramètres : GUY CHAPELIER, VISUEL, SYNTHÈSE ou PIPER. Piper reste un POST JSON optionnel `{ "text", "lang": "fr" }`.
 
 ## Démonstration
 
