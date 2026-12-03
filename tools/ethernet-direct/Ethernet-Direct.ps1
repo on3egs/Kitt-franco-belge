@@ -121,6 +121,15 @@ function Button([string]$Text){$b=New-Object Windows.Forms.Button;$b.Text=$Text;
 $refresh=Button 'Actualiser';$apply=Button 'Configurer la liaison';$test=Button 'Tester / ouvrir';$restore=Button 'Restaurer la carte'
 $status=New-Object Windows.Forms.TextBox;$status.Multiline=$true;$status.ReadOnly=$true;$status.ScrollBars='Vertical';$status.Size=New-Object Drawing.Size(730,100);$panel.Controls.Add($status)
 function Log([string]$Text){$status.AppendText($Text+[Environment]::NewLine)}
+$support=New-Object Windows.Forms.LinkLabel
+$support.Text='Soutenir le projet sur PayPal (facultatif)'
+$support.AutoSize=$true
+$support.Margin=New-Object Windows.Forms.Padding(3,8,3,8)
+$panel.Controls.Add($support)
+$support.Add_LinkClicked({
+    try { Start-Process 'https://www.paypal.com/donate/?hosted_button_id=EHFTL4Y6975TU' -ErrorAction Stop }
+    catch { Log 'Impossible de lancer le navigateur. Le lien figure dans LISEZ-MOI.txt.' }
+})
 function Selected {
     if($cards.SelectedIndex -lt 0){throw 'Sélectionnez une carte Ethernet.'}
     return Adapter ([string]$script:Adapters[$cards.SelectedIndex].InterfaceGuid)

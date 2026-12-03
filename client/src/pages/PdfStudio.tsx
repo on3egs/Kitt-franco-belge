@@ -127,7 +127,7 @@ export default function PdfStudio() {
   return <main className="pdf-studio" id="main-content">
     <a className="ps-back" href="/outils"><ArrowLeft size={16} /> Retour au laboratoire</a>
     <header className="ps-hero">
-      <div><span className="ps-kicker">ATELIER DOCUMENTS · BY MANIX</span><h1>Votre PDF.<br /><em>Dans le bon ordre.</em></h1><p>Voyez les pages, rassemblez vos documents et préparez le fichier dont vous avez besoin.</p><div className="ps-badges"><span><ShieldCheck size={15} /> Traitement sur cet appareil</span><span>Gratuit · sans compte</span></div></div>
+      <div><span className="ps-kicker">ATELIER DOCUMENTS · BY MANIX</span><a href="https://www.paypal.com/donate/?hosted_button_id=EHFTL4Y6975TU" target="_blank" rel="noopener noreferrer" className="kitt-project-donate" aria-label="Faire un don sur PayPal (nouvel onglet)">♡ Faire un don</a><h1>Votre PDF.<br /><em>Dans le bon ordre.</em></h1><p>Voyez les pages, rassemblez vos documents et préparez le fichier dont vous avez besoin.</p><div className="ps-badges"><span><ShieldCheck size={15} /> Traitement sur cet appareil</span><span>Gratuit · sans compte</span></div></div>
       <div className="ps-stack" aria-hidden="true"><i /><i /><div><FileText size={46} /><span>STUDIO PDF</span><small>FUSIONNER · ORGANISER · EXPORTER</small></div></div>
     </header>
     <div className="ps-steps"><span><b>01</b> Ajoutez vos PDF</span><span><b>02</b> Organisez les pages</span><span><b>03</b> Téléchargez le résultat</span></div>

@@ -755,7 +755,7 @@ export default function VoiceStudio() {
           <span className="vs-eyebrow">
             <Sparkles size={14} /> NOUVEL ATELIER VOCAL · BY MANIX
           </span>
-          <h1>
+          <a href="https://www.paypal.com/donate/?hosted_button_id=EHFTL4Y6975TU" target="_blank" rel="noopener noreferrer" className="kitt-project-donate" aria-label="Faire un don sur PayPal (nouvel onglet)">♡ Faire un don</a><h1>
             Fais entendre
             <br />
             <em>ta propre voix.</em>
@@ -785,7 +785,7 @@ export default function VoiceStudio() {
           >
             Télécharger l’application Windows 11
           </a>
-          <p className="vs-download-note">
+          <p className="vs-download-note">Version 1.0.1 · <a href="/downloads/ManixVoiceStudioSetup.exe.sha256">SHA-256</a><br />
             Lanceur léger : Internet et moteur AGX en ligne requis. L’installateur
             n’est pas signé numériquement; Windows peut signaler un éditeur inconnu.
           </p>

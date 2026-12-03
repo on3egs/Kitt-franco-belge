@@ -1436,7 +1436,7 @@ export default function KittChat() {
     </header>
     {roomToast && <div className="kc-room-toast" role="status" aria-live="polite"><span className="kc-toast-led"/>{roomToast}</div>}
     <section className="kc-intro">
-      <div><p className="kc-eyebrow">KNIGHT RIDER COMMUNITY · EST. 1998</p><h1>Le salon <em>KITT</em></h1>
+      <div><p className="kc-eyebrow">KNIGHT RIDER COMMUNITY · EST. 1998</p><a href="https://www.paypal.com/donate/?hosted_button_id=EHFTL4Y6975TU" target="_blank" rel="noopener noreferrer" className="kitt-project-donate" aria-label="Faire un don sur PayPal (nouvel onglet)">♡ Faire un don</a><h1>Le salon <em>KITT</em></h1>
         <p>{publicGuestsCanWrite ? "Rejoins la discussion librement : entre ton prénom ou pseudo avant d’entrer, puis parle avec la communauté, KITT et KARR. Dis « bonjour », « hallo », « hello », « hola », « ciao » ou « bom dia » : ils te répondent dans la langue reconnue, à voix haute." : "Viens découvrir l’ambiance sans compte. Pour participer, il faut être propriétaire d’une Pontiac et faire valider son profil avec une photo de la voiture sur le globe."}</p>
       </div>
       <div className="kc-status"><span className={service === "online" ? "is-online" : ""}/><strong>{headingStatus}</strong>

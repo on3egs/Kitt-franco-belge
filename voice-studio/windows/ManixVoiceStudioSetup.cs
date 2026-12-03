@@ -11,12 +11,14 @@ using Microsoft.Win32;
 [assembly: AssemblyDescription("Application compagnon KITT Franco-Belge pour Manix Voice Studio")]
 [assembly: AssemblyCompany("By Manix · KITT Franco-Belge")]
 [assembly: AssemblyProduct("Manix Voice Studio")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyFileVersion("1.0.1.0")]
 
 internal static class Program {
     const string AppName = "Manix Voice Studio";
     const string AppExe = "ManixVoiceStudio.exe";
     const string AppUrl = "https://kitt-franco-belge.be/studio-voix";
+    const string DonateUrl = "https://www.paypal.com/donate/?hosted_button_id=EHFTL4Y6975TU";
     static readonly string InstallRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Manix Voice Studio");
     static readonly string StartMenu = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.StartMenu), "Programs", "KITT Franco-Belge");
     static readonly string DesktopLink = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Manix Voice Studio.lnk");
@@ -63,11 +65,11 @@ internal static class Program {
         Directory.CreateDirectory(root);
         string installed = Path.Combine(root, AppExe);
         if (!String.Equals(Path.GetFullPath(CurrentExe), Path.GetFullPath(installed), StringComparison.OrdinalIgnoreCase)) File.Copy(CurrentExe, installed, true);
-        CreateShortcut(Path.Combine(StartMenu, "Manix Voice Studio.lnk"), installed, "--launch", installed + ",0");
+        if (register) CreateShortcut(Path.Combine(StartMenu, "Manix Voice Studio.lnk"), installed, "--launch", installed + ",0");
         if (desktop) CreateShortcut(DesktopLink, installed, "--launch", installed + ",0");
         if (register) {
             using (RegistryKey key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\ManixVoiceStudio")) {
-                key.SetValue("DisplayName", AppName); key.SetValue("DisplayVersion", "1.0.0"); key.SetValue("Publisher", "By Manix · KITT Franco-Belge");
+                key.SetValue("DisplayName", AppName); key.SetValue("DisplayVersion", "1.0.1"); key.SetValue("Publisher", "By Manix · KITT Franco-Belge");
                 key.SetValue("InstallLocation", root); key.SetValue("DisplayIcon", installed + ",0");
                 key.SetValue("UninstallString", "\"" + installed + "\" --uninstall"); key.SetValue("NoModify", 1, RegistryValueKind.DWord); key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
             }
@@ -193,6 +195,19 @@ internal static class Program {
             actions.Controls.Add(new Panel { Dock = DockStyle.Fill }, 1, 0);
             actions.Controls.Add(web, 2, 0);
             stack.Controls.Add(actions);
+
+            var support = new LinkLabel {
+                Text = "Soutenir le projet sur PayPal (facultatif)",
+                Height = 34, Margin = new Padding(2, 8, 2, 0), AutoSize = false,
+                TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 9.5f),
+                LinkColor = Color.FromArgb(229, 174, 180), ActiveLinkColor = Color.White,
+                VisitedLinkColor = Color.FromArgb(229, 174, 180), AccessibleName = "Don facultatif sur PayPal"
+            };
+            support.LinkClicked += (s,e) => {
+                try { Process.Start(new ProcessStartInfo(DonateUrl) { UseShellExecute = true }); }
+                catch (Exception ex) { MessageBox.Show("Impossible d’ouvrir PayPal : " + ex.Message, AppName, MessageBoxButtons.OK, MessageBoxIcon.Information); }
+            };
+            stack.Controls.Add(support);
             AcceptButton = install;
 
             EventHandler resizeContent = (s,e) => {

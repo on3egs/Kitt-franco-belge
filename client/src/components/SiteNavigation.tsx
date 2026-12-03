@@ -18,6 +18,7 @@ export const SITE_LINKS: { href: string; label: string; detail: string; keywords
   { href: "/netshield/", label: "Manix NetShield", detail: "Filtrage DNS, installation Windows et guide AGX" },
   { href: "/kyronext-os/", label: "Kyronext OS", detail: "Explorer le cockpit et ses applications" },
   { href: "/shadow-of-karr/", label: "Shadow of KARR", detail: "Retrouver le jeu Knight Rider" },
+  { href: "/kyronex/", label: "Assistant KITT", detail: "Accéder à l’interface de l’assistant Kyronext" },
   { href: "/#histoire", label: "Le projet", detail: "L’histoire de KITT Franco-Belge" },
   { href: "/#services", label: "Technologies", detail: "IA locale, électronique et répliques" },
   { href: "/videos", label: "Vidéos", detail: "La galerie de la communauté" },
@@ -30,7 +31,7 @@ export const SITE_LINKS: { href: string; label: string; detail: string; keywords
   { href: "/kyronext-studio/", label: "Kyronext Studio", detail: "Lecteur Hi-Fi et téléchargements · Windows" },
   { href: "/sentinel/", label: "KITT Sentinel", detail: "Supervision de vos Jetson · Windows" },
   { href: "/field-vault/", label: "KYRONEXT Field Vault", detail: "Ressources de terrain hors ligne · bêta" },
-  { href: "/guide-logiciels/", label: "Catalogue et aide", detail: "Mode d’emploi interactif et téléchargements" },
+  { href: "/guide-logiciels/", label: "Logiciels", detail: "Le catalogue, les installateurs et les guides" },
   { href: "https://kyronext.eu/dub-studio/", label: "KYRONEXT DUB Studio", detail: "Traduction vidéo et voix par interlocuteur · bêta" },
   { href: "https://kyronext.eu/video-studio/", label: "KYRONEXT Video Studio", detail: "Génération vidéo à partir de photos et de texte" },
   { href: "/karr", label: "KARR", detail: "Découvrir l’univers KARR" },
@@ -38,6 +39,8 @@ export const SITE_LINKS: { href: string; label: string; detail: string; keywords
   { href: "/soutenir/", label: "Soutenir", detail: "Aider le projet à avancer" },
   { href: "/#contact", label: "Contact", detail: "Échanger avec KITT Franco-Belge" },
 ];
+
+const MENU_GROUPS: [string, string[]][] = [["Logiciels et jeux", ["/guide-logiciels/", "/jeux/", "/outils", "/kyronext-os/", "/kyronex/", "/nouveautes/"]], ["Communauté", ["/#histoire", "/#services", "/videos", "/communaute-pontiac", "/salon-kitt", "/musique", "/documents", "/karr", "/soumettre", "/soutenir/", "/#contact"]], ["Démos et archives", ["/kyronext-legacy/", "/kyronext-midnight/"]]];
 
 export default function SiteNavigation() {
   const [open, setOpen] = useState(false);
@@ -55,7 +58,7 @@ export default function SiteNavigation() {
   return <header className="site-header" ref={root}>
     <a className="site-brand" href="/" aria-label="KITT Franco-Belge — accueil"><span className="brand-led" aria-hidden="true" /><span>KITT <small>FRANCO-BELGE</small></span></a>
     <nav className="site-desktop-links" aria-label="Navigation principale">
-      <a href="#histoire">{t("nav.histoire")}</a><a href="/videos">{t("nav.videos")}</a><a href="/communaute-pontiac">Pontiac Owners</a><a href="/salon-kitt">MSN Chat</a><a href="/jeux/">Jeux</a><a href="/musique">{t("nav.musique")}</a><a href="/guide-logiciels/">Catalogue</a><a href="#contact">{t("nav.contact")}</a>
+      <a href="#histoire">{t("nav.histoire")}</a><a href="/videos">{t("nav.videos")}</a><a href="/communaute-pontiac">Pontiac Owners</a><a href="/salon-kitt">MSN Chat</a><a href="/jeux/">Jeux</a><a href="/musique">{t("nav.musique")}</a><a href="/guide-logiciels/">Logiciels</a><a href="#contact">{t("nav.contact")}</a>
     </nav>
     <div className="site-header-actions">
       <button className="site-icon-button nav-search" onClick={() => window.dispatchEvent(new Event("kitt-open-search"))} aria-label="Rechercher dans le site"><Search size={18}/></button>
@@ -66,7 +69,7 @@ export default function SiteNavigation() {
     </div>
     {open && <nav id="site-menu" className="site-mega-menu" aria-label="Toutes les rubriques">
       <div className="site-menu-heading">EXPLOREZ L’UNIVERS KITT <span>KYRONEXT SYSTEM BY MANIX</span></div>
-      <div className="site-menu-grid">{SITE_LINKS.map(link => <a href={link.href} key={link.href} onClick={() => setOpen(false)}><span>{link.label} <ArrowUpRight size={15}/></span><small>{link.detail}</small></a>)}</div>
+      <div className="kitt-menu-groups">{MENU_GROUPS.map(([title, paths]) => <section key={title}><h2>{title}</h2><div className="site-menu-grid">{paths.map(path => { const link = SITE_LINKS.find(item => item.href === path); return link && <a href={link.href} key={link.href} onClick={() => setOpen(false)}><span>{link.label} <ArrowUpRight size={15}/></span><small>{link.detail}</small></a>; })}</div></section>)}</div>
       <a className="site-partner" href="https://kyronext.eu" target="_blank" rel="noopener noreferrer">Kyronext.eu <ArrowUpRight size={15}/> <small>IA, robotique et électronique</small></a>
     </nav>}
   </header>;

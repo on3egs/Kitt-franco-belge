@@ -132,7 +132,7 @@ export default function KyronexDashboard() {
       <section className="kx-intro" aria-labelledby="kx-title">
         <div className="kx-intro-copy">
           <p className="kx-eyebrow"><span className="kx-eyebrow-line"/> TERMINAL D’ACCÈS NEURONAL <span className="kx-eyebrow-id">KX / 03.08</span></p>
-          <h1 id="kx-title">LA ROUTE<br/><em>VOUS ATTEND.</em></h1>
+          <a href="https://www.paypal.com/donate/?hosted_button_id=EHFTL4Y6975TU" target="_blank" rel="noopener noreferrer" className="kitt-project-donate" aria-label="Faire un don sur PayPal (nouvel onglet)">♡ Faire un don</a><h1 id="kx-title">LA ROUTE<br/><em>VOUS ATTEND.</em></h1>
           <p className="kx-lead">Choisissez votre unité. La liaison sécurisée s’établit en quelques secondes.</p>
           <a className="kx-scroll-cue" href="#kx-units"><span>↓</span> SÉLECTIONNER UNE UNITÉ</a>
         </div>

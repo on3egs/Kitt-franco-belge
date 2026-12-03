@@ -647,7 +647,7 @@ export default function ImageStudio() {
           <span className="is-eyebrow">
             <Sparkles size={14} /> L’ATELIER PHOTO BY MANIX
           </span>
-          <h1>
+          <a href="https://www.paypal.com/donate/?hosted_button_id=EHFTL4Y6975TU" target="_blank" rel="noopener noreferrer" className="kitt-project-donate" aria-label="Faire un don sur PayPal (nouvel onglet)">♡ Faire un don</a><h1>
             Une photo.
             <br />
             <em>Ta prochaine création.</em>

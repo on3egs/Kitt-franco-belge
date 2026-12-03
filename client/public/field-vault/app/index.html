@@ -9,6 +9,8 @@
 
 <link rel="stylesheet" href="/site-assets/cockpit.css?v=20261114-2">
 <script src="/site-assets/cockpit.js?v=20261114-2" defer></script>
+<link rel="stylesheet" href="/site-assets/project-donate.css">
+<script defer src="/site-assets/project-donate.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -22,7 +24,9 @@
       <section class="section search-section"><div class="section-heading"><div><div class="eyebrow">RECHERCHE LOCALE</div><h2>Demandez à votre bibliothèque.</h2></div><p>Le mode actuel retrouve les passages conservés et cite leur source. Il ne prétend pas être un modèle d’IA hors ligne.</p></div><form id="searchForm" class="searchbar"><span>⌕</span><input id="searchQuery" type="search" placeholder="Eau potable, batterie, histoire…" maxlength="120"><button class="primary" type="submit">Chercher dans mes pages</button></form><div id="searchResults" class="results"></div></section>
       <section class="offline-note"><div class="offline-symbol">◌</div><div><strong>Un bon kit hors ligne se prépare avant la panne.</strong><p>Les cartes, archives vidéo et modèles d’IA peuvent peser très lourd. Vérifiez l’espace disque, les licences, les dates de mise à jour et gardez une copie sur un second support.</p></div><a href="https://library.kiwix.org/" target="_blank" rel="noreferrer">Catalogue Kiwix ↗</a></section>
     </main>
-    <footer><span>KYRONEXT SYSTEM BY MANIX · FIELD VAULT 0.1 BÊTA</span><span>Une bibliothèque de savoir, pas un substitut aux services d’urgence.</span></footer>
+    <footer><span>KYRONEXT SYSTEM BY MANIX · FIELD VAULT 0.1 BÊTA</span><span>Une bibliothèque de savoir, pas un substitut aux services d’urgence.</span>
+<span class="ky-project-donate"><a class="ky-project-donate-link" href="https://www.paypal.com/donate/?hosted_button_id=EHFTL4Y6975TU" target="_blank" rel="noopener noreferrer" aria-label="Faire un don à Kyronext sur PayPal (nouvel onglet)"><span aria-hidden="true">&#9825;</span> Faire un don</a></span>
+</footer>
   </div>
   <dialog id="pageDialog"><button class="dialog-close" id="closeDialog" aria-label="Fermer">×</button><div class="eyebrow" id="dialogSource"></div><h2 id="dialogTitle"></h2><p class="dialog-meta" id="dialogMeta"></p><article id="dialogText"></article><a id="dialogLink" target="_blank" rel="noreferrer">Ouvrir la source quand vous êtes en ligne ↗</a></dialog>
   <script src="./app.js" defer></script>

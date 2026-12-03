@@ -1,4 +1,4 @@
-ETHERNET DIRECT 1.0 — KITT Franco-Belge
+ETHERNET DIRECT 1.0.1 — KITT Franco-Belge
 Assistant portable pour Windows 10/11 avec Windows PowerShell 5.1 et interface graphique.
 
 1. Extraire TOUS les fichiers du ZIP dans un dossier local.
@@ -43,3 +43,7 @@ ce processus de lancement ; aucune modification permanente de cette politique.
 Aucun compte, mot de passe ni donnée n'est envoyé au site. Aucun service installé.
 Sources incluses sous licence MIT. Test réel Windows et appareil à effectuer
 avant d'employer l'outil sur une liaison indispensable.
+
+Soutenir le projet via PayPal (facultatif) :
+https://www.paypal.com/donate/?hosted_button_id=EHFTL4Y6975TU
+Le don n’est pas requis. Le lien s’ouvre uniquement si vous le choisissez.

@@ -42,6 +42,7 @@
   </style>
   <link rel="stylesheet" href="/site-assets/cockpit.css?v=20261114-2">
   <script src="/site-assets/cockpit.js?v=20261114-2" defer></script>
+<link rel="stylesheet" href="/site-assets/kitt-catalogue.css?v=1">
 </head>
 <body>
   <header class="wrap bar">
@@ -51,9 +52,9 @@
   <main class="wrap">
     <section class="hero">
       <div class="eyebrow">CATALOGUE · LOGICIELS · JEUX · OUTILS</div>
-      <h1>Votre prochain outil.<br><em>Votre choix.</em></h1>
+      <h1>Logiciels &amp; outils.<br><em>By Manix.</em></h1>
       <p>Retrouvez les outils Web, les jeux et les logiciels By Manix avec leurs explications. Chaque fiche précise s’il s’agit d’un outil dans le navigateur, d’une application installable ou d’un service distant.</p>
-      <div class="actions"><a class="btn" href="#catalogue">Explorer le catalogue ↓</a><a class="btn secondary" href="#assistant">Me guider (facultatif)</a></div>
+      <div class="actions"><a class="btn" href="#catalogue">Voir les logiciels ↓</a><a class="btn secondary" href="/jeux/">Voir tous les jeux ↗</a><a class="btn secondary" href="#assistant">Me guider (facultatif)</a></div>
     </section>
     <nav class="quick" aria-label="Accès directs">
       <a href="/outils"><b>01</b><span>Outils vidéo, audio, PDF et fichiers</span></a><a href="/jeux/"><b>02</b><span>Arcade KITT</span></a><a href="/netshield/"><b>03</b><span>Manix NetShield</span></a><a href="https://kyronext.eu/" target="_blank" rel="noopener noreferrer"><b>04</b><span>Services KYRONEXT ↗</span></a>
@@ -93,7 +94,7 @@
     </section>
 
     <section id="catalogue">
-      <div class="eyebrow">FICHES ET ACCÈS DIRECTS</div><h2>Catalogue du site</h2>
+      <div class="eyebrow">FICHES ET ACCÈS DIRECTS</div><h2>Trouver un logiciel</h2>
       <p class="small">Filtrez les fiches par nom, catégorie ou besoin. Les informations de compatibilité reprennent les pages publiées du site.</p>
       <div class="filters"><input id="search" class="search" type="search" placeholder="Rechercher : jeu, audio, NetShield, PDF…" aria-label="Filtrer les fiches du catalogue"><span id="count" class="badge" aria-live="polite">Toutes les fiches</span></div>
       <div class="catalogue-grid" id="cards">
@@ -102,38 +103,39 @@
           <p>Calculez les volts, ampères et watts. Comparez vos blocs et repérez plusieurs Jetson à la fois avec leurs visuels.</p>
           <ul><li>Version web pour PC et GSM.</li><li>Installateur Windows et version HTML hors ligne.</li></ul>
           <div class="card-actions"><a class="btn" href="/calculateur-jetson/">Ouvrir la fiche et les téléchargements</a></div>
-        </article>
+        <div class="kitt-card-links"><a class="kitt-project-donate" href="https://www.paypal.com/donate/?hosted_button_id=EHFTL4Y6975TU" target="_blank" rel="noopener noreferrer" aria-label="Faire un don sur PayPal (nouvel onglet)">♡ Faire un don</a></div></article>
         <article class="card" data-tags="outils vidéo audio pdf documents images fichiers texte conversion local navigateur">
           <span class="badge">OUTILS WEB · TRAITEMENT LOCAL</span><h3>Laboratoire d’outils gratuits</h3><p>Dans le navigateur : découpe et analyse vidéo/audio, opérations PDF, conversion de documents, outils d’image, ZIP, empreinte SHA-256 et outils de texte/CSV/JSON.</p><ul><li>Les fichiers choisis sont traités dans l’onglet et ne sont pas envoyés aux serveurs KITT.</li><li>Formats et limites varient selon l’outil et le navigateur.</li></ul><div class="card-actions"><a class="btn" href="/outils">Ouvrir le laboratoire d’outils →</a></div>
-        </article>
-        <article class="card" data-tags="jeux arcade pacman pac-man tetris stunt racing midnight runner 3d kadija k4000 karr">
-          <span class="badge">JEUX · ARCADE KITT</span><h3>Arcade KITT</h3><p>Le catalogue comprend notamment KADIJA K4000, Pac-Man, Tetris, Knight Racer · Stunt Racing, Pac-Man 3D, Astéroïdes 3D et Midnight Runner. Chaque jeu fournit ses commandes ou son aide.</p><ul><li>La page Arcade liste les jeux présents et leurs liens.</li><li>Les commandes tactiles sont proposées par les jeux qui les prennent en charge.</li></ul><div class="card-actions"><a class="btn" href="/jeux/">Parcourir l’arcade →</a><a class="btn secondary" href="/static/games/kadija-k4000/">KADIJA K4000</a><a class="btn secondary" href="/static/games/midnight-runner/">Midnight Runner</a></div>
-        </article>
+        <div class="kitt-card-links"><a class="kitt-project-donate" href="https://www.paypal.com/donate/?hosted_button_id=EHFTL4Y6975TU" target="_blank" rel="noopener noreferrer" aria-label="Faire un don sur PayPal (nouvel onglet)">♡ Faire un don</a></div></article>
         <article class="card" data-tags="netshield antipub publicité filtre dns windows pc autonome">
           <span class="badge gold">NETSHIELD PC · WINDOWS 11 X64</span><h3>Manix NetShield PC autonome</h3><p>Cette édition fait tourner le moteur DNS sur le PC, sans Jetson. La page présente la préversion 1.0.0 et son guide.</p><ul><li>Windows 11 64 bits est le système visé sur la page.</li><li>L’activation sur une vraie carte réseau reste à valider sur un PC de test, selon la fiche publiée.</li><li>Un filtre DNS ne retire pas toujours les annonces intégrées au domaine du contenu.</li></ul><div class="card-actions"><a class="btn" href="/netshield/pc.html">Fiche NetShield PC →</a><a class="btn secondary" href="/netshield/pc-guide.html">Guide PC</a></div>
-        </article>
+        <div class="kitt-card-links"><a class="kitt-project-donate" href="https://www.paypal.com/donate/?hosted_button_id=EHFTL4Y6975TU" target="_blank" rel="noopener noreferrer" aria-label="Faire un don sur PayPal (nouvel onglet)">♡ Faire un don</a></div></article>
         <article class="card" data-tags="netshield agx jetson réseau compagnon windows route dns">
           <span class="badge">NETSHIELD RÉSEAU · JETSON AGX ORIN</span><h3>Édition réseau AGX</h3><p>Cette édition utilise le Jetson comme filtre DNS pour les appareils raccordés à son réseau et propose un compagnon Windows. Le raccordement est expliqué sur la page NetShield.</p><ul><li>Elle est distincte de NetShield PC autonome.</li><li>L’accès Internet dépend du raccordement et de la configuration réseau.</li><li>Une page de tableau de bord accessible ne prouve pas à elle seule que le filtrage est actif.</li></ul><div class="card-actions"><a class="btn" href="/netshield/#edition-agx">Lire la page NetShield AGX →</a></div>
-        </article>
+        <div class="kitt-card-links"><a class="kitt-project-donate" href="https://www.paypal.com/donate/?hosted_button_id=EHFTL4Y6975TU" target="_blank" rel="noopener noreferrer" aria-label="Faire un don sur PayPal (nouvel onglet)">♡ Faire un don</a></div></article>
         <article class="card" data-tags="field vault kyronext survie hors ligne ressources locales windows linux arm64 amd64">
           <span class="badge gold">BÊTA · WINDOWS ET LINUX</span><h3>KYRONEXT Field Vault</h3><p>Bibliothèque locale de petites sélections de pages publiques autorisées. La collecte demande Internet; les pages enregistrées se recherchent ensuite sur l’appareil.</p><ul><li>La fiche propose Windows 10/11 x64, Linux ARM64 et Linux x86_64.</li><li>Elle précise que Windows XP et 7 ne sont pas pris en charge.</li></ul><div class="card-actions"><a class="btn" href="/field-vault/">Explication et téléchargements →</a></div>
-        </article>
+        <div class="kitt-card-links"><a class="kitt-project-donate" href="https://www.paypal.com/donate/?hosted_button_id=EHFTL4Y6975TU" target="_blank" rel="noopener noreferrer" aria-label="Faire un don sur PayPal (nouvel onglet)">♡ Faire un don</a></div></article>
         <article class="card" data-tags="kitt sentinel supervision jetson windows ubuntu arm64 diagnostic">
           <span class="badge">SUPERVISION · WINDOWS / UBUNTU ARM64</span><h3>KITT Sentinel</h3><p>Poste de supervision pour suivre présence Tailscale, accès SSH, services configurés et diagnostics. Il ne réveille pas un Jetson éteint et nécessite les accès réseau autorisés.</p><ul><li>La page publique propose Windows et Ubuntu ARM64.</li><li>Elle distingue présence réseau et état des services.</li></ul><div class="card-actions"><a class="btn" href="/sentinel/">Voir Sentinel et ses téléchargements →</a></div>
-        </article>
+        <div class="kitt-card-links"><a class="kitt-project-donate" href="https://www.paypal.com/donate/?hosted_button_id=EHFTL4Y6975TU" target="_blank" rel="noopener noreferrer" aria-label="Faire un don sur PayPal (nouvel onglet)">♡ Faire un don</a></div></article>
         <article class="card" data-tags="kyronext studio musique lecteur audio bibliothèque windows linux">
           <span class="badge">LECTEUR AUDIO · PAGE WINDOWS</span><h3>Kyronext Studio</h3><p>Lecteur Hi-Fi et bibliothèque musicale. La fiche indique Windows 4.5.0; les scripts Linux conservés sont historiques et ne sont pas validés dans cette livraison.</p><ul><li>La lecture de fichiers locaux ne nécessite pas Internet.</li><li>Les contenus en ligne peuvent être soumis à disponibilité ou à restriction.</li></ul><div class="card-actions"><a class="btn" href="/kyronext-studio/">Fiche Kyronext Studio →</a></div>
-        </article>
+        <div class="kitt-card-links"><a class="kitt-project-donate" href="https://www.paypal.com/donate/?hosted_button_id=EHFTL4Y6975TU" target="_blank" rel="noopener noreferrer" aria-label="Faire un don sur PayPal (nouvel onglet)">♡ Faire un don</a></div></article>
         <article class="card" data-tags="chatbot kyronex kitt assistant voix kyronext os jetson">
           <span class="badge">INTERFACES WEB · SERVICES DISTANTS</span><h3>KYRONEX et Kyronext OS</h3><p>Interfaces Web vers les services KITT/KYRONEXT configurés. Selon la fonction, la réponse dépend du Jetson, du réseau et des services disponibles.</p><ul><li>Une interface affichée ne prouve pas que le chatbot distant répond.</li><li>Kyronext OS présente les accès aux unités configurées.</li></ul><div class="card-actions"><a class="btn" href="/kyronex/">Ouvrir KYRONEX →</a><a class="btn secondary" href="/kyronext-os/">Ouvrir Kyronext OS</a></div>
-        </article>
+        <div class="kitt-card-links"><a class="kitt-project-donate" href="https://www.paypal.com/donate/?hosted_button_id=EHFTL4Y6975TU" target="_blank" rel="noopener noreferrer" aria-label="Faire un don sur PayPal (nouvel onglet)">♡ Faire un don</a></div></article>
         <article class="card" data-tags="video studio dub studio traduction doublage génération service web kyronext">
           <span class="badge gold">SERVICES WEB · KYRONEXT.EU</span><h3>Video Studio et Dub Studio</h3><p>Services Web pour créer des vidéos ou traduire/doubler des contenus. Les options, limites et disponibilités sont celles présentées par chaque service.</p><div class="card-actions"><a class="btn" href="https://kyronext.eu/video-studio/" target="_blank" rel="noopener noreferrer">Ouvrir Video Studio ↗</a><a class="btn secondary" href="https://kyronext.eu/dub-studio/" target="_blank" rel="noopener noreferrer">Ouvrir Dub Studio ↗</a></div>
-        </article>
-        <article class="card" data-tags="galerie vidéos communauté musique documents pdf">
-          <span class="badge">CONTENUS KITT</span><h3>Galerie, musique et documents</h3><p>Accédez aux vidéos de la communauté, aux créations musicales partagées et aux ressources PDF du site.</p><div class="card-actions"><a class="btn" href="/videos">Galerie vidéo →</a><a class="btn secondary" href="/musique">Musique</a><a class="btn secondary" href="/documents">Documents</a></div>
-        </article>
-      </div>
+        <div class="kitt-card-links"><a class="kitt-project-donate" href="https://www.paypal.com/donate/?hosted_button_id=EHFTL4Y6975TU" target="_blank" rel="noopener noreferrer" aria-label="Faire un don sur PayPal (nouvel onglet)">♡ Faire un don</a></div></article>
+              <article class="card" data-tags="media lab audio image vidéos installation"><span class="badge">WINDOWS 11</span><h3>KITT Media Lab</h3><p>Convertir des images, couper du son, fusionner des PDF ou préparer des documents RTF.</p><div class="card-actions"><a class="btn" href="/kitt-media-lab/">Ouvrir la fiche →</a></div><div class="kitt-card-links"><a class="kitt-project-donate" href="https://www.paypal.com/donate/?hosted_button_id=EHFTL4Y6975TU" target="_blank" rel="noopener noreferrer" aria-label="Faire un don sur PayPal (nouvel onglet)">♡ Faire un don</a></div></article>
+        <article class="card" data-tags="ethernet reseau ip windows jetson"><span class="badge">WINDOWS</span><h3>Ethernet Direct</h3><p>Configurer un lien Ethernet direct et retrouver la configuration réseau précédente.</p><div class="card-actions"><a class="btn" href="/ethernet-direct/">Ouvrir la fiche →</a></div><div class="kitt-card-links"><a class="kitt-project-donate" href="https://www.paypal.com/donate/?hosted_button_id=EHFTL4Y6975TU" target="_blank" rel="noopener noreferrer" aria-label="Faire un don sur PayPal (nouvel onglet)">♡ Faire un don</a></div></article>
+        <article class="card" data-tags="photo images studio web retouche"><span class="badge">DANS LE NAVIGATEUR</span><h3>Studio Image</h3><p>Retouche, montage et détourage d’images.</p><div class="card-actions"><a class="btn" href="/studio-image">Ouvrir la fiche →</a></div><div class="kitt-card-links"><a class="kitt-project-donate" href="https://www.paypal.com/donate/?hosted_button_id=EHFTL4Y6975TU" target="_blank" rel="noopener noreferrer" aria-label="Faire un don sur PayPal (nouvel onglet)">♡ Faire un don</a></div></article>
+        <article class="card" data-tags="documents pdf pages fusion"><span class="badge">DANS LE NAVIGATEUR</span><h3>Studio PDF</h3><p>Trier, tourner, retirer ou fusionner les pages de vos PDF.</p><div class="card-actions"><a class="btn" href="/studio-pdf">Ouvrir la fiche →</a></div><div class="kitt-card-links"><a class="kitt-project-donate" href="https://www.paypal.com/donate/?hosted_button_id=EHFTL4Y6975TU" target="_blank" rel="noopener noreferrer" aria-label="Faire un don sur PayPal (nouvel onglet)">♡ Faire un don</a></div></article>
+        <article class="card" data-tags="voix audio tts windows"><span class="badge">NAVIGATEUR ET WINDOWS</span><h3>Manix Voice Studio</h3><p>Enregistrement, lecture et transformation audio.</p><div class="card-actions"><a class="btn" href="/studio-voix">Ouvrir la fiche →</a></div><div class="kitt-card-links"><a class="kitt-project-donate" href="https://www.paypal.com/donate/?hosted_button_id=EHFTL4Y6975TU" target="_blank" rel="noopener noreferrer" aria-label="Faire un don sur PayPal (nouvel onglet)">♡ Faire un don</a></div></article>
+        <article class="card" data-tags="linux iso système pc"><span class="badge">LINUX</span><h3>Kyronext Linux</h3><p>Accéder à la fiche de la distribution, aux images et aux instructions.</p><div class="card-actions"><a class="btn" href="/kyronext-linux/">Ouvrir la fiche →</a></div><div class="kitt-card-links"><a class="kitt-project-donate" href="https://www.paypal.com/donate/?hosted_button_id=EHFTL4Y6975TU" target="_blank" rel="noopener noreferrer" aria-label="Faire un don sur PayPal (nouvel onglet)">♡ Faire un don</a></div></article>
+        <article class="card" data-tags="relay kitt"><span class="badge">FICHE DU PROJET</span><h3>KITT Relay</h3><p>Découvrir le projet KITT Relay et les accès proposés.</p><div class="card-actions"><a class="btn" href="/kitt-relay/">Ouvrir la fiche →</a></div><div class="kitt-card-links"><a class="kitt-project-donate" href="https://www.paypal.com/donate/?hosted_button_id=EHFTL4Y6975TU" target="_blank" rel="noopener noreferrer" aria-label="Faire un don sur PayPal (nouvel onglet)">♡ Faire un don</a></div></article>
+</div>
       <p id="no-results" class="callout" hidden>Aucune fiche ne correspond à cette recherche. Effacez le filtre pour revoir le catalogue complet.</p>
     </section>
 

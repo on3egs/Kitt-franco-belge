@@ -1,0 +1,55 @@
+/* Optional support, scoped to the static page and never part of game input. */
+.ky-project-donate {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  vertical-align: middle;
+  margin: .25rem .4rem;
+}
+.ky-project-donate > a.ky-project-donate-link {
+  display: inline-flex;
+  min-height: 36px;
+  min-width: max-content;
+  align-items: center;
+  justify-content: center;
+  gap: .38rem;
+  padding: .2rem .72rem;
+  box-sizing: border-box;
+  background: #210f16;
+  border: 1px solid #bc687e;
+  border-radius: 999px;
+  color: #ffeef4;
+  letter-spacing: .025em;
+  font: 650 12px/1.1 system-ui, sans-serif;
+  text-decoration: none;
+  text-transform: none;
+  cursor: pointer;
+}
+.ky-project-donate > a.ky-project-donate-link:hover {
+  background: #41202c;
+  border-color: #ffacc3;
+  color: #fff;
+}
+.ky-project-donate > a.ky-project-donate-link:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+.ky-project-donate-flow { display: flex; justify-content: center; margin: .35rem auto; }
+.ky-project-donate-corner {
+  position: fixed;
+  inset: auto max(.5rem, env(safe-area-inset-right)) max(.5rem, env(safe-area-inset-bottom)) auto;
+  margin: 0;
+  z-index: 20;
+}
+@media (pointer: coarse) {
+  .ky-project-donate > a.ky-project-donate-link { min-height: 44px; }
+  .ky-project-donate-corner {
+    inset: max(.5rem, env(safe-area-inset-top)) max(.5rem, env(safe-area-inset-right)) auto auto;
+  }
+}
+:fullscreen .ky-project-donate, .ky-project-donate[hidden] { display: none !important; }
+/* The Shadow of KARR cockpit uses the right-hand corners for navigation. */
+.ky-project-donate-corner-left {
+  inset: auto auto max(.5rem, env(safe-area-inset-bottom)) max(.5rem, env(safe-area-inset-left));
+}

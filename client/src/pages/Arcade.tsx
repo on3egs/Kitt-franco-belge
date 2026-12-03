@@ -70,7 +70,7 @@ export default function Arcade() {
   const [plays, setPlays] = useState<Record<string, number>>({});
   const [favorites, setFavorites] = useState<string[]>([]);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(() => new URLSearchParams(window.location.search).get("q") || "");
   const [genre, setGenre] = useState("Tout");
   const [sort, setSort] = useState("collection");
   const [launched, setLaunched] = useState(false);
@@ -164,17 +164,23 @@ export default function Arcade() {
         <div className="arcade-pills">
           <span><Gamepad2 size={15} />{GAMES.length} jeux et espaces</span>
           <span><ShieldCheck size={15} />Gratuit · sans compte</span>
-          <a href="#collection"><Play size={14} />Voir les jeux ↓</a>
+          <a href="#collection"><Play size={14} />Voir les jeux ↓</a><a href="/guide-logiciels/">Voir les logiciels ↗</a><a href="https://www.paypal.com/donate/?hosted_button_id=EHFTL4Y6975TU" target="_blank" rel="noopener noreferrer" className="kitt-project-donate" aria-label="Faire un don sur PayPal (nouvel onglet)">♡ Faire un don</a>
         </div>
       </div>
       <div className="arcade-hero-light" aria-hidden="true"><div className="arcade-light-inner" /></div>
     </section>
+
+    <aside className="kitt-offline-pack" aria-labelledby="kitt-offline-title">
+      <div><small>BY MANIX · SANS INSTALLATION</small><h2 id="kitt-offline-title">11 jeux à emporter</h2><p>Les dix jeux de Manix Arcade Classics et Midnight Runner. Décompresse le ZIP puis ouvre <strong>Commencer.html</strong>. Les jeux fonctionnent sans connexion.</p></div>
+      <div><a className="kitt-pack-download" href="/downloads/Manix_Arcade_Hors_Ligne_1.0.zip" download>Télécharger le pack ZIP · 37 ko ↓</a><a href="/downloads/Manix_Arcade_Hors_Ligne_1.0.sha256">Vérifier le fichier (SHA-256)</a></div>
+    </aside>
 
     {launched && <section ref={playSectionRef} className="arcade-play-section" aria-label="Jeu sélectionné">
       <div className="arcade-stage-head">
         <div><span className="arcade-kicker">MISSION SÉLECTIONNÉE · {selected.group === "agx" ? "COLLECTION AGX" : "CRÉATION DU SITE"}</span><h2>{selected.name}</h2></div>
         <div className="arcade-stage-actions">
           <button type="button" onClick={() => { setLaunched(false); setFrameLoaded(false); document.getElementById("collection")?.scrollIntoView({ behavior: "smooth" }); }} title="Fermer le jeu et libérer ses ressources"><X size={17} /><span>Fermer</span></button>
+          <a href="https://www.paypal.com/donate/?hosted_button_id=EHFTL4Y6975TU" target="_blank" rel="noopener noreferrer" className="kitt-project-donate" aria-label="Faire un don sur PayPal (nouvel onglet)">♡ Faire un don</a>
           <a href={selected.src} target="_blank" rel="noreferrer" title="Ouvrir le jeu dans un nouvel onglet"><ExternalLink size={17} /><span>Nouvel onglet</span></a>
           <button type="button" onClick={fullscreen} title="Passer le jeu en plein écran"><Maximize2 size={17} /><span>Plein écran</span></button>
         </div>
@@ -219,6 +225,7 @@ export default function Arcade() {
               <span>{game.mode} · {plays[game.id] || 0} lancement{(plays[game.id] || 0) > 1 ? "s" : ""}</span>
               <button type="button" onClick={() => choose(game)}><Play size={15} fill="currentColor" />Jouer</button>
             </div>
+            <div className="kitt-card-links">{game.id === "stunt" && <a href="/kyronext-grand-tour-windows/">Version Windows ↗</a>}{game.id === "kitt-neon-arcade" && <a href="/static/games/kitt-arcade/">Choisir un mini-jeu ↗</a>}<a href="https://www.paypal.com/donate/?hosted_button_id=EHFTL4Y6975TU" target="_blank" rel="noopener noreferrer" className="kitt-project-donate" aria-label="Faire un don sur PayPal (nouvel onglet)">♡ Faire un don</a></div>
           </div>
         </article>)}
         {!visibleGames.length && <div className="arcade-no-results"><Search size={28} /><h3>{favoritesOnly && !favorites.length ? "Choisis tes favoris" : "Aucun jeu trouvé"}</h3><p>{favoritesOnly && !favorites.length ? "Utilise l’étoile sur une carte pour créer ta propre collection." : "Essaie un autre mot ou retire les filtres."}</p><button type="button" onClick={() => { setQuery(""); setGenre("Tout"); setFilter("all"); setFavoritesOnly(false); }}>Afficher toute la collection</button></div>}

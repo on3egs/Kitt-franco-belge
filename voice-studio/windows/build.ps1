@@ -29,7 +29,7 @@ Set-Content -Path $iconCs -Value $iconSource -Encoding UTF8
 if ($LASTEXITCODE -ne 0) { throw 'Échec de création de l’icône.' }
 & $iconExe $iconPath
 if ($LASTEXITCODE -ne 0) { throw 'Échec de création de l’icône.' }
-& $csc /nologo /target:winexe /platform:anycpu /optimize+ ('/win32icon:' + $iconPath) ('/out:' + $outputPath) /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:Microsoft.CSharp.dll (Join-Path $PSScriptRoot 'ManixVoiceStudioSetup.cs')
+& $csc /nologo /target:winexe /platform:anycpu /optimize+ /codepage:65001 ('/win32icon:' + $iconPath) ('/out:' + $outputPath) /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:Microsoft.CSharp.dll (Join-Path $PSScriptRoot 'ManixVoiceStudioSetup.cs')
 if ($LASTEXITCODE -ne 0) { throw 'Échec de compilation de l’installateur.' }
 
 $testRoot = Join-Path $env:TEMP ('ManixVoiceStudioSmoke-' + [guid]::NewGuid().ToString('N'))
@@ -43,5 +43,10 @@ try {
   if ($hashOriginal -ne $hashInstalled) { throw 'La copie installée ne correspond pas à l’installateur.' }
   Write-Host "Installateur construit et copie vérifiée. SHA256 $hashOriginal"
 } finally {
-  if (Test-Path -LiteralPath $testRoot) { Remove-Item -LiteralPath $testRoot -Recurse -Force }
+  # Leave unknown files intact; the smoke run only creates these two files.
+  foreach ($name in @('Smoke.lnk','ManixVoiceStudio.exe')) {
+    $smokeFile = Join-Path $testRoot $name
+    if (Test-Path -LiteralPath $smokeFile -PathType Leaf) { Remove-Item -LiteralPath $smokeFile -Force }
+  }
+  if ((Test-Path -LiteralPath $testRoot -PathType Container) -and !(Get-ChildItem -LiteralPath $testRoot -Force)) { Remove-Item -LiteralPath $testRoot }
 }

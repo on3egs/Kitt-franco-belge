@@ -1,3 +1,4 @@
+import "./kitt-catalogue.css";
 import { lazy, Suspense, useEffect } from "react";
 import SiteTools from "./components/SiteTools";
 import "./site-polish.css";
