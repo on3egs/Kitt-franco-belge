@@ -171,8 +171,8 @@ export default function Arcade() {
     </section>
 
     <aside className="kitt-offline-pack" aria-labelledby="kitt-offline-title">
-      <div><small>BY MANIX · SANS INSTALLATION</small><h2 id="kitt-offline-title">11 jeux à emporter</h2><p>Les dix jeux de Manix Arcade Classics et Midnight Runner. Décompresse le ZIP puis ouvre <strong>Commencer.html</strong>. Les jeux fonctionnent sans connexion.</p></div>
-      <div><a className="kitt-pack-download" href="/downloads/Manix_Arcade_Hors_Ligne_1.0.zip" download>Télécharger le pack ZIP · 37 ko ↓</a><a href="/downloads/Manix_Arcade_Hors_Ligne_1.0.sha256">Vérifier le fichier (SHA-256)</a></div>
+      <div><small>BY MANIX · SANS INSTALLATION</small><h2 id="kitt-offline-title">31 jeux à emporter</h2><p>Choisis un pack, décompresse le ZIP puis ouvre <strong>Commencer.html</strong>. Les deux packs fonctionnent sans connexion.</p></div>
+      <div className="kitt-pack-options"><div><a className="kitt-pack-download" href="/downloads/Manix_Arcade_Hors_Ligne_1.0.zip" download>Classics et Midnight Runner · 11 jeux ↓</a><a href="/downloads/Manix_Arcade_Hors_Ligne_1.0.sha256">Vérifier Classics (SHA-256)</a></div><div><a className="kitt-pack-download" href="/downloads/Manix_Arcade_Neon_et_Missions_1.0.zip" download>Neon et Missions · 20 jeux ↓</a><a href="/downloads/Manix_Arcade_Neon_et_Missions_1.0.sha256">Vérifier Neon et Missions (SHA-256)</a></div></div>
     </aside>
 
     {launched && <section ref={playSectionRef} className="arcade-play-section" aria-label="Jeu sélectionné">

@@ -780,12 +780,12 @@ export default function VoiceStudio() {
           </a>
           <a
             className="vs-windows-download"
-            href="/downloads/ManixVoiceStudioSetup.exe"
+            href="/downloads/ManixVoiceStudioSetup-v1.0.1.exe"
             download
           >
             Télécharger l’application Windows 11
           </a>
-          <p className="vs-download-note">Version 1.0.1 · <a href="/downloads/ManixVoiceStudioSetup.exe.sha256">SHA-256</a><br />
+          <p className="vs-download-note">Version 1.0.1 · <a href="/downloads/ManixVoiceStudioSetup-v1.0.1.exe.sha256">SHA-256</a><br />
             Lanceur léger : Internet et moteur AGX en ligne requis. L’installateur
             n’est pas signé numériquement; Windows peut signaler un éditeur inconnu.
           </p>
