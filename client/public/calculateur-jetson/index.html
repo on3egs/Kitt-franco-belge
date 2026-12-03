@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calculateur Jetson Kironext | KITT Franco-Belge</title>
+<meta name="description" content="Calculez les volts, ampères et watts, puis comparez votre alimentation aux repères NVIDIA Jetson. Version web gratuite et installateur Windows.">
+<link rel="canonical" href="https://kitt-franco-belge.be/calculateur-jetson/"><link rel="icon" href="/favicon.svg">
+<style>
+:root{color-scheme:dark;--base:#0a080c;--panel:#171019;--line:#3a2937;--text:#fff3f5;--dim:#d2c2ce;--accent:#ff6376;--strong:#ff8895}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 82% 4%,#391221 0,transparent 45%),var(--base);color:var(--text);font:16px/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}a{color:inherit}a:focus-visible,summary:focus-visible{outline:2px solid #ff8a9b;outline-offset:4px}p{margin:0 0 1rem}.wrap{width:min(1120px,calc(100% - 44px));margin-inline:auto}
+.skip{position:absolute;inset:auto auto auto 12px;transform:translateY(-160%);background:var(--accent);color:#16080b;padding:.6rem 1rem;z-index:3}.skip:focus{transform:translateY(0)}.nav{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:77px;border-bottom:1px solid var(--line);font-size:.92rem}.nav a{text-decoration:none}.brand{font-weight:850;letter-spacing:.105em}.nav .back{color:var(--dim);text-decoration:underline;text-underline-offset:.2em}
+.hero{display:grid;grid-template-columns:1.25fr 1fr;gap:30px;align-items:center;padding:clamp(34px,6vw,80px) 0}.eyebrow{font-weight:800;font-size:.79rem;letter-spacing:.137em;text-transform:uppercase;color:var(--strong);margin:.1rem 0 .65rem}
+h1,h2,h3{line-height:1.12;margin:0 0 .55em}h1{font-size:clamp(2.45rem,6.6vw,5.25rem);letter-spacing:-.06em}h1 span{display:block;color:var(--accent)}h2{font-size:clamp(1.48rem,3vw,2.1rem);letter-spacing:-.026em}
+.lead{max-width:49ch;color:var(--dim);font-size:1.095rem}.actions{display:flex;flex-wrap:wrap;gap:9px;margin:1.25rem 0 .65rem}.btn{display:inline-flex;justify-content:center;align-items:center;color:#17090f;background:var(--accent);border:1px solid var(--accent);font-weight:800;font-size:.94rem;text-decoration:none;padding:.69rem 1.1rem;border-radius:8px;min-height:46px}.btn:hover{background:#ff8998}.btn.alt{background:#231622;color:var(--text);border-color:#6f4a61}.btn.alt:hover{border-color:var(--strong)}
+.preview,.card{border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,#221321,var(--panel));padding:clamp(17px,3vw,32px)}.preview{box-shadow:0 22px 65px #0005}.example{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin:1.2rem 0}.example div{border:1px solid #563547;border-radius:9px;padding:.64rem;background:#1a101a}.example span{display:block;color:var(--dim);font-size:.8rem}.example strong{font-size:clamp(1.1rem,3vw,1.8rem)}.scanner{height:3px;border-radius:9px;background:linear-gradient(90deg,#4d0f1a,#ff6d80 55%,#6e1730);box-shadow:0 0 15px #fd405b88}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.card{background:#151017}.card p,.note,.small{color:var(--dim)}.small,.note{font-size:.88rem}.card h3{margin:.35rem 0 .5rem}.card a:not(.btn),footer a{color:var(--strong);text-underline-offset:.19em}.notice{margin:20px 0 0;border-left:3px solid var(--accent);padding:11px 15px;background:#1d1118;border-radius:0 9px 9px 0}.notice p{margin:0;color:var(--dim);font-size:.93rem}.notice strong{color:var(--text)}.build{margin-top:7px;overflow-wrap:anywhere}
+footer{padding:28px 0 38px;margin-top:35px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--dim);font-size:.9rem}
+@media(max-width:730px){.hero,.grid{grid-template-columns:1fr}.hero{gap:17px}.nav{min-height:66px}.preview{padding:17px}.brand{letter-spacing:.06em;font-size:.8rem}.nav .back{font-size:.82rem}}
+@media(max-width:385px){.wrap{width:calc(100% - 28px)}.btn{width:100%}.example div{padding:.49rem}.example span{font-size:.73rem}}
+</style></head>
+<body><a class="skip" href="#contenu">Aller au contenu</a>
+<header class="wrap nav"><a class="brand" href="/">KITT FRANCO-BELGE</a><a class="back" href="/guide-logiciels/">Catalogue des logiciels</a></header>
+<main id="contenu" class="wrap">
+<section class="hero"><div><p class="eyebrow">Kironext System · By Manix</p>
+<h1>Calculateur<span>Jetson</span></h1>
+<p class="lead">Entrez deux valeurs pour calculer la troisième. Repérez ensuite les Jetson à examiner et comparez votre bloc d’alimentation, sans passer d’un tableau à l’autre.</p>
+<div class="actions"><a class="btn" href="./calculateur.html">Ouvrir le calculateur</a><a class="btn alt" href="#telechargements">Téléchargements</a></div>
+<p class="small">Gratuit · Navigateur sur PC et GSM · Pas de compte</p></div>
+<aside class="preview" aria-label="Exemple de calcul"><p class="eyebrow">Exemple · Courant continu</p><h2>De la mesure au repère.</h2><div class="scanner" aria-hidden="true"></div>
+<div class="example"><div><span>Tension</span><strong>5 V</strong></div><div><span>Courant</span><strong>4 A</strong></div><div><span>Puissance</span><strong>20 W</strong></div></div>
+<p class="note">Les visuels aident à reconnaître les cartes. Le bon bloc dépend aussi de la carte porteuse, du connecteur et de la polarité.</p></aside></section>
+<section id="telechargements" aria-labelledby="titre-telechargements"><p class="eyebrow">Choisissez votre version</p><h2 id="titre-telechargements">Téléchargements</h2>
+<div class="grid"><article class="card"><p class="eyebrow">PC &amp; GSM · Web</p><h3>Sans installation</h3><p>Ouvrez le calculateur sur votre ordinateur ou téléphone. Vous pouvez aussi garder le fichier HTML pour l’utiliser hors ligne dans un navigateur compatible.</p><div class="actions"><a class="btn" href="./calculateur.html">Ouvrir en ligne</a><a class="btn alt" href="./calculateur.html" download="Kironext_System_Calculateur_v0.6.html">Télécharger le HTML</a></div></article>
+<article class="card"><p class="eyebrow">Windows · Installateur</p><h3>Kironext Calculateur v0.6</h3><p>Installation pour votre compte Windows, avec accès dans le menu Démarrer. Paquet testé sur Windows 10 22H2. Le calcul fonctionne hors connexion.</p><div class="actions"><a class="btn" href="./telechargements/Kironext_System_Setup_v0.6.exe" download>Télécharger l’installateur</a></div><p class="small build">Installateur non signé : Windows peut afficher un avertissement. <a href="./telechargements/SHA256SUMS.txt">Empreintes SHA‑256</a>.</p></article></div>
+<div class="notice"><p><strong>Avant de brancher :</strong> vérifiez la tension et les caractéristiques indiquées par le fabricant pour la carte porteuse exacte. Les watts affichés n’attestent pas à eux seuls qu’un bloc convient. Ne pas utiliser pour le secteur.</p></div>
+</section>
+<footer><span>Kironext System · By Manix</span><span><a href="/guide-logiciels/">Voir le catalogue</a> · <a href="/soutenir/">Participer au projet</a></span></footer>
+</main></body></html>
