@@ -144,7 +144,7 @@ export default function KyronexDashboard() {
           <div className="kx-hero-label kx-label-bottom"><span>VEHICLE SYSTEM</span><b>100% <i>●</i></b></div>
           <div className="kx-hero-coordinates">39° 06′ N<br/>77° 09′ W</div>
         </div>
-        <div className="kx-intro-index"><span>01</span><i/><span>08</span></div>
+        <div className="kx-intro-index"><span>01</span><i/><span>09</span></div>
       </section>
       <section className="kx-units-section" id="kx-units" aria-labelledby="kx-units-title">
         <div className="kx-section-heading">
@@ -160,7 +160,10 @@ export default function KyronexDashboard() {
           <div className="kx-card-core"><span className="kx-card-glyph">{unit.icon}</span><span className="kx-card-arrow">↗</span></div>
           <div className="kx-card-copy"><p>{unit.role}</p><h3>{unit.name}</h3><span>{unit.spec}</span></div>
           <div className="kx-card-footer"><span>{unit.online?"ÉTABLIR LA LIAISON":"OUVRIR LA SIMULATION"}</span><b>{unit.online?"→":"···"}</b></div>
-        </a>)}</div>
+        </a>)}
+        <style>{".kx-momo{cursor:default}.kx-momo .kx-card-state,.kx-momo .kx-card-copy h3{text-transform:none}.kx-momo .kx-card-state i{animation:none}.kx-momo-gear{display:inline-block;transform-origin:50% 50%;animation:kx-momo-turn 4s ease-in-out 2}@keyframes kx-momo-turn{0%,55%{transform:rotate(0)}100%{transform:rotate(180deg)}}@media(prefers-reduced-motion:reduce){.kx-momo-gear{animation:none}}"}</style>
+        <article className="kx-card kx-tone-amber kx-momo" aria-labelledby="kx-momo-title"><div className="kx-card-head"><span className="kx-card-number">UNITÉ <b>09</b></span><span className="kx-card-state"><i/>Travaux en cours</span></div><div className="kx-card-core" aria-hidden="true"><span className="kx-card-glyph kx-momo-gear">⚙</span></div><div className="kx-card-copy"><p>Nouvelle unité</p><h3 id="kx-momo-title">Cédric Momo Rider</h3><span>Jetson Orin NX 16 Go</span></div><div className="kx-card-footer"><span>Pas encore de liaison</span><b aria-hidden="true">···</b></div></article>
+        </div>
       </section>
       <footer className="kx-footer"><span><b>KYRONEX</b> · ACCÈS AUX UNITÉS</span><span>RÉSEAU SÉCURISÉ <i/> VERSION 3.0</span></footer>
     </div>
