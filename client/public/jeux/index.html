@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta http-equiv="refresh" content="0;url=/?p=%2Fjeux" />
+    <noscript><meta http-equiv="refresh" content="0;url=/?p=%2Fjeux" /></noscript>
     <title>Arcade KITT — KITT Franco-Belge</title>
   </head>
   <body>
@@ -11,6 +11,9 @@
     <script>
       const destination = new URL("/", window.location.origin);
       destination.searchParams.set("p", "/jeux");
+      const game = new URLSearchParams(location.search).get("q");
+      if (game) destination.searchParams.set("q", "q=" + encodeURIComponent(game));
+      destination.hash = location.hash;
       window.location.replace(destination.href);
     </script>
     <a href="/?p=%2Fjeux">Ouvrir l’arcade</a>

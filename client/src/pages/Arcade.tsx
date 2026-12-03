@@ -52,6 +52,134 @@ const SITE_GAMES: Game[] = [
 ];
 
 const GAMES = [...AGX_GAMES, ...SITE_GAMES];
+const COLLECTION_LINKS: Record<string, { href: string; name: string }[]> = {
+  "kitt-neon-arcade": [
+    {
+      "href": "/static/games/kitt-arcade/games/circuit-snake/",
+      "name": "Circuit Snake"
+    },
+    {
+      "href": "/static/games/kitt-arcade/games/kitt-pong/",
+      "name": "KITT Pong"
+    },
+    {
+      "href": "/static/games/kitt-arcade/games/turbo-breakout/",
+      "name": "Turbo Breakout"
+    },
+    {
+      "href": "/static/games/kitt-arcade/games/flag-minesweeper/",
+      "name": "Démineur FLAG"
+    },
+    {
+      "href": "/static/games/kitt-arcade/games/kitt-2048/",
+      "name": "KITT 2048 · Neon"
+    },
+    {
+      "href": "/static/games/kitt-arcade/games/memory/",
+      "name": "FLAG Memory"
+    },
+    {
+      "href": "/static/games/kitt-arcade/games/connect-four/",
+      "name": "Puissance 4"
+    },
+    {
+      "href": "/static/games/kitt-arcade/games/bubble-shooter/",
+      "name": "Bubble Shooter"
+    },
+    {
+      "href": "/static/games/kitt-arcade/games/simon/",
+      "name": "Scanner Simon"
+    },
+    {
+      "href": "/static/games/kitt-arcade/games/whack-a-mole/",
+      "name": "Chasse aux cibles"
+    }
+  ],
+  "manix-classics": [
+    {
+      "href": "/static/games/manix-classics/?game=snake",
+      "name": "Neon Serpent"
+    },
+    {
+      "href": "/static/games/manix-classics/?game=breaker",
+      "name": "Breaker X"
+    },
+    {
+      "href": "/static/games/manix-classics/?game=pong",
+      "name": "Pong Arena"
+    },
+    {
+      "href": "/static/games/manix-classics/?game=crossroad",
+      "name": "Crossroad 86"
+    },
+    {
+      "href": "/static/games/manix-classics/?game=asteroid",
+      "name": "Asteroid Shift"
+    },
+    {
+      "href": "/static/games/manix-classics/?game=simon",
+      "name": "Memory Core"
+    },
+    {
+      "href": "/static/games/manix-classics/?game=minefield",
+      "name": "Minefield"
+    },
+    {
+      "href": "/static/games/manix-classics/?game=merge",
+      "name": "KITT 2048 · Classics"
+    },
+    {
+      "href": "/static/games/manix-classics/?game=invaders",
+      "name": "Invaders Zero"
+    },
+    {
+      "href": "/static/games/manix-classics/?game=missile",
+      "name": "Missile Command"
+    }
+  ],
+  "manix-expansion": [
+    {
+      "href": "/static/games/manix-expansion/?game=turbo-run",
+      "name": "Turbo Run"
+    },
+    {
+      "href": "/static/games/manix-expansion/?game=flag-lander",
+      "name": "FLAG Lander"
+    },
+    {
+      "href": "/static/games/manix-expansion/?game=reactor-pinball",
+      "name": "Réacteur Pinball"
+    },
+    {
+      "href": "/static/games/manix-expansion/?game=flag-bomber",
+      "name": "Dépanneur Bomber"
+    },
+    {
+      "href": "/static/games/manix-expansion/?game=bonnie-match",
+      "name": "Modules de Bonnie"
+    },
+    {
+      "href": "/static/games/manix-expansion/?game=flag-platform",
+      "name": "FLAG Platformer"
+    },
+    {
+      "href": "/static/games/manix-expansion/?game=nevada-rally",
+      "name": "Nevada Rally"
+    },
+    {
+      "href": "/static/games/manix-expansion/?game=karr-targets",
+      "name": "Cibles de KARR"
+    },
+    {
+      "href": "/static/games/manix-expansion/?game=flag-defense",
+      "name": "Défense FLAG"
+    },
+    {
+      "href": "/static/games/manix-expansion/?game=codebreaker",
+      "name": "Codebreaker FLAG"
+    }
+  ]
+};
 type GameFilter = "all" | Game["group"];
 
 function ArcadeArtwork({ game }: { game: Game }) {
@@ -85,7 +213,7 @@ export default function Arcade() {
     (filter === "all" || game.group === filter) &&
     (!favoritesOnly || favorites.includes(game.id)) &&
     (genre === "Tout" || clean(game.mode).includes(clean(genre))) &&
-    (!query.trim() || clean(query.trim()).split(/\s+/).every(word => clean(`${game.name} ${game.description} ${game.mode} ${game.keywords || ""}`).includes(word)))
+    (!query.trim() || clean(query.trim()).split(/\s+/).every(word => clean(`${game.name} ${game.description} ${game.mode} ${game.keywords || ""} ${COLLECTION_LINKS[game.id]?.map(item => item.name).join(" ") || ""}`).includes(word)))
   ).sort((a, b) => sort === "popular" ? (plays[b.id] || 0) - (plays[a.id] || 0) : sort === "name" ? a.name.localeCompare(b.name, "fr") : 0), [filter, favoritesOnly, favorites, query, genre, sort, plays]);
 
   useEffect(() => {
@@ -171,8 +299,8 @@ export default function Arcade() {
     </section>
 
     <aside className="kitt-offline-pack" aria-labelledby="kitt-offline-title">
-      <div><small>BY MANIX · SANS INSTALLATION</small><h2 id="kitt-offline-title">31 jeux à emporter</h2><p>Choisis un pack, décompresse le ZIP puis ouvre <strong>Commencer.html</strong>. Les deux packs fonctionnent sans connexion.</p></div>
-      <div className="kitt-pack-options"><div><a className="kitt-pack-download" href="/downloads/Manix_Arcade_Hors_Ligne_1.0.zip" download>Classics et Midnight Runner · 11 jeux ↓</a><a href="/downloads/Manix_Arcade_Hors_Ligne_1.0.sha256">Vérifier Classics (SHA-256)</a></div><div><a className="kitt-pack-download" href="/downloads/Manix_Arcade_Neon_et_Missions_1.0.zip" download>Neon et Missions · 20 jeux ↓</a><a href="/downloads/Manix_Arcade_Neon_et_Missions_1.0.sha256">Vérifier Neon et Missions (SHA-256)</a></div></div>
+      <div><small>BY MANIX · SANS INSTALLATION</small><h2 id="kitt-offline-title">37 jeux à emporter</h2><p>Choisis un pack, décompresse le ZIP puis ouvre <strong>Commencer.html</strong> ou <strong>JOUER.html</strong>, selon le pack. Tous les jeux fonctionnent sans connexion.</p></div>
+      <div className="kitt-pack-options"><div><a className="kitt-pack-download" href="/downloads/Manix_Arcade_Hors_Ligne_1.0.zip" download>Classics et Midnight Runner · 11 jeux ↓</a><a href="/downloads/Manix_Arcade_Hors_Ligne_1.0.sha256">Vérifier Classics (SHA-256)</a></div><div><a className="kitt-pack-download" href="/downloads/Manix_Arcade_Neon_et_Missions_1.0.zip" download>Neon et Missions · 20 jeux ↓</a><a href="/downloads/Manix_Arcade_Neon_et_Missions_1.0.sha256">Vérifier Neon et Missions (SHA-256)</a></div><div><a className="kitt-pack-download" href="/downloads/Manix_Arcade_Circuits_et_Survie_1.0.zip" download>Circuits et Survie · 6 jeux ↓</a><a href="/downloads/Manix_Arcade_Circuits_et_Survie_1.0.sha256">Vérifier Circuits et Survie (SHA-256)</a></div></div>
     </aside>
 
     {launched && <section ref={playSectionRef} className="arcade-play-section" aria-label="Jeu sélectionné">
@@ -225,7 +353,8 @@ export default function Arcade() {
               <span>{game.mode} · {plays[game.id] || 0} lancement{(plays[game.id] || 0) > 1 ? "s" : ""}</span>
               <button type="button" onClick={() => choose(game)}><Play size={15} fill="currentColor" />Jouer</button>
             </div>
-            <div className="kitt-card-links">{game.id === "stunt" && <a href="/kyronext-grand-tour-windows/">Version Windows ↗</a>}{game.id === "kitt-neon-arcade" && <a href="/static/games/kitt-arcade/">Choisir un mini-jeu ↗</a>}<a href="https://www.paypal.com/donate/?hosted_button_id=EHFTL4Y6975TU" target="_blank" rel="noopener noreferrer" className="kitt-project-donate" aria-label="Faire un don sur PayPal (nouvel onglet)">♡ Faire un don</a></div>
+            <div className="kitt-card-links">{game.id === "stunt" && <a href="/kyronext-grand-tour-windows/">Version Windows ↗</a>}<a href="https://www.paypal.com/donate/?hosted_button_id=EHFTL4Y6975TU" target="_blank" rel="noopener noreferrer" className="kitt-project-donate" aria-label="Faire un don sur PayPal (nouvel onglet)">♡ Faire un don</a></div>
+            {COLLECTION_LINKS[game.id] && <details className="kitt-collection-links" open={query.trim() ? true : undefined}><summary>Voir les 10 jeux de cette collection</summary><ul>{COLLECTION_LINKS[game.id].map(item => <li key={item.href}><a href={item.href}>{item.name} ↗</a></li>)}</ul></details>}
           </div>
         </article>)}
         {!visibleGames.length && <div className="arcade-no-results"><Search size={28} /><h3>{favoritesOnly && !favorites.length ? "Choisis tes favoris" : "Aucun jeu trouvé"}</h3><p>{favoritesOnly && !favorites.length ? "Utilise l’étoile sur une carte pour créer ta propre collection." : "Essaie un autre mot ou retire les filtres."}</p><button type="button" onClick={() => { setQuery(""); setGenre("Tout"); setFilter("all"); setFavoritesOnly(false); }}>Afficher toute la collection</button></div>}

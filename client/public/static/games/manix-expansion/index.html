@@ -47,5 +47,30 @@
   <script src="/static/games/highscores.js?v=20261030-1" defer></script>
   <script src="./game.js?v=20261030-1" defer></script>
   <script src="/site-assets/page-navigation.js" defer></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const requested = new URLSearchParams(location.search).getAll('game');
+      if (requested.length !== 1 || !/^[a-z0-9-]{1,32}$/.test(requested[0])) return;
+
+      // Only a game identifier present in the rendered catalogue may be selected.
+      const games = document.querySelectorAll('#game-grid button[data-start]');
+      const button = Array.from(games).find(item => item.getAttribute('data-start') === requested[0]);
+      if (!button) return;
+      // These catalogue buttons start play, so select and focus without clicking.
+      const card = button.closest('.game-card');
+      if (!card) return;
+      card.style.outline = '2px solid #ff9aab';
+      card.style.outlineOffset = '3px';
+      button.setAttribute('aria-current', 'true');
+      button.focus({preventScroll: true});
+      card.scrollIntoView({block: 'center', inline: 'nearest'});
+      document.getElementById('game-grid').addEventListener('click', event => {
+        if (!event.target.closest('button[data-start]')) return;
+        card.style.removeProperty('outline');
+        card.style.removeProperty('outline-offset');
+        button.removeAttribute('aria-current');
+      }, {once: true});
+    }, {once: true});
+  </script>
 </body>
 </html>

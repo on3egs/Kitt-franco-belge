@@ -44,5 +44,18 @@
   <script src="../highscores.js?v=20261027-1"></script>
   <script src="classics.js?v=20261027-2"></script>
 <script src="/site-assets/page-navigation.js" defer></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const requested = new URLSearchParams(location.search).getAll('game');
+      if (requested.length !== 1 || !/^[a-z0-9-]{1,32}$/.test(requested[0])) return;
+
+      // Only a game identifier present in the rendered catalogue may be selected.
+      const games = document.querySelectorAll('#game-grid button[data-id]');
+      const button = Array.from(games).find(item => item.getAttribute('data-id') === requested[0]);
+      if (!button) return;
+      // Opens the existing briefing; the player still starts the game explicitly.
+      button.click();
+    }, {once: true});
+  </script>
 </body>
 </html>
