@@ -105,7 +105,7 @@ body.kitt-1982 .monitor .monitor-screen{display:grid;position:relative;grid-temp
   .monitor-left .monitor-summary,.monitor-left #rom-voice > p{display:none}
 }
 @media(prefers-reduced-motion:reduce){.monitor-power::before,body.kitt-1982 .monitor .monitor-screen{animation:none!important;clip-path:none}}
-</style><meta name="kyronex-release" content="cbm-20261204"><meta name="kyronex-audio" content="clic-v2"><link rel="stylesheet" href="./mic4.css?revision=gsm3"><script src="./mic4.js?revision=4" defer></script></head>
+</style><meta name="kyronex-release" content="cbm-20261204"><meta name="kyronex-audio" content="clic-v2"><link rel="stylesheet" href="./mic4.css?revision=gsm3"><script src="./mic4.js?revision=6" defer></script></head>
 <body class="kitt-1982"><main class="monitor"><div class="monitor-bar"><a href="/kyronex/#kx-units">← Choisissez votre unité</a><span class="monitor-power">Écran actif · UNITÉ 09</span></div><section class="monitor-screen" aria-labelledby="titre"><header class="monitor-head"><span class="badge" id="stage-badge">ROM 1982 · ÉTAPE 01</span><h1 id="titre">KITT de Cédric</h1><p id="stage-caption">Matrice ASCII</p></header><div class="monitor-right"><div id="rom-boot" aria-label="Démarrage du terminal"><div id="rom-boot-log" aria-hidden="true">ROM 01 / 1982</div><small id="rom-boot-hint">Démarrage du terminal. État réel de la liaison plus bas.</small></div>
 
 <p class="liaison"><span id="liaison-status" role="status">Connexion au Jetson…</span> <button id="reconnect" type="button" hidden>Réessayer</button> <button id="skip-intro" type="button" hidden>Afficher la réponse</button></p><div id="messages" role="log" aria-label="Conversation avec KITT" aria-live="polite" tabindex="0"></div>
@@ -223,12 +223,14 @@ if(typeof document!=='undefined') (() => {
       .catch(()=>{status.textContent='Lecture automatique bloqu\u00e9e : appuie sur \u25b6 ou R\u00e9\u00e9couter.';});
   }
   again.onclick=say;
-  toggle.addEventListener('change',()=>{if(!toggle.checked)reply.pause();});
-  document.addEventListener('kyronex:answer',e=>{
+  toggle.addEventListener('change',()=>{if(!toggle.checked){reply.pause();backlog.length=0;}});
+  const backlog=[];
+  function nextClip(){if(backlog.length)useClip(backlog.shift());}
+  reply.addEventListener('ended',nextClip);reply.addEventListener('error',nextClip);
+  function useClip(b64){
     reply.pause();reply.removeAttribute('src');reply.load();reply.hidden=true;again.hidden=true;
     if(clip){URL.revokeObjectURL(clip);clip='';}
-    const b64=e.detail?.audio;
-    if(typeof b64!=='string'||b64.length>1800000||b64.length<64||!/^[A-Za-z0-9+/]+={0,2}$/.test(b64)){
+    if(typeof b64!=='string'||b64.length>3822200||b64.length<64||!/^[A-Za-z0-9+/]+={0,2}$/.test(b64)){
       status.textContent=toggle.checked?'Le module 8080 n\u2019a pas fourni de son pour cette r\u00e9ponse.':'';
       return;
     }
@@ -239,6 +241,9 @@ if(typeof document!=='undefined') (() => {
       reply.src=clip;reply.hidden=false;again.hidden=false;status.textContent='';
       if(toggle.checked)say();
     }catch{status.textContent='Fichier audio 8080 indisponible.';}
+  }
+  document.addEventListener('kyronex:answer',e=>{
+    if(toggle.checked&&!reply.paused&&!reply.ended){if(backlog.length<3)backlog.push(e.detail?.audio);else status.textContent='File audio pleine : la dernière réponse reste lisible.';}else useClip(e.detail?.audio);
   });
 
   let wantsIntro=false,introDone=false,hadQuestion=false;
@@ -373,12 +378,18 @@ if(typeof document!=='undefined')(() => {
 </script>
 <script>'use strict';
 const jetson='https://cedric-chat.kitt-franco-belge.be', q=s=>document.querySelector(s), form=q('form'), field=q('textarea'), send=q('button[type="submit"]'), log=q('#messages'), status=q('#liaison-status'), reconnect=q('#reconnect');
-const history=[]; let online=false,busy=false;
+const history=[]; let online=false,busy=false;let printing=Promise.resolve();
+function remember(history,text,answer){
+  const words=s=>Array.from(s.matchAll(/[\p{L}\p{M}\p{N}]+|[^\s\p{L}\p{M}\p{N}]/gu));
+  const short=s=>{const a=words(s);return a.length>38?s.slice(0,a[37].index+a[37][0].length):s;};
+  history.push({role:'user',content:short(text)},{role:'assistant',content:short(answer)});
+  if(history.length>6)history.splice(0,2);
+}
 function line(who,message){const p=document.createElement('p'), b=document.createElement('strong');b.textContent=who+' : ';p.append(b,document.createTextNode(message));log.append(p);while(log.children.length>24)log.firstElementChild.remove();log.scrollTop=log.scrollHeight;}
 function show(ok,msg){online=ok;send.disabled=!ok||busy;status.textContent=msg;reconnect.hidden=ok;}
 async function connect(){try{const r=await fetch(jetson+'/disponible',{signal:AbortSignal.timeout(3500),cache:'no-store',credentials:'omit',redirect:'error'});if(!r.ok||!(await r.json()).direct)throw Error();show(true,'En direct avec le Jetson · essai texte');}catch{show(false,'Jetson indisponible pour le moment.');}}
 connect(); reconnect.addEventListener('click',connect);
-form.addEventListener('submit',async e=>{e.preventDefault();const msg=field.value.trim();if(!msg||!online||busy)return;busy=true;send.disabled=true;document.dispatchEvent(new Event('kyronex:chat-start'));document.body.classList.add('kitt-working');status.textContent='KITT réfléchit…';try{const r=await fetch(jetson+'/chat?voice=8080',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:msg,history}),signal:AbortSignal.timeout(17000),credentials:'omit'});if(!r.ok)throw Error();const result=await r.json(),answer=result.reply;if(typeof answer!=='string'||!answer.trim())throw Error();line('Vous',msg);await afficher1982(answer);document.dispatchEvent(new CustomEvent('kyronex:answer',{detail:{text:answer,audio:result.audio_wav_b64}}));history.push({role:'user',content:msg},{role:'assistant',content:answer});if(history.length>4)history.splice(0,2);field.value='';show(true,'En direct avec le Jetson · essai texte');}catch{show(false,'La liaison avec le Jetson a été interrompue.');}finally{busy=false;document.body.classList.remove('kitt-working');send.disabled=!online;field.focus();document.dispatchEvent(new Event('kyronex:chat-idle'));}});
+form.addEventListener('submit',async e=>{e.preventDefault();const msg=field.value.trim();if(!msg||!online||busy)return;busy=true;send.disabled=true;field.value='';document.dispatchEvent(new Event('kyronex:chat-start'));document.body.classList.add('kitt-working');status.textContent='KITT réfléchit…';try{const r=await fetch(jetson+'/chat?voice=8080',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:msg,history}),signal:AbortSignal.timeout(17000),credentials:'omit'});if(!r.ok)throw Error();const result=await r.json(),answer=result.reply;if(typeof answer!=='string'||!answer.trim())throw Error();remember(history,msg,answer);line('Vous',msg);const display=()=>afficher1982(answer);printing=printing.then(display,display);document.dispatchEvent(new CustomEvent('kyronex:answer',{detail:{text:answer,audio:result.audio_wav_b64}}));show(true,'En direct avec le Jetson · essai texte');}catch{show(false,'La liaison avec le Jetson a été interrompue.');}finally{busy=false;document.body.classList.remove('kitt-working');send.disabled=!online;field.focus();document.dispatchEvent(new Event('kyronex:chat-idle'));}});
 for(const b of document.querySelectorAll('[data-question]'))b.addEventListener('click',()=>{field.value=b.dataset.question;if(online&&!busy)form.requestSubmit();});
 ;(()=>{const box=document.querySelector('form textarea');if(!box)return;box.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.shiftKey||e.altKey||e.ctrlKey||e.metaKey||e.isComposing||e.keyCode===229)return;e.preventDefault();if(!e.repeat&&box.value.trim()&&!box.form.querySelector('button').disabled)box.form.requestSubmit();});})();
 async function afficher1982(texte){

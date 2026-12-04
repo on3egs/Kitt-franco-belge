@@ -190,7 +190,7 @@
   }
   function releaseSpecial(t){
     if(active!==t||!t.pending)return;
-    if(chatBusy||audible()){
+    if(chatBusy){
       clearTimeout(t.releaseTimer);
       t.releaseTimer=setTimeout(()=>releaseSpecial(t),120);
       return;
