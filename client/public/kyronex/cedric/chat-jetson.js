@@ -1,5 +1,5 @@
 'use strict';
-const jetson='https://tries-were-extraordinary-expired.trycloudflare.com', q=s=>document.querySelector(s), form=q('form'), field=q('textarea'), send=q('button[type="submit"]'), log=q('#messages'), status=q('#liaison-status'), reconnect=q('#reconnect');
+const jetson='https://consist-choosing-breeds-chicken.trycloudflare.com', q=s=>document.querySelector(s), form=q('form'), field=q('textarea'), send=q('button[type="submit"]'), log=q('#messages'), status=q('#liaison-status'), reconnect=q('#reconnect');
 const history=[]; let online=false,busy=false;
 function line(who,message){const p=document.createElement('p'), b=document.createElement('strong');b.textContent=who+' : ';p.append(b,document.createTextNode(message));log.append(p);while(log.children.length>24)log.firstElementChild.remove();log.scrollTop=log.scrollHeight;}
 function show(ok,msg){online=ok;send.disabled=!ok||busy;status.textContent=msg;reconnect.hidden=ok;}
