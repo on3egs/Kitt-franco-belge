@@ -1,3 +1,48 @@
 .cedric-mic{margin:.5rem 0;min-width:0}.cedric-mic-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.3rem}.cedric-mic-grid button{font:inherit;font-size:.73rem;line-height:1.13;min-height:44px;padding:.25rem .25rem;overflow-wrap:normal}.cedric-mic-grid button[aria-pressed=true]{color:#102015;background:#adf1b3;border-color:#d4ffcb;box-shadow:0 0 .45rem #a7ffa064}.cedric-mic p,.cedric-mic small{font-size:.72rem;margin:.18rem 0;color:inherit}.cedric-mic small{opacity:.83}@media(max-width:600px){.cedric-mic-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .cedric-mic-readout{display:flex;align-items:center;gap:.22rem .45rem;flex-wrap:wrap;font-size:.69rem}.cedric-mic-readout p{flex:1 1 11rem}.cedric-mic-readout meter{width:3.6rem;height:.52rem;accent-color:#adf1b3}.cedric-mic-boost{display:inline-flex;align-items:center;gap:.15rem;min-height:24px}.cedric-mic-boost input{accent-color:#8eda9a}#cedric-mic-partial:empty{display:none}#cedric-mic-partial{overflow-wrap:anywhere;opacity:.85;max-height:2em;overflow:auto}
 .cedric-mic-range{display:inline-flex;align-items:center;gap:.22rem}.cedric-mic-range input{width:3.7rem;accent-color:#8eda9a}.cedric-mic-range input:disabled{opacity:.55}
+/* GSM: let the CRT grow instead of forcing overlapping rows into a fixed height. */
+@media(max-width:720px),(max-height:500px) and (hover:none){
+  html{scroll-padding-bottom:16px}
+  body.kitt-1982{display:block;height:auto;min-height:100vh;min-height:100svh;overflow:visible}
+  body.kitt-1982 main.monitor{height:auto;min-height:100vh;min-height:100svh;display:block;padding:7px 7px max(9px,env(safe-area-inset-bottom))}
+  .monitor-bar{min-height:32px;gap:4px 10px;flex-wrap:wrap;margin-bottom:6px}
+  body.kitt-1982 .monitor .monitor-screen{display:flex;flex-direction:column;align-items:stretch;gap:8px;min-width:0;min-height:0;height:auto;overflow:visible;animation:none;clip-path:none}
+  .monitor-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 7px}
+  .monitor-head h1{flex:1 1 max-content;text-align:left;overflow-wrap:anywhere}
+  .monitor-head #stage-caption{flex:1 0 100%;overflow-wrap:anywhere}
+  .monitor-left{display:flex;flex-direction:row;align-items:center;justify-content:space-between;max-height:none;overflow:visible;gap:6px;padding:0}
+  .monitor-left :is(pre,.stage-wire,#orb){flex:0 1 32%;min-width:0;max-width:32%;margin:0}
+  .monitor-left pre{font-size:clamp(.24rem,1.14vw,.54rem)}
+  .monitor-left #rom-voice{flex:1 1 55%;min-width:0;margin:0;padding:4px 6px}
+  .monitor-left #rom-voice .rom-voice-controls{gap:3px 6px}
+  .monitor-left #rom-voice :is(button,label){max-width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere}
+  .monitor-left #rom-voice audio{max-width:100%;width:100%}
+  .monitor-right{display:flex;flex-direction:column;align-items:stretch;gap:7px;min-height:auto}
+  .monitor-right #rom-boot-log{max-height:4.6em}
+  .monitor-right #messages{height:auto;min-height:7.5rem;max-height:clamp(7.5rem,29svh,15rem);overflow:auto;overscroll-behavior:contain}
+  .monitor-right form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+  .monitor-right :is(textarea,form button){max-width:100%;min-height:48px}
+  .monitor-right textarea{font-size:16px}
+  .cedric-mic{margin:0;padding:7px;border:1px solid currentColor;border-radius:.35rem}
+  .cedric-mic-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+  .cedric-mic-grid button{min-width:0;min-height:46px;font-size:.81rem;padding:4px;white-space:normal;overflow-wrap:anywhere;touch-action:manipulation}
+  .cedric-mic-readout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 7px;margin-top:5px;align-items:center}
+  .cedric-mic-readout p{grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
+  .cedric-mic-readout meter{width:100%;max-width:100%;height:.65rem}
+  .cedric-mic-readout label{min-width:0;min-height:38px;overflow-wrap:anywhere}
+  .cedric-mic-readout input[type=checkbox]{flex-shrink:0;margin-inline:2px 4px}
+  .cedric-mic-readout .cedric-mic-range{grid-column:1/-1;display:grid;grid-template-columns:minmax(3.35rem,auto) minmax(0,1fr)}
+  .cedric-mic-range input{width:100%;min-width:0;margin:0;min-height:36px}
+  #cedric-mic-partial{max-height:none;overflow:visible}
+}
+@media(max-width:345px){
+  .monitor-bar{padding-inline:.25rem;font-size:.65rem}
+  .monitor-left #rom-voice button{font-size:.67rem}
+  .cedric-mic-readout label{font-size:.68rem}
+}
+
+/* The chat precedes the optional cabinet controls in keyboard order on mobile. */
+.monitor-screen > .monitor-left{grid-row:2;grid-column:1}
+.monitor-screen > .monitor-right{grid-row:2;grid-column:2}
+@media(max-width:720px),(max-height:500px) and (hover:none){.monitor-right #rom-boot{order:9}.monitor-right .monitor-notes{order:10}}
