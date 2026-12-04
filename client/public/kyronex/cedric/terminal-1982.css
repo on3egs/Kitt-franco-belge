@@ -2,3 +2,11 @@
 body.kitt-1982{background:#070c09;color:#a9f6b3;font-family:Consolas,"Courier New",monospace}
 .kitt-1982 section{background:radial-gradient(ellipse at 50% 30%,#183725,transparent 58%),repeating-linear-gradient(0deg,#101d1466 0 1px,transparent 1px 5px),#0b150f;border-color:#477f55;box-shadow:0 12px 52px #000b}
 .kitt-1982 section:before{display:none}.kitt-1982 h1,.kitt-1982 a,.kitt-1982 #messages strong{color:#c5ffb3}.kitt-1982 .badge,.kitt-1982 button,.kitt-1982 textarea{border-color:#609571;background:#13291a;color:#a9f6b3}.kitt-1982 button[hidden]{display:none}.kitt-1982 #messages{background:#080d09;border-color:#477f55}.kitt-1982 textarea::placeholder,.kitt-1982 small,.kitt-1982 .kbd-hint{color:#a7c7ab}
+
+/* Voice is opt-in and does not change model or terminal layout. */
+#rom-voice{margin:.75rem 0;padding:.65rem .8rem;border:1px dashed currentColor;border-radius:.28rem;text-align:left}
+#rom-voice p{margin:.25rem 0 .45rem;font-size:.92em}
+.rom-voice-controls{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem .8rem}
+.rom-voice-controls label{font-size:.87em;min-height:44px;display:inline-flex;align-items:center;gap:.4em;cursor:pointer}
+.rom-voice-controls button{min-height:44px}
+#rom-voice-status:empty{display:none}
