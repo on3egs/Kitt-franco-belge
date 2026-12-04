@@ -1,7 +1,7 @@
 {
-  "status": "online",
-  "url": "https://bend-expenses-reliable-henry.trycloudflare.com",
-  "last_update": "2026-12-04T21:13:26.796215+00:00",
+  "status": "offline",
+  "url": "",
+  "last_update": "2026-12-04T21:17:23.308753+00:00",
   "host": "kitt-jetson",
   "version": "1.0"
 }
