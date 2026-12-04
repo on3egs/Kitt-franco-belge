@@ -1,7 +1,7 @@
 {
-  "status": "offline",
-  "url": "",
-  "last_update": "2026-12-04T14:19:36.796679+00:00",
+  "status": "online",
+  "url": "https://candle-lite-finances-ctrl.trycloudflare.com",
+  "last_update": "2026-12-04T15:06:28.398332+00:00",
   "host": "kitt-jetson",
   "version": "1.0"
 }
