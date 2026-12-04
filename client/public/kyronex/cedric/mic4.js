@@ -130,42 +130,43 @@
     const now=performance.now();
     if(now-(t.startedAt||0)<2300 || now-(t.hintAt||0)<2200)return;
     t.hintAt=now;
-    if(t.mode!=='special'&&(chatBusy||audible())) {say('Micro prêt · attend la fin de la voix de KITT.');return;}
     if(sqMode?.checked&&level01(t.vu||0)<Number(squelch?.value||0)/100){say('Micro actif · son sous le Squelch. Baisse le seuil ou repasse en adaptatif.');return;}
     if((t.vu||0)<.00025){say('Micro actif · aucun signal. Vérifie le micro sélectionné.');return;}
     say(t.mode==='wake'&&t.awakeUntil>Date.now()?'KITT détecté · dis ta question.':hints[t.mode]);
   }
   function specialFeed(t,f,rms,playing){
     const ms=1000*f.length/t.rate;
-    if(t.pending || t.finishing)return;
+    if(t.pending || t.finishing || t.busy)return;
     const loud=activity(t,rms,playing);
     if(!t.spoken){
       t.frames.push(f); t.size+=f.length;
-      while(t.size>t.rate*.58&&t.frames.length>1)t.size-=t.frames.shift().length;
-      if(!recordStart(t,loud,ms,rms,playing?142:88))return;
+      while(t.size>t.rate*(t.mode==='wake'?.95:t.mode==='standard'?1:.58)&&t.frames.length>1)t.size-=t.frames.shift().length;
+      if(!recordStart(t,loud,ms,rms,t.mode==='wake'?48:playing?142:88))return;
       t.spoken=true;t.stream={id:null,chain:Promise.resolve(),ctrl:null,failed:false,cancelled:false};
-      t.total=t.size;t.quiet=0;t.voicedFor=t.loud;t.recognitionGain=inputGain(t);
+      t.total=t.size;t.quiet=0;t.voicedFor=t.loud;t.recognitionGain=t.mode==='standard'?1:inputGain(t);
+      t.backup=t.frames.slice();
       expiry(t,7800);
-      duck(playing);
-      say(playing?'Spécial · je t’écoute pendant la réponse.':'Spécial · je t’écoute…');
+      if(t.mode==='special')duck(playing);
+      say(t.mode==='standard'?hints.standard:playing?'Je t’écoute pendant la réponse.':'Je t’écoute.');
       return;
     }
-    t.frames.push(f); t.size+=f.length; t.total+=f.length;
+    t.frames.push(f); t.backup.push(f); t.size+=f.length; t.total+=f.length;
     t.quiet=loud?0:t.quiet+ms;if(loud)t.voicedFor+=ms;
-    if(playing)duck(true);
+    if(playing&&t.mode==='special')duck(true);
     if(t.size>=t.rate*.40){
       specialChunk(t,t.frames,t.size);
       t.frames=[];t.size=0;
     }
-    if(t.quiet>=utterancePause(t) || t.total>=t.rate*7.5)void finishSpecial(t);
+    if((t.mode!=='standard'&&t.quiet>=utterancePause(t)) || t.total>=t.rate*7.5)void finishSpecial(t);
   }
   async function finishSpecial(t){
     if(active!==t||t.finishing||!t.stream)return;
+    if(t.mode==='auto'&&t.voicedFor<255){cancelStream(t.stream);t.stream=null;reset(t);return;}
     t.finishing=true;clearTimeout(t.timer);
     const s=t.stream;
     specialChunk(t,t.frames,t.size);t.frames=[];t.size=0;
     duck(false);
-    say('Spécial · finalise la phrase…');
+    say('Je finalise la phrase.');
     try{
       await s.chain;
       if(active!==t||s.cancelled)return;
@@ -177,27 +178,55 @@
       finally{clearTimeout(tm);s.ctrl=null;}
       if(active!==t||s.cancelled)return;
       t.stream=null;
-      t.pending=String(result.text||'').trim();
+      t.backup=[];
       if(partial)partial.textContent='';
-      if(!t.pending){reset(t);return;}
-      say('Phrase prête · KITT termine de parler.');
-      releaseSpecial(t);
+      acceptFinal(t,typeof result.text==='string'?result.text.trim():'');
     }catch{
       if(active!==t)return;
       cancelStream(s);t.stream=null;
-      reset(t);say('Transcription interrompue. Spécial reste actif.');
+      if(partial)partial.textContent='';
+      if(t.mode!=='special'&&t.backup?.length){
+        t.finishing=false;t.frames=t.backup;t.size=t.frames.reduce((n,f)=>n+f.length,0);t.backup=[];
+        void transcribe(t);
+      }else{
+        reset(t);say('Transcription interrompue. Le micro reste actif.');
+      }
     }
+  }
+  function acceptFinal(t,phrase){
+    if(t.mode==='wake'&&phrase){
+      const wake=/^(?:(?:bonjour|salut|hey|dis)\s+)?(?:kitt|kit|keith|kyronext|kironext)(?=$|[\s\p{P}])(?:[\s\p{P}]*)/iu;
+      if(wake.test(phrase)){
+        phrase=phrase.replace(wake,'').trim();
+        if(!phrase){t.awakeUntil=Date.now()+6000;reset(t);return;}
+      }else if(Date.now()>t.awakeUntil){reset(t);say('Wake Up actif : commence par « KITT ».');return;}
+      t.awakeUntil=0;
+    }
+    if(!phrase){
+      if(t.mode==='standard')stop('Aucune phrase reconnue. Réessaie.');
+      else if(t.mode==='auto'&&++t.emptyHits>=3)stop('Auto coupé après trois phrases non reconnues.');
+      else{reset(t);say('Rien de reconnu. Le micro reste actif.');}
+      return;
+    }
+    t.pending=phrase;
+    t.releaseDeadline=Date.now()+33000;
+    clearTimeout(t.timer);
+    say('Phrase prête · génération de la réponse.');
+    releaseSpecial(t);
   }
   function releaseSpecial(t){
     if(active!==t||!t.pending)return;
     if(chatBusy){
+      if(Date.now()>t.releaseDeadline){reset(t);say('KITT est occupé. Réessaie ta phrase.');return;}
       clearTimeout(t.releaseTimer);
       t.releaseTimer=setTimeout(()=>releaseSpecial(t),120);
       return;
     }
     const question=t.pending;t.pending='';
     reset(t);
-    if(!sendVoice(question))say('Phrase non envoyée : KITT est occupé ou tu écris déjà.');
+    const sent=sendVoice(question);
+    if(t.mode==='standard'||t.mode==='auto')stop(sent?'Phrase envoyée · micro coupé.':'Phrase non envoyée : KITT est occupé ou tu écris déjà.');
+    else if(!sent)say('Phrase non envoyée : KITT est occupé ou tu écris déjà.');
   }
 
   function closeHardware(t) {
@@ -227,14 +256,14 @@
     clearTimeout(t.timer);
     t.timer = setTimeout(() => {
       if (t !== active) return;
-      if(t.mode==='special'&&t.stream)void finishSpecial(t);
+      if(t.stream)void finishSpecial(t);
       else if (t.mode === 'standard' && t.size >= t.rate * .12) void transcribe(t);
       else stop('Micro coupé après inactivité.');
     }, ms);
   }
   function reset(t) {
     if (active !== t) return;
-    t.frames = []; t.size = 0; t.loud = 0; t.quiet = 0; t.spoken = false; t.busy = false; t.finishing=false; t.pending='';t.peakSpeech=0;t.loudGap=0;t.voicedFor=0;t.hintAt=0;t.startedAt=performance.now();
+    t.frames = []; t.backup=[]; t.size = 0; t.loud = 0; t.quiet = 0; t.spoken = false; t.busy = false; t.finishing=false; t.pending='';t.peakSpeech=0;t.loudGap=0;t.voicedFor=0;t.hintAt=0;t.startedAt=performance.now();
     t.media?.getAudioTracks().forEach(x => { x.enabled = true; });
     expiry(t, t.mode === 'special' ? 30000 : t.mode === 'standard' ? 8000 : t.mode==='auto'?Math.max(1,t.autoDeadline-Date.now()):60000);
     say(t.mode === 'wake' && t.awakeUntil > Date.now() ? 'KITT détecté · dis ta question.' : hints[t.mode]);
@@ -286,25 +315,7 @@
       if (!r.ok) throw Error(r.status===429?'KITT est occupé, réessaie dans quelques instants.':'Transcription momentanément indisponible.');
       const result = await r.json();
       if (active !== t || ctrl.signal.aborted) return;
-      let phrase = typeof result.text === 'string' ? result.text.trim() : '';
-      if (t.mode === 'wake' && phrase) {
-        const wake = /^(?:(?:bonjour|salut|hey|dis)\s+)?(?:kitt|kit|keith|kyronext|kironext)(?=$|[\s\p{P}])(?:[\s\p{P}]*)/iu;
-        if (wake.test(phrase)) {
-          phrase = phrase.replace(wake,'').trim();
-          if (!phrase) { t.awakeUntil=Date.now()+6000; reset(t); return; }
-        } else if (Date.now() > t.awakeUntil) { reset(t); say('Wake Up actif · dis « KITT » avant ta question.'); return; }
-        t.awakeUntil = 0;
-      }
-      if (!phrase) {
-        if(t.mode==='standard')stop('Aucune phrase reconnue. Réessaie.');
-        else if(t.mode==='auto'&&++t.emptyHits>=3)stop('Auto coupé après trois phrases non reconnues. Vérifie le micro, puis réessaie.');
-        else{reset(t);if(t.mode==='auto')say('Auto actif · je n’ai pas compris, réessaie sans recliquer.');}
-        return;
-      }
-      const sent = sendVoice(phrase);
-      if (t.mode==='standard' || t.mode==='auto') stop(sent?'Phrase envoyée · micro coupé.':'Phrase non envoyée : KITT est occupé ou tu écris déjà.');
-      else if (!sent) { reset(t); say('Phrase non envoyée : KITT est occupé ou tu écris déjà.'); }
-      else { say('Phrase envoyée · le micro attend la réponse.'); }
+      acceptFinal(t,typeof result.text==='string'?result.text.trim():'');
     } catch (e) {
       if (active === t) stop(e.name==='AbortError'?'La transcription a expiré. Réactive le micro.':e.message);
     } finally { clearTimeout(timeout); t.controller=null; }
@@ -314,34 +325,15 @@
     const f=new Float32Array(e.inputBuffer.getChannelData(0));
     let power=0;for(const x of f)power+=x*x;
     const rms=Math.sqrt(power/f.length);meter(t,rms);statusHint(t);
-    if(t.mode==='special'){specialFeed(t,f,rms,audible());return;}
-    const blocked=chatBusy||audible();
-    // Keep the captured track active in all modes; defer frame ingestion during KITT playback.
-    if(blocked) {
-      t.frames=[]; t.size=t.loud=t.quiet=0; t.spoken=false;t.peakSpeech=0;
-      return;
-    }
-    const dt=1000*f.length/t.rate;
-    if(t.mode!=='standard'){
-      const loud=activity(t,rms);
-      const onsetMinimum=t.mode==='wake'?48:88;
-      if(!t.spoken && recordStart(t,loud,dt,rms,onsetMinimum)){t.spoken=true;t.voicedFor=Math.max(0,t.loud-dt); say('Je t’écoute…'); expiry(t,8000);}
-      if(t.spoken){t.quiet=loud?0:t.quiet+dt;if(loud)t.voicedFor+=dt;}
-    }
-    t.frames.push(f); t.size+=f.length;
-    if(t.mode!=='standard'&&!t.spoken){
-      while(t.size>t.rate*(t.mode==='wake'?.95:.58) && t.frames.length>1)t.size-=t.frames.shift().length;
-      return;
-    }
-    if(t.size>=t.rate*7.7 || (t.spoken && t.quiet>=utterancePause(t)))void transcribe(t);
+    specialFeed(t,f,rms,audible());
   }
   async function start(mode){
     if (active?.mode===mode) {
-      if (mode==='standard' && active.rate && !active.busy) void transcribe(active);
+      if (mode==='standard' && active.rate && !active.busy && !active.finishing) {if(active.stream)void finishSpecial(active);else void transcribe(active);}
       else stop();
       return;
     }
-    if ((mode!=='special'&&chatBusy) || (!chatBusy&&send.disabled)) { say('Attends que la liaison avec KITT soit prête.'); return; }
+    if (!chatBusy&&send.disabled) { say('Attends que la liaison avec KITT soit prête.'); return; }
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia || !ac) {
       say('Micro indisponible dans ce navigateur. Tu peux toujours écrire.');return;
     }
@@ -387,11 +379,7 @@
   document.addEventListener('kyronex:chat-idle',()=>{
     chatBusy=false;audioUntil=performance.now()+400;
     const t=active;
-    if(t) {
-      if(t.mode==='special'){if(t.pending)releaseSpecial(t);else if(!t.stream&&!t.finishing)reset(t);}
-      else if(t.mode==='wake')reset(t);
-      else if(!t.busy)stop('Micro coupé pendant la réponse de KITT.');
-    }
+    if(t?.pending)releaseSpecial(t);
   });
   // The retro startup message may be scheduled after the user activates a mic mode.
   document.querySelector('#rom-voice-audio')?.addEventListener('play',e=>{if(active&&active.mode!=='standard')e.currentTarget.pause();});
