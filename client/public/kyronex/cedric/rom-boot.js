@@ -9,6 +9,7 @@ const bootRomProfiles=Object.freeze([
   ['KYRONEXT',5,['ROM 07 / KYRONEXT','CONSOLE : PRÊTE','Fin de la séquence de démarrage.']]
 ].map(Object.freeze));
 if(typeof module!=='undefined')module.exports={bootRomProfiles};
+
 if(typeof document!=='undefined')(() => {
   const box=document.querySelector('#rom-boot'), log=document.querySelector('#rom-boot-log');
   if(!box||!log)return;
@@ -17,45 +18,81 @@ if(typeof document!=='undefined')(() => {
   const script=lines.map((l,n)=>n?'> '+l:l).join('\n');
   box.dataset.cycle=cpu;
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-  let ctx,lastBeat=-1,cursor=0,done=false,attempted=false;
-  function tick(bright=false) {
-    if(!ctx||ctx.state!=='running'||document.hidden)return;
-    if(ctx.currentTime-lastBeat<.032)return;lastBeat=ctx.currentTime;
-    const t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();
-    o.type=i<3?'square':'triangle';o.frequency.setValueAtTime(bright?510:170+(Math.random()*490),t);
-    o.frequency.exponentialRampToValueAtTime(bright?320:130,t+.027);
-    g.gain.setValueAtTime(bright ? .024 : .012,t);g.gain.exponentialRampToValueAtTime(.0001,t+.032);
-    o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.035);
+  let ctx, samples, lastBeat=-1, cursor=0, done=false, audibleBoot=false, replayed=false, chatStarted=false, inGesture=false;
+  function buildSample(strike) {
+    const rate=ctx.sampleRate;
+    const buffer=ctx.createBuffer(1,Math.ceil(rate*.047),rate), data=buffer.getChannelData(0);
+    let seed=strike?9277:7817, previous=0;
+    for(let n=0;n<data.length;n++){
+      const t=n/rate;
+      seed=(Math.imul(seed,1664525)+1013904223)|0;
+      const white=seed/2147483648, high=white-previous*.64;
+      previous=white;
+      const attack=Math.min(1,t/.0007);
+      const shell=Math.sin(2*Math.PI*(strike?690:910)*t)*Math.exp(-t*112);
+      const metal=Math.sin(2*Math.PI*1430*t)*Math.exp(-t*156);
+      const tail=t>.010?Math.sin(2*Math.PI*260*t)*Math.exp(-(t-.010)*160):0;
+      data[n]=attack*(high*Math.exp(-t*128)*.48+shell*.28+metal*.14+tail*.08);
+    }
+    return buffer;
   }
-  function enable(){
+  function tick(kind='key') {
+    if(!ctx||ctx.state!=='running'||document.hidden)return false;
+    const t=ctx.currentTime;
+    if(t-lastBeat<.021)return false;
+    lastBeat=t;
     try{
-      const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+      samples??=[buildSample(false),buildSample(true)];
+      const line=kind==='return', source=ctx.createBufferSource(), gain=ctx.createGain();
+      source.buffer=samples[line?1:0];
+      source.playbackRate.value=line ? .82 : .90+Math.random()*.22;
+      gain.gain.value=(i===0?1:i<3 ? .84 : .68)*(line ? .34 : .27);
+      source.connect(gain);gain.connect(ctx.destination);
+      source.onended=()=>{source.disconnect();gain.disconnect();};
+      source.start();return true;
+    }catch{return false;}
+  }
+  function context(){
+    try{
+      const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;
       ctx??=new AC();
-      if(ctx.state!=='running')ctx.resume().catch(()=>{});
-    }catch{}
+      return ctx;
+    }catch{return null;}
   }
   function finish(){
-    done=true;box.classList.remove('boot-running');tick(true);
+    done=true;box.classList.remove('boot-running');
+    if(audibleBoot)tick('return');
     document.dispatchEvent(new Event('kyronex:boot-ready'));
   }
-  if(reduce.matches){log.textContent=script;queueMicrotask(finish);}
-  else{
-    log.textContent='';box.classList.add('boot-running');
+  function animate() {
+    cursor=0;done=false;log.textContent='';box.classList.add('boot-running');
     function put(){
       cursor=Math.min(script.length,cursor+(i>=5?2:1));
+      const ch=script[cursor-1];
       log.textContent=script.slice(0,cursor);
-      if(/[^\s]/.test(script[cursor-1]||''))tick();
-      if(cursor<script.length)setTimeout(put,step+(script[cursor-1]==='\n'?145:0));
+      if(ch==='\n'||/\S/.test(ch||'')) audibleBoot=tick(ch==='\n'?'return':'key')||audibleBoot;
+      if(cursor<script.length)setTimeout(put,step+(ch==='\n'?145:0));
       else finish();
     }
     setTimeout(put,i===0?180:60);
   }
+  if(reduce.matches){log.textContent=script;queueMicrotask(finish);}
+  else animate();
   function gesture(){
-    enable();
-    if(done&&!attempted){attempted=true;tick(true);}
+    const c=context();if(!c||inGesture)return;
+    const after=()=>{
+      if(c.state!=='running')return;
+      if(done&&!audibleBoot&&!replayed&&!chatStarted&&!reduce.matches){replayed=true;animate();}
+    };
+    if(c.state==='running'){after();return;}
+    inGesture=true;
+    c.resume().then(after,()=>{}).finally(()=>{inGesture=false;});
   }
-  document.addEventListener('pointerdown',gesture,{passive:true});
-  document.addEventListener('keydown',gesture);
+  // Pointerup unlocks touch browsers; pointerdown/click cover desktop and keyboard activation.
+  for(const name of ['pointerdown','pointerup','touchend','click'])document.addEventListener(name,gesture,{capture:true,passive:true});
+  document.addEventListener('keydown',gesture,true);
+  document.addEventListener('kyronex:chat-start',()=>{chatStarted=true;});
   document.addEventListener('kyronex:type-beat',()=>tick());
-  enable();
+  // If the site already has autoplay permission, no gesture is needed.
+  context();
 })();
