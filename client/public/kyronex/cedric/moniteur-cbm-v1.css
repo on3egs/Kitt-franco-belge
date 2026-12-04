@@ -1,0 +1,53 @@
+/* CBM: the cabinet stays fixed; only the terminal and conversation scroll. */
+body.kitt-1982{height:100vh;height:100dvh;min-height:0;overflow:hidden;padding:0;display:grid;place-items:stretch}
+body.kitt-1982 main.monitor{height:100%;width:100%;max-width:none;min-height:0;padding:clamp(7px,1.2vw,20px);border:0;border-radius:0;display:grid;grid-template-rows:auto minmax(0,1fr);gap:clamp(4px,.8vh,10px);background:#0b0d0e;box-shadow:none}
+.monitor-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 .55rem;min-height:25px;font-size:.73rem;letter-spacing:.08em;text-transform:uppercase}
+.monitor-bar a{font-size:.76rem;letter-spacing:0;text-transform:none}
+.monitor-power{display:inline-flex;gap:.45rem;align-items:center;color:#d4f7bd;white-space:nowrap}
+.monitor-power::before{content:'';width:.55rem;height:.55rem;border-radius:50%;background:#c9ffa9;box-shadow:0 0 .8rem #baff76;animation:power-lamp .5s ease-out both}
+@keyframes power-lamp{from{opacity:.08}to{opacity:1}}
+body.kitt-1982 .monitor .monitor-screen{display:grid;position:relative;grid-template-columns:minmax(210px,.62fr) minmax(0,1.38fr);grid-template-rows:auto minmax(0,1fr);gap:clamp(6px,1.4vw,20px);overflow:hidden;margin:0;padding:clamp(10px,2vw,30px);border-radius:clamp(10px,2vw,30px);box-shadow:inset 0 0 55px #000b,0 0 0 3px #1a2122;animation:crt-power .62s cubic-bezier(.15,.55,.3,1) both}
+@keyframes crt-power{0%{opacity:.12;clip-path:inset(49.8% 12% round 20px);filter:brightness(.8)}26%{opacity:.88;clip-path:inset(48% 0% round 20px);filter:brightness(1.7)}68%{opacity:1;clip-path:inset(0 round 20px);filter:brightness(1.18)}100%{opacity:1;clip-path:inset(0 round 0);filter:brightness(1)}}
+.monitor-head{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:3px 15px;border-bottom:1px solid currentColor;padding-bottom:.5rem;min-width:0}
+.monitor-head h1{font-size:clamp(1.1rem,3.8vw,2.7rem);margin:0;line-height:1;text-align:right}
+.monitor-head .badge{white-space:nowrap;font-size:clamp(.65rem,1.4vw,.82rem)}
+.monitor-head #stage-caption{grid-column:1/-1;margin:0;font-size:.75rem;letter-spacing:.05em}
+.monitor-left,.monitor-right{min-height:0;min-width:0}
+.monitor-left{display:flex;flex-direction:column;justify-content:space-around;overflow:auto;scrollbar-width:thin;padding-right:.15rem}
+.monitor-right{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto auto;gap:clamp(4px,1vh,11px)}
+.monitor-right #rom-boot{margin:0;padding:.48rem .6rem}
+.monitor-right #rom-boot-log{min-height:2em;max-height:clamp(2.2em,21vh,10.4em);overflow:auto;scrollbar-width:thin}
+.monitor-right #rom-boot-hint{margin:.18rem 0 0;font-size:.72rem}
+.monitor-right .liaison{margin:0;font-size:.82rem}
+.monitor-right #messages{margin:0;height:100%;min-height:0}
+.monitor-right .samples{margin:0;gap:4px}
+.monitor-right .samples button{min-height:30px;font-size:.75rem;padding:3px 7px}
+.monitor-right form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;gap:5px}
+.monitor-right textarea{min-height:44px;max-height:100px;font-size:16px}
+.monitor-right .kbd-hint,.monitor-right .monitor-legal{margin:0;font-size:.72rem}
+.monitor-left #rom-voice{margin:.25rem 0;padding:.38rem .55rem}
+.monitor-left #rom-voice :is(button,label){min-height:38px;font-size:.76rem}
+.monitor-left #rom-voice audio{max-width:100%;height:34px}
+.monitor-left p{font-size:.82rem;margin:.28rem 0}
+.monitor-left pre{margin:.45rem auto}
+.monitor-left #orb{max-height:25vh;max-width:25vh}
+@media(max-width:680px){
+  body.kitt-1982 .monitor .monitor-screen{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);gap:6px;padding:8px}
+  .monitor-left{display:grid;grid-template-columns:minmax(70px,.42fr) minmax(0,1.58fr);align-items:center;gap:5px;max-height:23dvh}
+  .monitor-left .monitor-summary,.monitor-left #rom-voice > p{display:none}
+  .monitor-left pre{font-size:clamp(.25rem,1.25vw,.54rem)}
+  .monitor-left #orb,.monitor-left .stage-wire{width:min(90%,16dvh);height:12dvh}
+  .monitor-left #rom-voice{margin:0}
+  .monitor-left #rom-voice :is(button,label){min-height:32px}
+  .monitor-right #rom-boot-log{max-height:clamp(2.25em,13dvh,6em)}
+  .monitor-right .samples{display:none}
+  .monitor-right{grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:5px}
+  .monitor-right .monitor-legal{display:none}
+}
+@media(max-height:460px){
+  .monitor-right #rom-boot{display:none}
+  .monitor-right{grid-template-rows:auto minmax(0,1fr) auto}
+  .monitor-right :is(.samples,.kbd-hint,.monitor-notes){display:none}
+  .monitor-left .monitor-summary,.monitor-left #rom-voice > p{display:none}
+}
+@media(prefers-reduced-motion:reduce){.monitor-power::before,body.kitt-1982 .monitor .monitor-screen{animation:none!important;clip-path:none}}
