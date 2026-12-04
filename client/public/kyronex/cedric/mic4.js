@@ -204,7 +204,7 @@
     t.media?.getTracks().forEach(x => x.stop());
     if (t.proc) t.proc.onaudioprocess = null;
     [t.src, t.proc, t.gain].forEach(n => { try { n?.disconnect(); } catch {} });
-    if (t.ctx && t.ctx.state !== 'closed') void t.ctx.close().catch(() => {});
+    if(t.ctx){t.ctx.onstatechange=null;if(t.ctx.state!=='closed')void t.ctx.close().catch(()=>{});}
     t.src = t.proc = t.gain = t.ctx = t.media = null;
   }
   function stop(message = 'Micro coupé.') {
@@ -236,7 +236,7 @@
     if (active !== t) return;
     t.frames = []; t.size = 0; t.loud = 0; t.quiet = 0; t.spoken = false; t.busy = false; t.finishing=false; t.pending='';t.peakSpeech=0;t.loudGap=0;t.voicedFor=0;t.hintAt=0;t.startedAt=performance.now();
     t.media?.getAudioTracks().forEach(x => { x.enabled = true; });
-    expiry(t, t.mode === 'special' ? 30000 : t.mode === 'standard' ? 8000 : 60000);
+    expiry(t, t.mode === 'special' ? 30000 : t.mode === 'standard' ? 8000 : t.mode==='auto'?Math.max(1,t.autoDeadline-Date.now()):60000);
     say(t.mode === 'wake' && t.awakeUntil > Date.now() ? 'KITT détecté · dis ta question.' : hints[t.mode]);
   }
   function clip(t) {
@@ -265,9 +265,11 @@
   async function transcribe(t) {
     if (active !== t || t.busy || !t.rate) return;
     if (t.size < t.rate * .12) { if(t.mode==='standard') stop('Enregistrement trop court.'); return; }
+    if(t.mode==='auto'&&Date.now()>=t.autoDeadline){stop('Auto coupé après 45 secondes.');return;}
+    if(t.mode==='auto'&&(t.voicedFor||0)<255){reset(t);say('Auto actif · parle un peu plus longtemps.');return;}
     const body = clip({...t,boost:boost?.checked,recognitionGain:t.mode==='standard'?1:inputGain(t)});
     t.frames = []; t.size = 0; t.busy = true; clearTimeout(t.timer);
-    if (t.mode === 'standard' || t.mode === 'auto') closeHardware(t);
+    if (t.mode === 'standard') closeHardware(t);
     else t.media.getAudioTracks().forEach(x => { x.enabled = false; });
     const ctrl = new AbortController();
     t.controller = ctrl;
@@ -276,6 +278,11 @@
     try {
       const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/octet-stream'},body,signal:ctrl.signal,credentials:'omit'});
       if (active !== t || ctrl.signal.aborted) return;
+      if(r.status===429&&t.mode!=='standard'){
+        if(t.mode==='auto'&&++t.emptyHits>=3)stop('Auto coupé après plusieurs essais occupés.');
+        else{reset(t);say('KITT est occupé · attends un instant, puis reparle sans recliquer.');}
+        return;
+      }
       if (!r.ok) throw Error(r.status===429?'KITT est occupé, réessaie dans quelques instants.':'Transcription momentanément indisponible.');
       const result = await r.json();
       if (active !== t || ctrl.signal.aborted) return;
@@ -289,8 +296,9 @@
         t.awakeUntil = 0;
       }
       if (!phrase) {
-        if (t.mode==='standard' || t.mode==='auto') stop('Aucune phrase reconnue. Réessaie.');
-        else reset(t);
+        if(t.mode==='standard')stop('Aucune phrase reconnue. Réessaie.');
+        else if(t.mode==='auto'&&++t.emptyHits>=3)stop('Auto coupé après trois phrases non reconnues. Vérifie le micro, puis réessaie.');
+        else{reset(t);if(t.mode==='auto')say('Auto actif · je n’ai pas compris, réessaie sans recliquer.');}
         return;
       }
       const sent = sendVoice(phrase);
@@ -317,7 +325,7 @@
     if(t.mode!=='standard'){
       const loud=activity(t,rms);
       const onsetMinimum=t.mode==='wake'?48:88;
-      if(!t.spoken && recordStart(t,loud,dt,rms,onsetMinimum)){t.spoken=true; say('Je t’écoute…'); expiry(t,8000);}
+      if(!t.spoken && recordStart(t,loud,dt,rms,onsetMinimum)){t.spoken=true;t.voicedFor=Math.max(0,t.loud-dt); say('Je t’écoute…'); expiry(t,8000);}
       if(t.spoken){t.quiet=loud?0:t.quiet+dt;if(loud)t.voicedFor+=dt;}
     }
     t.frames.push(f); t.size+=f.length;
@@ -338,7 +346,7 @@
       say('Micro indisponible dans ce navigateur. Tu peux toujours écrire.');return;
     }
     stop();
-    const t={mode,frames:[],size:0,floor:.0013,awakeUntil:0,rate:0};
+    const t={mode,frames:[],size:0,floor:.0013,awakeUntil:0,rate:0,autoDeadline:Date.now()+45000,emptyHits:0};
     active=t;lower();say('Autorisation du micro…');
     try {
       if(mode==='special')prepOutput();
@@ -351,7 +359,7 @@
       await ctx.resume();
       clearTimeout(t.openingTimer);
       if(active!==t)return;
-      ctx.onstatechange=()=>{if(active===t&&ctx.state!=='running')say('Micro interrompu par le navigateur. Coupe et relance le mode.');};
+      ctx.onstatechange=()=>{if(active===t&&t.ctx===ctx&&!t.busy&&ctx.state!=='running'&&ctx.state!=='closed')say('Micro interrompu par le navigateur. Coupe et relance le mode.');};
       t.rate=ctx.sampleRate;t.src=ctx.createMediaStreamSource(media);t.proc=ctx.createScriptProcessor(2048,1,1);
       t.gain=ctx.createGain();t.gain.gain.value=0;
       t.proc.onaudioprocess=e=>handle(t,e);
@@ -385,6 +393,8 @@
       else if(!t.busy)stop('Micro coupé pendant la réponse de KITT.');
     }
   });
+  // The retro startup message may be scheduled after the user activates a mic mode.
+  document.querySelector('#rom-voice-audio')?.addEventListener('play',e=>{if(active&&active.mode!=='standard')e.currentTarget.pause();});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)stop('Micro coupé : la page n’est plus visible.');});
   window.addEventListener('pagehide',()=>{if(active)stop();});
 })();
