@@ -1,7 +1,7 @@
 {
-  "status": "offline",
-  "url": "",
-  "last_update": "2026-12-04T20:11:52.706114+00:00",
+  "status": "online",
+  "url": "https://abc-low-vital-cloud.trycloudflare.com",
+  "last_update": "2026-12-04T20:12:29.019404+00:00",
   "host": "kitt-jetson",
   "version": "1.0"
 }
