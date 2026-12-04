@@ -13,7 +13,7 @@ if(typeof document!=='undefined') (() => {
   if(!box||!intro||!reply||!listen||!toggle||!again||!status) return;
   const i=romVoiceDay();
   box.querySelector('[data-voice-profile]').textContent='MODULE VOCAL \u00b7 '+voiceLabels[i];
-  intro.src='./rom-voice-'+String(i+1).padStart(2,'0')+'.wav';
+  intro.src='./rom-voice-'+String(i+1).padStart(2,'0')+(i<2?'-fr':'')+'.wav';
   let clip='';
   function stopIntro(){
     intro.pause();intro.currentTime=0;listen.textContent='\u00c9couter la voix du terminal';
