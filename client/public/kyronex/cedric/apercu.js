@@ -8,3 +8,5 @@ if(typeof document!=='undefined'){
  form.addEventListener('submit', e=>{e.preventDefault();const q=input.value.trim();if(!q)return;line('Vous',q);line('KITT',reponse(q));input.value='';input.focus();});
  for(const b of document.querySelectorAll('[data-question]'))b.addEventListener('click',()=>{input.value=b.dataset.question;form.requestSubmit();});
 }
+
+;(()=>{const box=document.querySelector('form textarea');if(!box)return;box.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.shiftKey||e.altKey||e.ctrlKey||e.metaKey||e.isComposing||e.keyCode===229)return;e.preventDefault();if(!e.repeat&&box.value.trim()&&!box.form.querySelector('button').disabled)box.form.requestSubmit();});})();
