@@ -49,5 +49,19 @@ if(typeof document!=='undefined') (() => {
       if(toggle.checked)say();
     }catch{status.textContent='Fichier audio 8080 indisponible.';}
   });
+
+  let wantsIntro=false,introDone=false,hadQuestion=false;
+  function automaticIntro(){
+    if(!wantsIntro||introDone||hadQuestion||!toggle.checked||document.hidden)return;
+    intro.play().then(()=>{introDone=true;listen.textContent='Arr\u00eater l\u2019extrait';}).catch(()=>{});
+  }
+  document.addEventListener('kyronex:boot-ready',()=>{wantsIntro=true;automaticIntro();});
+  const firstSound=e=>{
+    if(e.target===listen||e.target===toggle||e.target?.closest?.('form,[data-question]'))return;
+    automaticIntro();
+  };
+  document.addEventListener('pointerdown',firstSound,{passive:true});
+  document.addEventListener('keydown',firstSound);
+  document.addEventListener('kyronex:chat-start',()=>{hadQuestion=true;stopIntro();});
   window.addEventListener('pagehide',e=>{if(!e.persisted&&clip)URL.revokeObjectURL(clip);});
 })();
