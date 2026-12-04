@@ -11,6 +11,7 @@ for(const b of document.querySelectorAll('[data-question]'))b.addEventListener('
 async function afficher1982(texte){
  const p=document.createElement('p'), b=document.createElement('strong'), t=document.createTextNode(''); b.textContent='KITT : '; p.setAttribute('aria-busy','true'); p.append(b,t); log.append(p);
  const skip=document.querySelector('#skip-intro'); skip.hidden=false;
- await new Promise(resolve=>{skip.onclick=window.KyronexIntro.formatReponse(texte,0,{immediat:matchMedia('(prefers-reduced-motion: reduce)').matches,afficher:s=>{t.textContent=s;log.scrollTop=log.scrollHeight;},terminer:()=>{p.setAttribute('aria-busy','false');skip.hidden=true;resolve();}});});
+ const day=typeof romVoiceDay==='function'?romVoiceDay():0, stage=[0,1,1,2,2,3,4][day];
+ await new Promise(resolve=>{skip.onclick=window.KyronexIntro.formatReponse(texte,stage,{immediat:matchMedia('(prefers-reduced-motion: reduce)').matches,afficher:s=>{if(s.length>t.textContent.length && s.length-t.textContent.length<=2)document.dispatchEvent(new Event('kyronex:type-beat'));t.textContent=s;log.scrollTop=log.scrollHeight;},terminer:()=>{p.setAttribute('aria-busy','false');skip.hidden=true;resolve();}});});
  while(log.children.length>24)log.firstElementChild.remove();
 }

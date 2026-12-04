@@ -10,3 +10,10 @@ body.kitt-1982{background:#070c09;color:#a9f6b3;font-family:Consolas,"Courier Ne
 .rom-voice-controls label{font-size:.87em;min-height:44px;display:inline-flex;align-items:center;gap:.4em;cursor:pointer}
 .rom-voice-controls button{min-height:44px}
 #rom-voice-status:empty{display:none}
+
+#rom-boot{margin:.65rem 0 .85rem;padding:.7rem;border:1px solid #477f55;border-radius:.28rem;background:#061109;text-align:left}
+#rom-boot-log{min-height:5.8em;white-space:pre-wrap;overflow-wrap:anywhere;letter-spacing:.025em;font-size:.88em;color:#bbf6a0}
+#rom-boot.boot-running #rom-boot-log::after{content:"▌";color:#c5ffb3}
+#rom-boot[data-cycle="80186"] #rom-boot-log{color:#ffd78a}
+.rom-boot-controls{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.35rem}
+#rom-boot-hint{display:block;margin-top:.45rem}
