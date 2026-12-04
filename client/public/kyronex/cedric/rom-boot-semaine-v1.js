@@ -18,7 +18,7 @@ if(typeof document!=='undefined')(() => {
   const script=lines.map((l,n)=>n?'> '+l:l).join('\n');
   box.dataset.cycle=cpu;
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-  let ctx, samples, lastBeat=-1, cursor=0, done=false, audibleBoot=false, replayed=false, chatStarted=false, inGesture=false;
+  let ctx, samples, lastBeat=-1, cursor=0, done=false, audibleBoot=false, replayed=false, chatStarted=false, audioUnlocked=false;
   function buildSample(strike) {
     const rate=ctx.sampleRate;
     const buffer=ctx.createBuffer(1,Math.ceil(rate*.047),rate), data=buffer.getChannelData(0);
@@ -32,7 +32,7 @@ if(typeof document!=='undefined')(() => {
       const shell=Math.sin(2*Math.PI*(strike?690:910)*t)*Math.exp(-t*112);
       const metal=Math.sin(2*Math.PI*1430*t)*Math.exp(-t*156);
       const tail=t>.010?Math.sin(2*Math.PI*260*t)*Math.exp(-(t-.010)*160):0;
-      data[n]=attack*(high*Math.exp(-t*128)*.48+shell*.28+metal*.14+tail*.08);
+      data[n]=attack*(high*Math.exp(-t*100)*.53+shell*.32+metal*.18+tail*.09);
     }
     return buffer;
   }
@@ -46,7 +46,7 @@ if(typeof document!=='undefined')(() => {
       const line=kind==='return', source=ctx.createBufferSource(), gain=ctx.createGain();
       source.buffer=samples[line?1:0];
       source.playbackRate.value=line ? .82 : .90+Math.random()*.22;
-      gain.gain.value=(i===0?1:i<3 ? .84 : .68)*(line ? .34 : .27);
+      gain.gain.value=(i===0?1:i<3 ? .84 : .68)*(line ? .59 : .49);
       source.connect(gain);gain.connect(ctx.destination);
       source.onended=()=>{source.disconnect();gain.disconnect();};
       source.start();return true;
@@ -79,16 +79,24 @@ if(typeof document!=='undefined')(() => {
   if(reduce.matches){log.textContent=script;queueMicrotask(finish);}
   else animate();
   function gesture(){
-    const c=context();if(!c||inGesture)return;
+    const c=context();if(!c)return;
     const after=()=>{
-      if(c.state!=='running')return;
-      if(done&&!audibleBoot&&!replayed&&!chatStarted&&!reduce.matches){replayed=true;animate();}
+      if(c.state!=='running'||audioUnlocked)return;
+      audioUnlocked=true;
+      if(reduce.matches){
+        tick('key');
+        setTimeout(()=>tick('return'),85);
+      }else if(done&&!audibleBoot&&!replayed&&!chatStarted){
+        replayed=true;animate();
+      }else{
+        tick('key');
+      }
     };
     if(c.state==='running'){after();return;}
-    inGesture=true;
-    c.resume().then(after,()=>{}).finally(()=>{inGesture=false;});
+    // Do not wait on a resume from pointerdown: on touch platforms it
+    // can remain pending until the later, trusted pointerup or click.
+    try{Promise.resolve(c.resume()).then(after,()=>{});}catch{}
   }
-  // Pointerup unlocks touch browsers; pointerdown/click cover desktop and keyboard activation.
   for(const name of ['pointerdown','pointerup','touchend','click'])document.addEventListener(name,gesture,{capture:true,passive:true});
   document.addEventListener('keydown',gesture,true);
   document.addEventListener('kyronex:chat-start',()=>{chatStarted=true;});
