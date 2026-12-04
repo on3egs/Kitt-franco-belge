@@ -1,7 +1,7 @@
 {
-  "status": "online",
-  "url": "https://venue-convert-shoppers-meant.trycloudflare.com",
-  "last_update": "2026-12-04T18:15:26.030287+00:00",
+  "status": "offline",
+  "url": "",
+  "last_update": "2026-12-04T18:16:38.291339+00:00",
   "host": "kitt-jetson",
   "version": "1.0"
 }
