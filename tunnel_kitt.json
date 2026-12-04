@@ -1,7 +1,7 @@
 {
-  "status": "online",
-  "url": "https://crest-without-proper-intervals.trycloudflare.com",
-  "last_update": "2026-12-04T14:17:19.152383+00:00",
+  "status": "offline",
+  "url": "",
+  "last_update": "2026-12-04T14:19:30.804284+00:00",
   "host": "kitt-jetson",
   "version": "1.0"
 }
