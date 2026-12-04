@@ -223,27 +223,30 @@ if(typeof document!=='undefined') (() => {
       .catch(()=>{status.textContent='Lecture automatique bloqu\u00e9e : appuie sur \u25b6 ou R\u00e9\u00e9couter.';});
   }
   again.onclick=say;
-  toggle.addEventListener('change',()=>{if(!toggle.checked){reply.pause();backlog.length=0;}});
+  toggle.addEventListener('change',()=>{if(!toggle.checked){reply.pause();for(const url of backlog.splice(0))URL.revokeObjectURL(url);}});
   const backlog=[];
   function nextClip(){if(backlog.length)useClip(backlog.shift());}
   reply.addEventListener('ended',nextClip);reply.addEventListener('error',nextClip);
-  function useClip(b64){
-    reply.pause();reply.removeAttribute('src');reply.load();reply.hidden=true;again.hidden=true;
-    if(clip){URL.revokeObjectURL(clip);clip='';}
-    if(typeof b64!=='string'||b64.length>3822200||b64.length<64||!/^[A-Za-z0-9+/]+={0,2}$/.test(b64)){
-      status.textContent=toggle.checked?'Le module 8080 n\u2019a pas fourni de son pour cette r\u00e9ponse.':'';
-      return;
-    }
+  function prepareClip(b64){
+    if(typeof b64!=='string'||b64.length>3822200||b64.length<64||!/^[A-Za-z0-9+/]+={0,2}$/.test(b64))return '';
     try{
       const data=Uint8Array.from(atob(b64),x=>x.charCodeAt(0));
-      if(String.fromCharCode(...data.slice(0,4))!=='RIFF'||String.fromCharCode(...data.slice(8,12))!=='WAVE')throw Error();
-      clip=URL.createObjectURL(new Blob([data],{type:'audio/wav'}));
-      reply.src=clip;reply.hidden=false;again.hidden=false;status.textContent='';
-      if(toggle.checked)say();
-    }catch{status.textContent='Fichier audio 8080 indisponible.';}
+      if(String.fromCharCode(...data.slice(0,4))!=='RIFF'||String.fromCharCode(...data.slice(8,12))!=='WAVE')return '';
+      return URL.createObjectURL(new Blob([data],{type:'audio/wav'}));
+    }catch{return '';}
+  }
+  function useClip(prepared){
+    if(!prepared){status.textContent=toggle.checked?'Le module 8080 n\u2019a pas fourni de son pour cette r\u00e9ponse.':'';return;}
+    if(backlog.length&&prepared===clip)return;
+    const old=clip;clip=prepared;
+    reply.src=clip;reply.hidden=false;again.hidden=false;status.textContent='';
+    if(old)URL.revokeObjectURL(old);
+    if(toggle.checked)say();
   }
   document.addEventListener('kyronex:answer',e=>{
-    if(toggle.checked&&!reply.paused&&!reply.ended){if(backlog.length<3)backlog.push(e.detail?.audio);else status.textContent='File audio pleine : la dernière réponse reste lisible.';}else useClip(e.detail?.audio);
+    const ready=prepareClip(e.detail?.audio);
+    if(!ready){if(!clip)useClip('');return;}
+    if(toggle.checked&&!reply.paused&&!reply.ended){if(backlog.length<3)backlog.push(ready);else{URL.revokeObjectURL(ready);status.textContent='File audio pleine : la dernière réponse reste lisible.';}}else useClip(ready);
   });
 
   let wantsIntro=false,introDone=false,hadQuestion=false;
@@ -259,7 +262,7 @@ if(typeof document!=='undefined') (() => {
   document.addEventListener('pointerdown',firstSound,{passive:true});
   document.addEventListener('keydown',firstSound);
   document.addEventListener('kyronex:chat-start',()=>{hadQuestion=true;stopIntro();});
-  window.addEventListener('pagehide',e=>{if(!e.persisted&&clip)URL.revokeObjectURL(clip);});
+  window.addEventListener('pagehide',e=>{if(!e.persisted){if(clip)URL.revokeObjectURL(clip);for(const url of backlog.splice(0))URL.revokeObjectURL(url);}});
 })();
 </script>
 <script>'use strict';
