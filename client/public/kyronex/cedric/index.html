@@ -246,7 +246,7 @@ if(typeof document!=='undefined') (() => {
   document.addEventListener('kyronex:answer',e=>{
     const ready=prepareClip(e.detail?.audio);
     if(!ready){if(!clip)useClip('');return;}
-    if(toggle.checked&&!reply.paused&&!reply.ended){if(backlog.length<3)backlog.push(ready);else{URL.revokeObjectURL(ready);status.textContent='File audio pleine : la dernière réponse reste lisible.';}}else useClip(ready);
+    if(toggle.checked&&!reply.paused&&!reply.ended){if(backlog.length<12)backlog.push(ready);else{URL.revokeObjectURL(ready);status.textContent='File audio pleine : la dernière réponse reste lisible.';}}else useClip(ready);
   });
 
   let wantsIntro=false,introDone=false,hadQuestion=false;
@@ -392,7 +392,29 @@ function line(who,message){const p=document.createElement('p'), b=document.creat
 function show(ok,msg){online=ok;send.disabled=!ok||busy;status.textContent=msg;reconnect.hidden=ok;}
 async function connect(){try{const r=await fetch(jetson+'/disponible',{signal:AbortSignal.timeout(3500),cache:'no-store',credentials:'omit',redirect:'error'});if(!r.ok||!(await r.json()).direct)throw Error();show(true,'En direct avec le Jetson · essai texte');}catch{show(false,'Jetson indisponible pour le moment.');}}
 connect(); reconnect.addEventListener('click',connect);
-form.addEventListener('submit',async e=>{e.preventDefault();const msg=field.value.trim();if(!msg||!online||busy)return;busy=true;send.disabled=true;field.value='';document.dispatchEvent(new Event('kyronex:chat-start'));document.body.classList.add('kitt-working');status.textContent='KITT réfléchit…';try{const r=await fetch(jetson+'/chat?voice=8080',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:msg,history}),signal:AbortSignal.timeout(17000),credentials:'omit'});if(!r.ok)throw Error();const result=await r.json(),answer=result.reply;if(typeof answer!=='string'||!answer.trim())throw Error();remember(history,msg,answer);line('Vous',msg);const display=()=>afficher1982(answer);printing=printing.then(display,display);document.dispatchEvent(new CustomEvent('kyronex:answer',{detail:{text:answer,audio:result.audio_wav_b64}}));show(true,'En direct avec le Jetson · essai texte');}catch{show(false,'La liaison avec le Jetson a été interrompue.');}finally{busy=false;document.body.classList.remove('kitt-working');send.disabled=!online;field.focus();document.dispatchEvent(new Event('kyronex:chat-idle'));}});
+async function readReply(response,onSegment){
+ if(!response.ok||!response.body)throw Error('KITT ne répond pas.');
+ const stream=response.body.getReader(),decoder=new TextDecoder();
+ let pending='',parts=[],done=false;
+ try{
+  for(;;){
+   const item=await stream.read();if(item.done)break;
+   pending+=decoder.decode(item.value,{stream:true});
+   const lines=pending.split('\n');pending=lines.pop();
+   if(pending.length>6800000)throw Error('Réponse trop longue.');
+   for(const line of lines){
+    if(!line)continue;
+    const o=JSON.parse(line);
+    if(o.event==='error'){if(!parts.length)throw Error(o.detail);return parts.join(' ');}
+    if(o.event==='done'){done=true;continue;}
+    if(o.event==='segment'&&typeof o.text==='string'&&parts.length<5){parts.push(o.text);onSegment(o);}
+   }
+  }
+  if(!parts.length||(!done&&pending))throw Error('Réponse interrompue.');
+  return parts.join(' ');
+ }finally{try{await stream.cancel();}catch{}}
+}
+form.addEventListener('submit',async e=>{e.preventDefault();const msg=field.value.trim();if(!msg||!online||busy)return;busy=true;send.disabled=true;field.value='';document.dispatchEvent(new Event('kyronex:chat-start'));document.body.classList.add('kitt-working');status.textContent='KITT réfléchit…';try{const stream=Boolean(window.ReadableStream);const r=await fetch(jetson+'/chat?voice=8080'+(stream?'&stream=1':''),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:msg,history}),signal:AbortSignal.timeout(30000),credentials:'omit'});if(!r.ok)throw Error();const emit=o=>document.dispatchEvent(new CustomEvent('kyronex:answer',{detail:{text:o.text,audio:o.audio}}));let answer;if(stream)answer=await readReply(r,emit);else{const result=await r.json();answer=result.reply;emit({text:answer,audio:result.audio_wav_b64});}if(typeof answer!=='string'||!answer.trim())throw Error();remember(history,msg,answer);line('Vous',msg);const display=()=>afficher1982(answer);printing=printing.then(display,display);show(true,'En direct avec le Jetson · essai texte');}catch{show(false,'La liaison avec le Jetson a été interrompue.');}finally{busy=false;document.body.classList.remove('kitt-working');send.disabled=!online;field.focus();document.dispatchEvent(new Event('kyronex:chat-idle'));}});
 for(const b of document.querySelectorAll('[data-question]'))b.addEventListener('click',()=>{field.value=b.dataset.question;if(online&&!busy)form.requestSubmit();});
 ;(()=>{const box=document.querySelector('form textarea');if(!box)return;box.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.shiftKey||e.altKey||e.ctrlKey||e.metaKey||e.isComposing||e.keyCode===229)return;e.preventDefault();if(!e.repeat&&box.value.trim()&&!box.form.querySelector('button').disabled)box.form.requestSubmit();});})();
 async function afficher1982(texte){
