@@ -1,7 +1,7 @@
 {
-  "status": "offline",
-  "url": "",
-  "last_update": "2026-12-05T19:16:24.029368+00:00",
+  "status": "online",
+  "url": "https://seed-bar-upload-puzzle.trycloudflare.com",
+  "last_update": "2026-12-05T19:16:52.464238+00:00",
   "host": "kitt-jetson",
   "version": "1.0"
 }
