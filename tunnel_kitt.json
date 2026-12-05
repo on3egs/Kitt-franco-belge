@@ -1,7 +1,7 @@
 {
-  "status": "offline",
-  "url": "",
-  "last_update": "2026-12-05T21:17:18.977290+00:00",
+  "status": "online",
+  "url": "https://wings-article-participants-conferencing.trycloudflare.com",
+  "last_update": "2026-12-05T21:17:55.726232+00:00",
   "host": "kitt-jetson",
   "version": "1.0"
 }
