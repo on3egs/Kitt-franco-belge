@@ -264,32 +264,18 @@
 
   // ROM08 only: procedural filaments, not a video and not a microphone analyser.
   canvas.dataset.renderer='esprit-de-lumiere';
-  const rgb={
-    idle:{ruby:[218,24,61],warm:[255,133,117],spark:[255,204,164]},
-    think:{ruby:[224,42,62],warm:[255,173,104],spark:[255,221,169]},
-    speak:{ruby:[247,38,78],warm:[255,150,106],spark:[255,222,184]}
-  };
-  const rgba=([r,g,b],a)=>'rgba('+r+','+g+','+b+','+clamp(a,0,1)+')';
   const hash=i=>((Math.sin(i*129.173+91.713)*43758.5453)%1+1)%1;
-  const sparks=Array.from({length:43},(_,i)=>[hash(i),hash(i+43),hash(i+86),hash(i+129),hash(i+172)]);
-  const filaments=[
-    {tilt:-.77,flat:.45,phase:.75,scale:.98},
-    {tilt:.46,flat:.62,phase:2.08,scale:.99},
-    {tilt:1.04,flat:.31,phase:3.74,scale:1.18},
-    {tilt:-.19,flat:.72,phase:5.27,scale:.79},
-    {tilt:.08,flat:.29,phase:3.31,scale:1.18}
-  ];
+  const sparks=Array.from({length:104},(_,i)=>[hash(i),hash(i+151),hash(i+311),hash(i+573)]);
+  const rgba=(r,g,b,a)=>'rgba('+r+','+g+','+b+','+clamp(a,0,1)+')';
   function resize(){
     const cssW=Math.max(1,canvas.clientWidth),cssH=Math.max(1,canvas.clientHeight);
-    const dpr=clamp(window.devicePixelRatio||1,1,1.35);
-    const factor=Math.min(dpr,1000/Math.max(cssW,cssH));
+    const factor=Math.min(clamp(window.devicePixelRatio||1,1,1.35),1000/Math.max(cssW,cssH));
     const w=Math.max(1,Math.round(cssW*factor)),h=Math.max(1,Math.round(cssH*factor));
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
     repaint();
   }
   function bloom(x,y,r,center,fade){
-    const g=ctx.createRadialGradient(x,y,0,x,y,r);
-    g.addColorStop(0,center);g.addColorStop(.31,fade);g.addColorStop(1,'transparent');
+    const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,center);g.addColorStop(.31,fade);g.addColorStop(1,'transparent');
     ctx.fillStyle=g;ctx.fillRect(x-r,y-r,2*r,2*r);
   }
   function draw(now){
@@ -298,69 +284,56 @@
     if(!reduced&&ms&&now-ms<30){wake();return;}
     const dt=ms?clamp((now-ms)/1000,.008,.075):.033;
     ms=now;state();if(!reduced)wake();
-    const isThink=mode==='think', voice=mode==='speak';
     energy=reduced?0:energy+(raw-energy)*(raw>energy?.43:.19);
     if(!reduced)t+=dt;
-    const W=canvas.width,H=canvas.height,cx=W/2,cy=H/2,u=Math.min(W,H);
-    if(u<4)return;
-    const tone=rgb[mode], breathe=reduced?0:Math.sin(t*1.10);
-    const live=voice?energy:0, base=(isThink?.268:.252)+breathe*.013;
-    const R=u*(base+live*.062);
-    ctx.clearRect(0,0,W,H);
-    ctx.globalCompositeOperation='source-over';
-    bloom(cx,cy,u*.465,rgba(tone.ruby,.18+live*.22),rgba(tone.ruby,.085+live*.115));
-    bloom(cx+u*.026,cy-u*.038,u*.29,rgba(tone.warm,.052+live*.11),rgba(tone.ruby,.037+live*.06));
-
-    const step=u*(.68+live*.18), grad=ctx.createLinearGradient(cx-step*.63,cy+step*.28,cx+step*.50,cy-step*.32);
-    grad.addColorStop(0,rgba(tone.ruby,.02)); grad.addColorStop(.20,rgba(tone.ruby,.31+live*.21));
-    grad.addColorStop(.44,rgba(tone.warm,.61+live*.25)); grad.addColorStop(.64,rgba(tone.spark,.69+live*.22));
-    grad.addColorStop(.84,rgba(tone.ruby,.33+live*.21)); grad.addColorStop(1,rgba(tone.ruby,.008));
-    ctx.lineJoin='round';ctx.lineCap='round';
-    for(let i=0;i<filaments.length;i++){
-      const f=filaments[i], phase=f.phase+t*(.15+i*.023+(isThink?.105:live*.21));
-      const tilt=f.tilt+Math.sin(t*.38+i*2.7)*.10, ct=Math.cos(tilt), st=Math.sin(tilt);
-      const n=u>450?62:42, span=4.2+(i%3)*.51+live*.43;
-      const shape=R*f.scale;
-      // Two offset paths describe the filament and a faint outer wisp.
-      for(let pass=0;pass<2;pass++){
-        ctx.beginPath();
-        for(let j=0;j<=n;j++){
-          const a=phase+span*j/n, wave=1+Math.sin(a*2.8+f.phase-t*.73)*(.13+live*.066)+.079*Math.sin(a*4.4-t*.58+i);
-          const drift=(pass?.050:0)*Math.sin(j/n*Math.PI+.3);
-          const x=Math.cos(a)*shape*(wave+drift), y=Math.sin(a)*shape*(f.flat+.08*Math.sin(a*2+t*.64))*(wave+drift)+.132*shape*Math.sin(a*2.04+phase*.93);
-          const X=cx+x*ct-y*st,Y=cy+x*st+y*ct;
-          if(j===0)ctx.moveTo(X,Y);else ctx.lineTo(X,Y);
-        }
-        ctx.lineWidth=Math.max(.6,u*(pass?.0012:.009));
-        ctx.strokeStyle=pass?rgba(tone.ruby,.21+live*.23):rgba(tone.ruby,.10+live*.11);
-        ctx.stroke();
-        if(!pass){
-          ctx.strokeStyle=grad;ctx.lineWidth=Math.max(.65,u*(.00185+live*.00165));ctx.stroke();
-        }
+    const W=canvas.width,H=canvas.height,u=Math.min(W,H);if(u<4)return;
+    const live=mode==='speak'?energy:0, breathe=reduced?0:Math.sin(t*1.35);
+    const cx=W/2+u*.012*Math.sin(t*.8),cy=H/2+u*.013*Math.sin(t*1.37),R=u*(.207+breathe*.009+live*.043+(mode==='think'?.008:0));
+    ctx.clearRect(0,0,W,H);ctx.globalCompositeOperation='source-over';ctx.lineCap='round';ctx.lineJoin='round';
+    bloom(cx,cy,R*2.15,rgba(174,19,65,.135+live*.12),rgba(115,17,50,.075+live*.064));
+    bloom(cx,cy,R*.71,rgba(242,42,112,.17+live*.24),rgba(188,24,80,.11+live*.12));
+    for(let k=0;k<13;k++){
+      const ph=k*2.39996,rot=ph+t*.13,ct=Math.cos(rot),st=Math.sin(rot);
+      const rho=R*(.64+.035*k),pitch=.34+.25*Math.sin(t*.31+ph);
+      const phase=t*(.145+k*.008)+ph, N=u>=440?60:42;
+      const grad=ctx.createLinearGradient(cx-R*ct,cy-R*st,cx+R*ct,cy+R*st);
+      grad.addColorStop(0,rgba(145,26,70,.20+live*.20));
+      grad.addColorStop(.26,rgba(238,71,120,.27+live*.26));
+      grad.addColorStop(.58,rgba(255,131,166,.31+live*.23));
+      grad.addColorStop(.84,rgba(229,53,107,.24+live*.26));
+      grad.addColorStop(1,rgba(171,29,77,.14+live*.22));
+      ctx.beginPath();
+      for(let j=0;j<=N;j++){
+        const a=j/N*TAU+phase, pulse=Math.sin(a*3+ph-t*1.9);
+        const x=(rho+R*.085*pulse)*Math.cos(a),y=(rho+R*.11*pulse)*Math.sin(a)*pitch;
+        const X=cx+x*ct-y*st,Y=cy+x*st+y*ct;
+        if(!j||(k>=6&&j%10===5))ctx.moveTo(X,Y);else ctx.lineTo(X,Y);
       }
+      ctx.strokeStyle=rgba(203,30,95,.055+live*.085);ctx.lineWidth=Math.max(.65,u*.005);ctx.stroke();
+      ctx.strokeStyle=grad;ctx.lineWidth=Math.max(.45,u*(.00085+live*.00020));ctx.stroke();
     }
-
-    for(let i=0;i<(u>420?sparks.length:34);i++){
-      const [a,b,c,d,e]=sparks[i], ang=a*TAU+t*(.035+b*.080+(live*.115));
-      const rr=R*(.42+b*.95)*(.91+.15*Math.sin(t*.43+c*TAU));
-      const x=cx+Math.cos(ang)*rr, y=cy+Math.sin(ang)*rr*(.63+c*.39);
-      const glint=(.43+.56*Math.sin(t*(.64+d*.95)+e*TAU)**2)*(.40+b*.48);
-      const size=Math.max(.54,u*(.0011+d*.0016+live*.0013));
-      ctx.fillStyle=rgba(i%4?tone.warm:tone.spark,.22+glint*.51+live*.18);
+    for(let k=0;k<16;k++){
+      const ph=k*2.39996;ctx.beginPath();
+      for(let i=0;i<38;i++){
+        const s=i/37,z=4*s*(1-s),a=ph+t*.28+s*(2.45+k*.10)+live*.20*Math.sin(t*4+ph);
+        const x=cx+R*(Math.cos(a)*(.22+.17*s)*z+Math.sin(a*1.3)*(.62+live*.25)*s+Math.sin(ph)*.30*s);
+        const y=cy+R*(.10*Math.cos(ph)*z-s**1.25*(.96+live*.27+.20*Math.sin(ph))+Math.cos(a)*(.18+.29*s)*z);
+        if(!i)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+      }
+      ctx.strokeStyle=rgba(227,74,129,.059+live*.12);ctx.lineWidth=Math.max(.42,.00072*u);ctx.stroke();
+    }
+    for(let i=0;i<sparks.length;i++){
+      const [a,b,c,d]=sparks[i],az=a*TAU+t*(.12+.32*d),rr=R*(.49+b*.92)*(.88+.12*Math.sin(t+c*TAU));
+      const x=cx+Math.cos(az)*rr+u*.014*Math.sin(t+c*TAU),y=cy+Math.sin(az)*rr*.80-R*.10*Math.sin(az+c*TAU);
+      const glint=(.35+.65*Math.sin(t*(.72+d)+c*TAU)**2)*(.35+live*.50);
+      const size=Math.max(.48,u*(.0011+.0017*glint));
+      ctx.fillStyle=rgba(254,137,156,.21+glint*.56);
       ctx.beginPath();ctx.arc(x,y,size,0,TAU);ctx.fill();
-      if(i%7===0){
-        ctx.strokeStyle=rgba(tone.spark,.19+glint*.24+live*.12);ctx.lineWidth=Math.max(.50,size*.35);
-        ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+.009*u*(.5-b),y-size*2.7);ctx.stroke();
-      }
     }
-    const root=u*(.031+breathe*.002+live*.017);
-    bloom(cx,cy,root*3.6,rgba(tone.warm,.43+live*.28),rgba(tone.ruby,.28+live*.17));
-    const seed=ctx.createRadialGradient(cx-root*.26,cy-root*.27,0,cx,cy,root*1.16);
-    seed.addColorStop(0,'rgba(255,244,218,.98)');
-    seed.addColorStop(.21,rgba(tone.spark,.97));
-    seed.addColorStop(.49,rgba(tone.warm,.82));
-    seed.addColorStop(.81,rgba(tone.ruby,.38));seed.addColorStop(1,'transparent');
-    ctx.fillStyle=seed;ctx.beginPath();ctx.arc(cx,cy,root*1.17,0,TAU);ctx.fill();
+    const root=u*(.010+live*.007);
+    bloom(cx,cy,root*5,rgba(255,83,147,.62+live*.21),rgba(230,44,114,.26+live*.22));
+    bloom(cx,cy,root*1.7,'rgba(255,241,234,.98)',rgba(255,144,167,.81));
+    ctx.fillStyle='#ffe2d9';ctx.beginPath();ctx.arc(cx,cy,Math.max(1.05,root*.31),0,TAU);ctx.fill();
   }
   function wake(){if(!frame&&!motion.matches&&!document.hidden)frame=requestAnimationFrame(draw);}
   window.addEventListener('resize',resize,{passive:true});
