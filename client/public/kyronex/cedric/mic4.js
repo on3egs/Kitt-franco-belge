@@ -254,6 +254,10 @@
       }
     }
   }
+  function unclearVoiceCalculation(phrase){
+    const t=phrase.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' ');
+    return /^combien (?:font|fait) de (?:plus|moins|fois|divise par) (?:[0-9]+|zero|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix)[?.! ]*$/.test(t);
+  }
   function acceptFinal(t,phrase){
     if(t.mode==='wake'&&phrase){
       const wake=/^(?:(?:bonjour|salut|hey|dis)\s+)?(?:kitt|kit|keith|kyronext|kironext)(?=$|[\s\p{P}])(?:[\s\p{P}]*)/iu;
@@ -267,6 +271,12 @@
       if(t.mode==='standard')stop('Aucune phrase reconnue. Réessaie.');
       else if(t.mode==='auto'&&++t.emptyHits>=3)stop('Auto coupé après trois phrases non reconnues.');
       else{reset(t);say('Rien de reconnu. Le micro reste actif.');}
+      return;
+    }
+    if(unclearVoiceCalculation(phrase)){
+      const retry='Je n’ai pas entendu le premier nombre. Répète les deux nombres du calcul.';
+      if(t.mode==='standard')stop(retry);
+      else{reset(t);t.hintAt=performance.now()+2000;say(retry);}
       return;
     }
     t.pending=phrase;
