@@ -14,25 +14,32 @@
   let active = null, chatBusy = false, audioUntil = 0;
   let autoAttempted=false, permissionCheck=false;
   const simple=()=>document.body.dataset.stage==='kyronext+';
-  const consentKey='kyronex.cedric.special.allowed.v1';
-  function remembered(value){
-    try{
-      if(value===true)localStorage.setItem(consentKey,'yes');
-      if(value===false)localStorage.removeItem(consentKey);
-      return localStorage.getItem(consentKey)==='yes';
-    }catch{return false;}
-  }
   async function autoSpecial(){
-    if(!simple()||active||autoAttempted||permissionCheck||send.disabled||document.hidden||!remembered())return;
+    if(!simple()||active||autoAttempted||permissionCheck||send.disabled||document.hidden)return;
     if(!navigator.permissions?.query)return;
     permissionCheck=true;
     try{
       const p=await navigator.permissions.query({name:'microphone'});
-      if(p.state!=='granted'||active||!simple()||!remembered()||document.hidden||send.disabled)return;
+      if(p.state!=='granted'||active||autoAttempted||!simple()||document.hidden||send.disabled)return;
       autoAttempted=true;
       void start('special',{automatic:true});
     }catch{}finally{permissionCheck=false;}
   }
+  function firstGesture(e){
+    if(!simple()||!e.isTrusted||document.hidden)return;
+    if(e.target?.closest?.('a,button,input,textarea,select,summary,[contenteditable]'))return;
+    if(e.type==='keydown' && (e.repeat || e.altKey || e.ctrlKey || e.metaKey || ![' ','Enter'].includes(e.key)))return;
+    prepOutput();
+    if(active?.ctx?.state==='suspended')void active.ctx.resume().catch(()=>{});
+    if(active||autoAttempted||send.disabled)return;
+    autoAttempted=true;
+    // On "prompt", the browser itself requests microphone permission.
+    void start('special',{automatic:true});
+  }
+  document.addEventListener('click',firstGesture,{capture:true});
+  document.addEventListener('keydown',firstGesture,true);
+  // Don't select the microphone from navigation, settings or typing.
+  document.addEventListener('pointerup',e=>{if(simple()&&e.isTrusted)prepOutput();},{capture:true,passive:true});
 
   const say = s => { if (state.textContent !== s) state.textContent = s; };
   const hints = {
@@ -384,10 +391,10 @@
   }
   async function start(mode,{automatic=false}={}){
     if(automatic&&active)return;
-    if(simple()&&!automatic&&mode!=='special')remembered(false);
+    if(simple()&&!automatic)autoAttempted=true;
     if (active?.mode===mode) {
       if (mode==='standard' && active.rate && !active.busy && !active.finishing) {if(active.stream)void finishSpecial(active);else void transcribe(active);}
-      else {if(simple())remembered(false);stop();}
+      else stop();
       return;
     }
     if (!chatBusy&&send.disabled) { say('Attends que la liaison avec KITT soit prête.'); return; }
@@ -405,8 +412,9 @@
       const media=await navigator.mediaDevices.getUserMedia({video:false,audio:{channelCount:1,echoCancellation:true,noiseSuppression:mode!=='wake',autoGainControl:true}});
       if(active!==t||document.hidden){media.getTracks().forEach(x=>x.stop());if(active===t)stop();return;}
       t.media=media;
-      await ctx.resume();
       clearTimeout(t.openingTimer);
+      if(simple()&&automatic&&ctx.state==='suspended')say('Spécial prêt · touche l’écran pour parler.');
+      await ctx.resume();
       if(active!==t)return;
       ctx.onstatechange=()=>{if(active===t&&t.ctx===ctx&&!t.busy&&ctx.state!=='running'&&ctx.state!=='closed')say('Micro interrompu par le navigateur. Coupe et relance le mode.');};
       t.rate=ctx.sampleRate;t.src=ctx.createMediaStreamSource(media);t.proc=ctx.createScriptProcessor(2048,1,1);
@@ -414,7 +422,6 @@
       t.proc.onaudioprocess=e=>handle(t,e);
       t.src.connect(t.proc);t.proc.connect(t.gain);t.gain.connect(ctx.destination);
       media.getTracks().forEach(x=>x.addEventListener('ended',()=>{if(active===t)stop('Micro déconnecté.');},{once:true}));
-      if(simple()&&!automatic&&mode==='special')remembered(true);
       reset(t);
     } catch (e) {
       if(active===t)stop(e.name==='NotAllowedError'?'Autorise le micro dans le navigateur, puis réessaie.':'Impossible d’ouvrir le micro. Tu peux toujours écrire.');
@@ -436,7 +443,7 @@
 
   const defaultUI=()=>{
     lower();
-    if(simple()&&!active)say('Micro coupé · choisis un mode.');
+    if(simple()&&!active&&!autoAttempted)say('Spécial prêt · touche l’écran pour parler.');
     void autoSpecial();
   };
   document.addEventListener('kyronex:stage',defaultUI);
@@ -452,7 +459,7 @@
   // The retro startup message may be scheduled after the user activates a mic mode.
   document.querySelector('#rom-voice-audio')?.addEventListener('play',e=>{if(active&&active.mode!=='standard')e.currentTarget.pause();});
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden){autoAttempted=false;if(active)stop('Micro coupé : la page n’est plus visible.');}
+    if(document.hidden){if(active?.mode==='special'&&active.rate)autoAttempted=false;if(active)stop('Micro coupé : la page n’est plus visible.');}
     else void autoSpecial();
   });
   window.addEventListener('pagehide',()=>{if(active)stop();});
