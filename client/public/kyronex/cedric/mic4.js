@@ -60,9 +60,10 @@
 
   const audible = () => performance.now() < audioUntil || [...document.querySelectorAll('audio')].some(a => !a.paused && !a.ended);
   const level=panel.querySelector('#cedric-mic-vu');
-  const boost=panel.querySelector('#cedric-mic-boost');
+  const settings=document.getElementById('cedric-audio-settings');
+  const boost=settings?.querySelector('#cedric-mic-boost');
   const partial=panel.querySelector('#cedric-mic-partial');
-  const squelch=panel.querySelector('#cedric-mic-squelch'), sqMode=panel.querySelector('#cedric-squelch-mode'), sqLabel=panel.querySelector('#cedric-squelch-value');
+  const squelch=settings?.querySelector('#cedric-mic-squelch'), sqMode=settings?.querySelector('#cedric-squelch-mode'), sqLabel=settings?.querySelector('#cedric-squelch-value');
   const vuFactor=()=>boost?.checked?8.5:5;
   const level01=rms=>Math.min(1,rms*vuFactor());
   const above=(rms,adaptive)=>sqMode?.checked ? level01(rms)>Math.min(100,Math.max(0,Number(squelch?.value)||0))/100 : rms>adaptive*(boost?.checked?.88:1);
@@ -71,10 +72,9 @@
   const specialEndpoint=endpoint+'-live';
   let outputContext=null;
   const outputNodes=new Map();
-  const volume=panel.querySelector('#cedric-voice-volume'), volumeText=panel.querySelector('#cedric-voice-level'), settings=panel.querySelector('#cedric-audio-settings');
+  const volume=settings?.querySelector('#cedric-voice-volume'), volumeText=settings?.querySelector('#cedric-voice-level');
   let voiceLevel=1, ducked=false;
   try {const saved=localStorage.getItem('kyronex.cedric.voice.volume');if(saved!==null&&Number.isFinite(Number(saved)))voiceLevel=Math.max(0,Math.min(1,Number(saved)));}catch{}
-  if(settings&&simple()&&matchMedia('(min-width:900px) and (min-height:640px)').matches)settings.open=true;
   function syncVoice(){
     if(volume)volume.value=String(Math.round(100*voiceLevel));
     if(volumeText)volumeText.value=Math.round(100*voiceLevel)+' %';
