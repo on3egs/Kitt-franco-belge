@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HmnJLX570nUc+NaZn7K04uas8i+AQTcYqMBxyukQQxM='; style-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><title>Relais K2000 · Simulation • KITT</title>
+<style>body{background:#121216;color:#faf8fa;font:17px system-ui;margin:0;padding:24px}main{max-width:760px;margin:auto}h1{margin:.5em 0}p{line-height:1.55}.badge{color:#ff8585;font-weight:700;letter-spacing:.08em}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:8px;margin:12px 0}.controls{display:flex;gap:8px;flex-wrap:wrap}button{font:inherit;text-align:left;min-height:44px;background:#25242b;color:#fff;border:1px solid #62545e;border-radius:8px;padding:8px 11px}button[aria-pressed=true]{border-color:#ff8b89;background:#552324}button:disabled{opacity:.55}button:focus-visible{outline:2px solid #ffd282}#etat{min-height:3em}
+body{background:radial-gradient(ellipse at 50% 20%,#26080c 0,#10080b 48%,#08070a 90%);color:#fff3f4}
+main{max-width:920px}.badge,h1,h2{font-family:Consolas,'Courier New',monospace;text-transform:uppercase;letter-spacing:.07em}
+h2{font-size:1.04em;color:#ff9b9b}button{background:#211015;border-color:#642b33}#atlas-toggle{border-color:#e05b67;color:#ffd2d4}
+#atlas,#voice-help{padding-block:12px;border-top:1px solid #5a292d;margin-top:16px}
+#voice-help input{flex:1;min-width:170px;min-height:44px;box-sizing:border-box;font:inherit;color:inherit;background:#26202a;border:1px solid #62545e;border-radius:8px;padding:8px}
+#voice-help label{align-self:center}#voice-help summary{cursor:pointer;color:#ffc2ac}#voice-help li{margin:.35em 0}
+.atlas-drawing{position:relative;max-width:740px;margin:12px auto;aspect-ratio:11/5;background:repeating-linear-gradient(0deg,#0000 0 23px,#ff554717 23px 24px),repeating-linear-gradient(90deg,#0000 0 23px,#ff554717 23px 24px),radial-gradient(ellipse,#35151c,#0f090c);border:1px solid #6a3039;border-radius:10px;overflow:hidden}
+.atlas-drawing svg{width:100%;height:100%;display:block}
+.atlas-drawing .hotspot{position:absolute;transform:translate(-50%,-50%);border-radius:50%;width:44px;height:44px;min-height:44px;padding:0;text-align:center;background:#360f17d9;border:1px solid #fc7687;color:#fff4f4;font:700 14px Consolas,monospace;box-shadow:0 0 12px #fb445077}
+.atlas-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.atlas-gallery button{text-align:center}.atlas-gallery button[aria-pressed=true]{border-color:#ff8a90;color:#ffc2ac}.atlas-gallery svg{display:block;width:100%;max-height:90px;pointer-events:none}.atlas-gallery span{display:block;margin-top:3px}@media(max-width:610px){.atlas-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}} #atlas-tabs button[aria-pressed=true]{background:#722634;color:white}#atlas-labels button{font-size:.9em}#atlas-feedback{min-height:1.55em;margin:.2rem 0;color:#ffb6bd}#atlas [role=status]{padding:.35rem}
+[hidden]{display:none!important}@media(max-width:450px){body{padding:10px}.controls{gap:5px}.atlas-drawing .hotspot{width:36px;height:36px;min-height:36px}}
+</style></head>
+<body><main><p><a style="color:#ffb6bd" href="./">← Revenir au chat de Cédric</a></p><p class="badge">KYRONEXT · DÉMONSTRATION SANS MATÉRIEL</p><h1>Relais K2000 · Simulation</h1><p>Cette interface affiche des états fictifs en mémoire. Elle ne contient aucune liaison réseau ou matérielle et ne commande aucun véhicule. Les états ne sont pas conservés.</p><div class="controls"><button id="activate" type="button" aria-pressed="false">Démarrer</button><button id="reset" type="button">Remettre à zéro</button></div><div class="controls"><button id="atlas-toggle" type="button" aria-expanded="false">Ouvrir l’atlas K2000</button></div><section id="atlas" hidden aria-labelledby="atlas-title"><h2 id="atlas-title" tabindex="-1">Atlas K2000 · six vues</h2><p>Choisis une vue puis une zone. Les points n’actionnent que les voyants fictifs. L’emplacement est illustratif, pas un plan de câblage.</p><div id="atlas-tabs" class="controls" aria-label="Vues du véhicule"></div><div id="atlas-gallery" class="atlas-gallery" aria-label="Les six vues du K2000"></div><div id="atlas-drawing" class="atlas-drawing"></div><p id="atlas-feedback" aria-hidden="true"></p><div id="atlas-labels" class="controls" aria-label="Commandes accessibles de cette vue"></div></section><section id="voice-help" aria-labelledby="voice-title"><h2 id="voice-title">Phrases à essayer au clavier</h2><p>Teste une transcription à la main. Aucun micro ni connexion au véhicule.</p><div class="controls"><label for="voice-cmd">Phrase à tester</label><input id="voice-cmd" placeholder="Allume les phares" autocomplete="off" maxlength="160"><button id="voice-test" type="button">Tester en simulation</button></div><p id="voice-out" role="status" aria-live="polite"></p><details><summary>Voir les exemples de phrases</summary><ul id="voice-list"></ul></details></section><div id="actions"></div><p id="etat" role="status" aria-live="polite"></p></main>
+<script>
+'use strict';
+(()=>{
+const groups=[
+ ['Éclairage',[['headOn','Allumer les phares','head',true],['headOff','Éteindre les phares','head',false],['scanOn','Allumer le scanner','scan',true],['scanOff','Éteindre le scanner','scan',false],['fogOn','Allumer les antibrouillards','fog',true],['fogOff','Éteindre les antibrouillards','fog',false]]],
+ ['Vitres',[['leftUp','Monter vitre conducteur','left','montée'],['leftDown','Descendre vitre conducteur','left','descente'],['rightUp','Monter vitre passager','right','montée'],['rightDown','Descendre vitre passager','right','descente'],['bothUp','Monter les deux vitres','both','montée'],['bothDown','Descendre les deux vitres','both','descente'],['windowsStop','Arrêter les vitres','both','arrêt']]],
+ ['Contact et habitacle',[['contactOn','Mettre le contact','contact',true],['start','Démarrage simulé','engine',true],['contactOff','Couper le moteur et le contact','contact',false],['trunk','Ouvrir le coffre','event','Coffre ouvert'],['lock','Verrouiller les portes','doors','verrouillées'],['unlock','Déverrouiller les portes','doors','déverrouillées'],['horn','Klaxonner','event','Klaxon simulé'],['accessOn','Activer l’accessoire','access',true],['accessOff','Désactiver l’accessoire','access',false]]]
+];
+const $=id=>document.getElementById(id);
+let armed=false;
+const initial=()=>({head:false,scan:false,fog:false,left:'arrêt',right:'arrêt',contact:false,engine:false,doors:'indéterminées',access:false});
+let state=initial();const buttons=[];
+function display(msg){
+ $('atlas-feedback').textContent=msg;
+ $('activate').ariaPressed=String(armed);$('activate').textContent=armed?'Arrêter':'Démarrer';
+ for(const [b,key,value] of buttons){b.disabled=!armed;if(typeof value==='boolean')b.ariaPressed=String(state[key]===value&&armed);}
+ const on=v=>v?'allumé':'éteint';
+ $('etat').textContent=msg+' | Phares : '+on(state.head)+' · Scanner : '+on(state.scan)+' · Antibrouillards : '+on(state.fog)+' · Vitres : '+state.left+' / '+state.right+' · Contact : '+on(state.contact)+' · Moteur : '+on(state.engine)+' · Portes : '+state.doors+' · Accessoire : '+on(state.access);
+}
+for (const [label,items] of groups){
+ const heading=document.createElement('h2');heading.textContent=label;$('actions').append(heading);
+ const grid=document.createElement('div');grid.className='grid';$('actions').append(grid);
+ for (const [id,label,key,value] of items){
+  const b=document.createElement('button');b.type='button';b.id=id;b.textContent=label;grid.append(b);buttons.push([b,key,value]);
+  b.onclick=()=>{
+   if(!armed)return;
+   if(key==='event'){display(value+' (simulation)');return;}
+   if(key==='engine'&&!state.contact){display('Simulation : mettre le contact d’abord');return;}
+   if(key==='both'){state.left=value;state.right=value;}
+   else state[key]=value;
+   if(key==='contact'&&!value)state.engine=false;
+   display(label+' (simulation)');
+  };
+ }
+}
+$('activate').onclick=()=>{armed=!armed;if(!armed)state=initial();display(armed?'Simulation démarrée':'Simulation arrêtée');};
+$('reset').onclick=()=>{armed=false;state=initial();display('Simulation arrêtée et remise à zéro');};
+
+const documented=[['Phares','headOn','allume les phares'],['Scanner','scanOn','allume le scanner'],['Vitre conducteur','leftDown','baisse la vitre gauche'],['Vitre passager','rightDown','baisse la vitre droite'],['Coffre','trunk','ouvre le coffre']];
+const norm=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim().replace(/[.!?]+$/g,'').trim().replace(/\s+/gu,' ').replace(/^kitt(?:,\s*|\s+)/u,'');
+const aliases=new Map();
+for(const [label,id,raw] of documented){
+ const items=raw.split('|'),li=document.createElement('li');
+ li.textContent=label+' : « '+items.join(' » · « ')+' »';
+ $('voice-list').append(li);
+ for(const phrase of items)aliases.set(norm(phrase),[label,id]);
+}
+function tryPhrase(){
+ const cmd=aliases.get(norm($('voice-cmd').value)),out=$('voice-out');
+ if(!cmd){out.textContent='Phrase non reconnue. Aucune action simulée.';return;}
+ const [label,id]=cmd;
+ if(!id){out.textContent='Phrase reconnue dans les documents. Aucune action dans ce simulateur.';return;}
+ if(!armed){out.textContent='Phrase reconnue : '+label+'. Démarre d’abord la simulation.';return;}
+ $(id).onclick();
+ out.textContent='Phrase reconnue : '+label+'. Voir l’état simulé ci-dessous.';
+}
+$('voice-test').onclick=tryPhrase;
+$('voice-cmd').onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();tryPhrase();}};
+const views=[
+ ['Avant','front',[['Phare droit (côté passager) · phares groupés',33,44,'headOn','headOff'],['Scanner',50,59,'scanOn','scanOff'],['Phare gauche (côté conducteur) · phares groupés',67,44,'headOn','headOff']]],
+ ['Arrière','rear',[['Coffre',50,44,'trunk']]],
+ ['Dessus','top',[['Scanner avant',16,49,'scanOn','scanOff'],['Vitre conducteur',44,70,'leftDown','leftUp'],['Vitre passager',44,30,'rightDown','rightUp'],['Coffre arrière',77,50,'trunk']]],
+ ['Dessous','bottom',[]],
+ ['Côté gauche','left',[['Vitre conducteur',46,37,'leftDown','leftUp'],['Verr. des portes',54,59,'lock','unlock']]],
+ ['Côté droit','right',[['Vitre passager',54,37,'rightDown','rightUp'],['Verr. des portes',46,59,'lock','unlock']]]
+];
+const side='<path d="M66 159L83 131 186 113 267 65 400 64 490 109 574 121 603 148 605 177 66 177Z"/><path fill="#42242c" d="M211 110L281 73H392L461 111Z"/><path d="M357 72v110m-77-68-15 62m-72-47h314"/><circle cx="163" cy="176" r="36"/><circle cx="502" cy="176" r="36"/><circle cx="163" cy="176" r="20" fill="#53303a"/><circle cx="502" cy="176" r="20" fill="#53303a"/>';
+const upper='<path d="M109 73Q76 73 70 122v54q6 51 39 51h435q38 0 41-42v-62Q583 73 544 73Z"/>';
+const nose='<path d="M100 178 112 112 207 89l47-47h151l54 47 100 23 14 66-25 34H126Z"/><path d="M216 89l43-37h145l44 37Z" fill="#482b34"/>';
+const illustrations={
+ front:nose+'<path d="M150 132h95v20h-95zm178 28h55v11h-109v-11zm90-28h95v20h-95z" fill="#6e3742"/><path d="M280 165h102" stroke="#ff3d45" stroke-width="6"/>',
+ rear:nose+'<path d="M151 112h360v52H151Z" fill="#462027"/><path d="M161 145h96m145 0h98" stroke="#ff5360" stroke-width="5"/><path d="M290 176h80v24h-80Z"/>',
+ top:upper+'<path d="M193 91h253v119H193Z" fill="#3b232b"/><path d="M261 112h130v78H261Z"/><path d="M95 117v66m393-103v142"/><path d="M103 125v47" stroke="#ff3d45" stroke-width="5"/>',
+ bottom:upper+'<path d="M119 110h425v80H119Zm60-28v137m306-137v137M148 150h345"/><path d="M229 134h126v32H229Z" fill="#502a36"/><path d="M376 113v63l104 25h75" fill="none"/>',
+ left:side,right:'<g transform="translate(660 0) scale(-1 1)">'+side+'</g>'
+};
+const tabs=$('atlas-tabs'),gallery=$('atlas-gallery'),drawing=$('atlas-drawing'),labels=$('atlas-labels');
+const svg=(title,key)=>'<svg viewBox="0 0 660 300" role="img" aria-label="K2000, vue '+title.toLowerCase()+'"><g fill="#140d11" stroke="#b8606c" stroke-width="3" stroke-linejoin="round">'+illustrations[key]+'</g></svg>';
+function atlasAction(on,off){
+ if(!armed){display('Simulation arrêtée : démarre la simulation avant de choisir une commande');return;}
+ const isSet={headOn:state.head,scanOn:state.scan,leftDown:state.left==='descente',rightDown:state.right==='descente',lock:state.doors==='verrouillées'};
+ const button=off&&isSet[on]?$(off):$(on);
+ button.onclick();
+}
+function renderView(index){
+ const [title,key,spots]=views[index];
+ for(const nav of [tabs,gallery])for(let i=0;i<nav.children.length;i++)nav.children[i].ariaPressed=String(i===index);
+ drawing.innerHTML=svg(title,key);
+ labels.textContent='';
+ if(!spots.length){labels.textContent='Aucun point de commande documenté pour cette vue.';return;}
+ for(const [i,[name,x,y,on,off]] of spots.entries()){
+  const pin=document.createElement('button');pin.type='button';pin.className='hotspot';pin.textContent=String(i+1);pin.ariaLabel=name;pin.style.left=x+'%';pin.style.top=y+'%';pin.onclick=()=>atlasAction(on,off);drawing.append(pin);
+  const label=document.createElement('button');label.type='button';label.textContent=(i+1)+' · '+name;label.onclick=pin.onclick;labels.append(label);
+ }
+}
+for(const [i,[title,key]] of views.entries()){
+ const b=document.createElement('button');b.type='button';b.textContent=title;b.onclick=()=>renderView(i);tabs.append(b);
+ const t=document.createElement('button');t.type='button';t.innerHTML=svg(title,key)+'<span>'+title+'</span>';t.ariaLabel='Agrandir : '+title;t.onclick=b.onclick;gallery.append(t);
+}
+$('atlas-toggle').onclick=()=>{const show=$('atlas').hidden;$('atlas').hidden=!show;$('atlas-toggle').ariaExpanded=String(show);$('atlas-toggle').textContent=show?'Fermer l’atlas K2000':'Ouvrir l’atlas K2000';if(show){renderView(0);$('atlas-title').focus();}};
+display('Simulation arrêtée');
+})();
+</script></body></html>
