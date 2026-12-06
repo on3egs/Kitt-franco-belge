@@ -13,7 +13,9 @@
   ].map(([id,title,caption,wait,tick,orb,voice])=>Object.freeze({id,title,caption,wait,tick,orb,voice})));
   function select(now=new Date()){
     const p=Object.fromEntries(date.formatToParts(now).filter(x=>x.type!=='literal').map(x=>[x.type,+x.value]));
-    const i=(Date.UTC(p.year,p.month-1,p.day)-Date.UTC(2026,11,4))/86400000-(p.hour*60+p.minute<630?1:0);
+    const day=(Date.UTC(p.year,p.month-1,p.day)-Date.UTC(2026,11,4))/86400000;
+    const cutoff=day===2?0:day<2?630:360; // Étape 03 anticipée le 6 décembre, puis 06:00 à Bruxelles.
+    const i=day-(p.hour*60+p.minute<cutoff?1:0);
     return stages[Math.max(0,Math.min(6,i))];
   }
   function bind(doc, now=()=>new Date()){
