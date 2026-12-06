@@ -46,7 +46,7 @@
     const pressed=active?.mode===b.dataset.mic;
     b.setAttribute('aria-pressed',String(pressed));
     if(b.dataset.mic==='special'){
-      b.textContent=simple()?(pressed?'Couper le micro':'Activer le micro'):'Spécial';
+      b.textContent=simple()&&pressed?'Couper Spécial':'Spécial';
       if(simple())b.title=pressed?'Arrêter l’écoute':'Activer l’écoute en mode Spécial';
     }
   });
@@ -64,6 +64,19 @@
   const specialEndpoint=endpoint+'-live';
   let outputContext=null;
   const outputNodes=new Map();
+  const volume=panel.querySelector('#cedric-voice-volume'), volumeText=panel.querySelector('#cedric-voice-level'), settings=panel.querySelector('#cedric-audio-settings');
+  let voiceLevel=1, ducked=false;
+  try {const saved=localStorage.getItem('kyronex.cedric.voice.volume');if(saved!==null&&Number.isFinite(Number(saved)))voiceLevel=Math.max(0,Math.min(1,Number(saved)));}catch{}
+  if(settings&&simple()&&matchMedia('(min-width:900px) and (min-height:640px)').matches)settings.open=true;
+  function syncVoice(){
+    if(volume)volume.value=String(Math.round(100*voiceLevel));
+    if(volumeText)volumeText.value=Math.round(100*voiceLevel)+' %';
+    for(const a of document.querySelectorAll('audio'))if(!outputNodes.has(a)){try{a.volume=voiceLevel;}catch{}}
+    duck(ducked);
+  }
+  volume?.addEventListener('input',()=>{voiceLevel=Number(volume.value)/100;try{localStorage.setItem('kyronex.cedric.voice.volume',String(voiceLevel));}catch{}syncVoice();prepOutput();});
+  document.querySelector('#cedric-voice-resume')?.addEventListener('click',prepOutput);
+  syncVoice();
 
   function prepOutput(){
     try{
@@ -74,7 +87,7 @@
           if(outputNodes.has(player))continue;
           try{
             const src=ctx.createMediaElementSource(player), gain=ctx.createGain();
-            gain.gain.value=1;src.connect(gain);gain.connect(ctx.destination);
+            gain.gain.value=voiceLevel*(ducked?.38:1);player.volume=1;src.connect(gain);gain.connect(ctx.destination);
             outputNodes.set(player,gain);
           }catch{}
         }
@@ -84,10 +97,12 @@
     }catch{}
   }
   function duck(on){
+    ducked=Boolean(on);
     for(const gain of outputNodes.values()){
       const param=gain.gain;
       const now=outputContext.currentTime;
-      try{param.cancelScheduledValues(now);param.setTargetAtTime(on?.38:1,now,.032);}catch{param.value=on?.38:1;}
+      const target=voiceLevel*(ducked?.38:1);
+      try{param.cancelScheduledValues(now);param.setTargetAtTime(target,now,.032);}catch{param.value=target;}
     }
   }
   function meter(t,rms){
@@ -368,8 +383,8 @@
     specialFeed(t,f,rms,audible());
   }
   async function start(mode,{automatic=false}={}){
-    if(simple()&&mode!=='special')return;
     if(automatic&&active)return;
+    if(simple()&&!automatic&&mode!=='special')remembered(false);
     if (active?.mode===mode) {
       if (mode==='standard' && active.rate && !active.busy && !active.finishing) {if(active.stream)void finishSpecial(active);else void transcribe(active);}
       else {if(simple())remembered(false);stop();}
@@ -399,7 +414,7 @@
       t.proc.onaudioprocess=e=>handle(t,e);
       t.src.connect(t.proc);t.proc.connect(t.gain);t.gain.connect(ctx.destination);
       media.getTracks().forEach(x=>x.addEventListener('ended',()=>{if(active===t)stop('Micro déconnecté.');},{once:true}));
-      if(simple()&&!automatic)remembered(true);
+      if(simple()&&!automatic&&mode==='special')remembered(true);
       reset(t);
     } catch (e) {
       if(active===t)stop(e.name==='NotAllowedError'?'Autorise le micro dans le navigateur, puis réessaie.':'Impossible d’ouvrir le micro. Tu peux toujours écrire.');
@@ -421,7 +436,7 @@
 
   const defaultUI=()=>{
     lower();
-    if(simple()&&!active)say('Micro coupé. Active-le pour parler à KITT.');
+    if(simple()&&!active)say('Micro coupé · choisis un mode.');
     void autoSpecial();
   };
   document.addEventListener('kyronex:stage',defaultUI);

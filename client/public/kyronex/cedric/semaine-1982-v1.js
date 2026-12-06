@@ -33,7 +33,7 @@
       q('#stage-caption').textContent=current.caption;
       if(i>=5&&!loaded){
         loaded=true;
-        const s=doc.createElement('script');s.src='./orbe.js?revision=rom08-voice1';doc.head.append(s);
+        const s=doc.createElement('script');s.src='./orbe.js?revision=rom08-panorama1';doc.head.append(s);
       }
       doc.dispatchEvent(new CustomEvent('kyronex:stage',{detail:{stage:current,index:i}}));
     }

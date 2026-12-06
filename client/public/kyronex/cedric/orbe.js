@@ -286,7 +286,7 @@
     const W=canvas.width,H=canvas.height,cx=W/2,cy=H/2,u=Math.min(W,H);
     if(u<4)return;
     const hue=themes[mode],tw=motion.matches?0:Math.sin(t*(isThink?4.0:1.55));
-    const radius=u*(.226+(isThink?.02:0)+(voice?energy*.075:tw*.012));
+    const radius=u*(.286+(isThink?.022:0)+(voice?energy*.058:tw*.014));
     ctx.clearRect(0,0,W,H);
     const halo=ctx.createRadialGradient(cx,cy,0,cx,cy,u*.47);
     halo.addColorStop(0,rgba(hue,.20+(voice?energy*.40:isThink?.22:.06)));
