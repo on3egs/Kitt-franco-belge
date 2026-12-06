@@ -9,14 +9,15 @@
     ['286','Mode graphique','Matrice animée',220,9,'matrix','04-fr'],
     ['386','Rendu filaire','Orbe graphique',100,4,'wire','05-fr'],
     ['486','Interface moderne','Retour de la boule',0,0,'orb','06-fr'],
-    ['KYRONEXT','Révélation','La boule réagit en direct',0,0,'orb','07-fr']
+    ['KYRONEXT','Révélation','La boule réagit en direct',0,0,'orb','07-fr'],
+    ['KYRONEXT+','Poste de pilotage','Orbe en direct · liaison locale · micro et conversation',0,0,'orb','07-fr']
   ].map(([id,title,caption,wait,tick,orb,voice])=>Object.freeze({id,title,caption,wait,tick,orb,voice})));
   function select(now=new Date()){
     const p=Object.fromEntries(date.formatToParts(now).filter(x=>x.type!=='literal').map(x=>[x.type,+x.value]));
     const day=(Date.UTC(p.year,p.month-1,p.day)-Date.UTC(2026,11,4))/86400000;
     const cutoff=day===2?0:day<2?630:360; // Étape 03 anticipée le 6 décembre, puis 06:00 à Bruxelles.
-    const i=day>=2?6:day-(p.hour*60+p.minute<cutoff?1:0); // Révélation KYRONEXT anticipée.
-    return stages[Math.max(0,Math.min(6,i))];
+    const i=day>=2?7:day-(p.hour*60+p.minute<cutoff?1:0); // Poste de pilotage à la demande.
+    return stages[Math.max(0,Math.min(7,i))];
   }
   function bind(doc, now=()=>new Date()){
     let current, loaded=false;

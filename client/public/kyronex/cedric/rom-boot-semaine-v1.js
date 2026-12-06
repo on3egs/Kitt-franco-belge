@@ -6,7 +6,8 @@ const bootRomProfiles=Object.freeze([
   ['286',16,['ROM 04 / 286','MATRICE ANIMÉE : PRÊTE','Initialisation de l’affichage.','KITT / SYNC']],
   ['386',12,['ROM 05 / 386','MOTEUR GRAPHIQUE : PRÊT','Vérification de la liaison.','KITT / SYNC']],
   ['486',8,['ROM 06 / 486','INTERFACE : PRÊTE','Réponse sans délai ajouté.','KITT / SYNC']],
-  ['KYRONEXT',5,['ROM 07 / KYRONEXT','CONSOLE : PRÊTE','Fin de la séquence de démarrage.']]
+  ['KYRONEXT',5,['ROM 07 / KYRONEXT','CONSOLE : PRÊTE','Fin de la séquence de démarrage.']],
+  ['KYRONEXT+',5,['ROM 08 / KYRONEXT+','POSTE DE PILOTAGE : PRÊT','LIAISON JETSON : VÉRIFICATION']]
 ].map(Object.freeze));
 if(typeof module!=='undefined')module.exports={bootRomProfiles};
 
