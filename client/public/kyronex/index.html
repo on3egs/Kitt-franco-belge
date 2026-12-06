@@ -37,9 +37,9 @@
 <g fill="none" stroke="#ff778f" stroke-width="1.25" stroke-opacity=".61"><path d="M17 33q13-8 22 3t13 16m25-34q-3 16-14 17t-11 17m40 0q-20-10-25-3t-15 3m24 37q-11-3-15-16t-9-21m-36 24q10 3 19-9t17-15m-4-36q-9 10 0 24t4 12m-5 37q11-12 5-37m-37 0q19-3 37 0"/></g><g class="kx-cinema-path" fill="none" stroke="#ffd19e" stroke-width="2.1" stroke-linecap="round"><path d="M17 33q13-8 22 3t13 16m25-34q-3 16-14 17t-11 17m40 0q-20-10-25-3t-15 3m24 37q-11-3-15-16t-9-21m-36 24q10 3 19-9t17-15m-4-36q-9 10 0 24t4 12m-5 37q11-12 5-37m-37 0q19-3 37 0"/></g>
 <g fill="#ffcaba"><circle cx="17" cy="33" r="2"/><circle cx="77" cy="18" r="1.8"/><circle cx="92" cy="52" r="2"/><circle cx="76" cy="89" r="1.6"/><circle cx="16" cy="76" r="2"/><circle cx="47" cy="89" r="1.7"/></g><circle class="kx-neural-core" cx="52" cy="52" r="28" fill="url(#kx-cinema-light)"/></svg></div>
  <p class="kx-cinema-phase" aria-live="polite">01 / 03 · SIGNAL DÉTECTÉ</p>
- <h2 id="kx-cinema-unit"></h2><p class="kx-cinema-speech">Patientez, chargement en cours</p>
+ <h2 id="kx-cinema-unit" tabindex="-1" autofocus></h2><p class="kx-cinema-speech">Patientez, chargement en cours</p>
  <div class="kx-cinema-meter" aria-hidden="true"><i></i><i></i><i></i></div>
- <button type="button" class="kx-cinema-continue">Continuer</button>
+ <button type="button" class="kx-cinema-continue" hidden>Continuer</button>
  </dialog>
 <div class="kx-build-overlay" id="kx-build" role="dialog" aria-modal="true" aria-labelledby="kx-build-title" hidden><section class="kx-build-panel"><button class="kx-build-close" id="kx-build-close" type="button" aria-label="Fermer">×</button><div class="kx-build-top"><span>KYRONEX // ENGINEERING BAY</span><span><i></i> SIMULATION · 26 NOV. 2026</span></div><div class="kx-build-sigil" aria-hidden="true"><i></i><b id="kx-build-sigil">K</b></div><p class="kx-build-kicker">UNIT <span id="kx-build-unit">07</span> · CONFIGURATION EN ÉTUDE</p><h2 id="kx-build-title">JO KNIGHT RIDER</h2><p class="kx-build-message" id="kx-build-message">On fait avancer l’étude : compare les profils KITT et KARR, les Jetson disponibles et les familles de LLM avant de retenir une configuration.</p><div class="kx-build-console" id="kx-build-console" aria-live="polite"></div><div class="kx-build-config" aria-label="Options de la simulation"><label>PROPRIÉTAIRE<select id="build-owner"><option>À choisir</option><option>Dadoo</option><option>Virginie</option><option>KR-95</option></select></label><label>PROFIL IA<select id="build-assistant"><option>KITT</option><option>KARR</option></select></label><label>JETSON À ÉTUDIER<select id="build-jetson"><option>À comparer</option><option>Orin Nano · 8 Go</option><option>Orin NX · 16 Go</option><option>AGX Orin · mémoire à confirmer</option></select></label><label>FAMILLE LLM<select id="build-llm"><option>À choisir</option><option>Qwen</option><option>Gemma</option><option>Nemotron</option></select></label></div><p class="kx-build-summary" id="build-summary" aria-live="polite">Simulation : KITT · À choisir · À comparer · À choisir</p><div class="kx-mission-controls"><button id="mission-launch" class="kx-mission-launch" type="button">Lancer le diagnostic</button><progress id="mission-progress" value="0" max="5" aria-label="Progression du diagnostic"></progress><output id="mission-status" aria-live="polite">Prêt pour le diagnostic</output></div><p class="kx-build-patience" id="kx-build-patience">Simulation uniquement : ces choix ne pilotent aucun Jetson et ne téléchargent aucun modèle. La version exacte du LLM et la mémoire restent à confirmer.</p><button class="kx-build-return" id="kx-build-return" type="button">RETOUR AU RÉSEAU <span>↗</span></button></section></div><div class="kx-frame">
 <header class="kx-topbar"><a class="kx-brand" href="/kyronex/" aria-label="Kyronex, accueil"><span class="kx-brand-mark">K<span>X</span></span><span class="kx-brand-name">KYRONEX<small>KNIGHT INDUSTRIES · BELGIUM</small></span></a><div class="kx-top-status"><span class="kx-live"><i></i> SYSTÈME OPÉRATIONNEL</span><span class="kx-top-divider"></span><span class="kx-clock">RÉSEAU // 08 NŒUDS</span></div><a class="kx-top-link" href="/">SITE KITT <span>↗</span></a></header>
@@ -110,10 +110,10 @@
   continuation=next;
   cinemaUnit.textContent=(card.dataset.name||card.querySelector('h3')?.textContent||'Unité').trim();
   cinema.dataset.phase='1';cinemaPhase.textContent=phases[0];
-  cinema.showModal();
-  // Static mode is immediately skippable, with the same automatic handoff.
+  // Static mode remains immediately skippable with the same automatic handoff.
   const staticMode=reduce.matches;
-  cinemaButton.textContent=staticMode?'Continuer':'Passer l’introduction';
+  cinemaButton.hidden=!staticMode;
+  cinema.showModal();
   cinema.querySelector('.kx-cinema-speech').hidden=false;
   if(!staticMode){[1030,2700].forEach((ms,i)=>cinemaTimers.push(setTimeout(()=>{cinema.dataset.phase=String(i+2);cinemaPhase.textContent=phases[i+1]},ms)));}
   cinemaTimers.push(setTimeout(continueCinema,4320));
