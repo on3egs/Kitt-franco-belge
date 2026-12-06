@@ -1,7 +1,7 @@
 {
-  "status": "online",
-  "url": "https://rising-walter-adaptor-darwin.trycloudflare.com",
-  "last_update": "2026-12-06T01:11:16.006108+00:00",
+  "status": "offline",
+  "url": "",
+  "last_update": "2026-12-06T01:11:59.600551+00:00",
   "host": "kitt-jetson",
   "version": "1.0"
 }
