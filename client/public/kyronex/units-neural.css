@@ -1,0 +1,49 @@
+/* Réseau des unités: seulement ce portail. Orbitron OFL, livré avec le site. */
+@font-face{font-family:Orbitron;src:url('/kyronex/cedric/orbitron-variable.ttf') format('truetype');font-style:normal;font-weight:400 900;font-display:swap}
+.kx-dashboard{--neural-ink:#ff9ca9;--neural-glow:#ff4d64}
+.kx-dashboard .kx-brand-name,.kx-dashboard h1,.kx-dashboard h2,.kx-dashboard h3{font-family:Orbitron,'Space Mono',monospace}
+.kx-dashboard .kx-boot{display:none}
+.kx-dashboard .kx-ambient span{animation:none}
+.kx-units-section{scroll-margin:20px}
+.kx-dashboard .kx-section-heading{border-bottom-color:#b4585a64;background:linear-gradient(90deg,#2c101843,transparent 58%);padding:18px 14px 14px;border-radius:12px 12px 0 0}
+.kx-dashboard .kx-card{position:relative;overflow:hidden;border-radius:14px;border-color:#ffffff21}
+.kx-dashboard .kx-card:focus-visible{outline:2px solid #ffc689;outline-offset:3px}
+.kx-dashboard .kx-card::after{content:'';position:absolute;inset:auto 0 0;height:2px;pointer-events:none;background:linear-gradient(90deg,transparent 0,var(--tone,#ff6d82) 62%,transparent);opacity:.5}
+.kx-dashboard .kx-card:hover::after,.kx-dashboard .kx-card:focus-visible::after{opacity:.95}
+.kx-dashboard .kx-card-copy h3{font-size:clamp(.81rem,1.3vw,1.05rem);line-height:1.28;text-wrap:balance}
+.kx-network-flag{display:inline-block;width:25px;height:15px;vertical-align:-2px;border-radius:3px;border:1px solid #ffffff50;background:linear-gradient(90deg,#17181b 0 33.333%,#ffda45 33.333% 66.667%,#f53a48 66.667%)}
+.kx-neural-toast[hidden]{display:none!important}
+.kx-neural-toast{position:fixed;z-index:3010;left:max(1rem,env(safe-area-inset-left));bottom:max(1rem,env(safe-area-inset-bottom));display:grid;grid-template-columns:74px minmax(0,1fr);align-items:center;gap:12px;width:min(410px,calc(100% - 2rem));min-height:96px;padding:10px 14px 13px 10px;overflow:hidden;border:1px solid #ff77868c;border-radius:15px;background:radial-gradient(ellipse at 20% 65%,#4a1b29,#160f18 55%,#090a0f);color:#fff3ee;box-shadow:0 12px 33px #030306b0,0 0 24px #fa435322;pointer-events:none}
+.kx-neural-toast::after{content:'';position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,#ff526a,#ffd098,#ff526a);transform-origin:left;animation:kx-neural-time var(--kx-toast-duration,3200ms) linear both}
+.kx-neural-toast svg{width:74px;height:74px;overflow:visible}
+.kx-neural-title{margin:5px 0;font:650 clamp(.75rem,2.1vw,.94rem)/1.34 Orbitron,monospace;letter-spacing:.025em;overflow-wrap:anywhere}
+.kx-neural-caption,.kx-neural-detail{margin:0;color:#ebc0c6;font:600 .7rem/1.35 'Space Mono',monospace}
+.kx-neural-caption{display:flex;align-items:center;gap:7px;letter-spacing:.09em;text-transform:uppercase}
+.kx-neural-detail{color:#dfcfd7}
+.kx-neural-path{stroke-dasharray:3 10;animation:kx-neural-signal 1.15s linear 3}
+.kx-neural-core{transform-origin:50% 50%;animation:kx-neural-heart 1.08s ease-in-out 3}
+.kx-launch-active .kx-card-footer b{animation:kx-neural-launch .52s ease-out 2}
+@keyframes kx-neural-time{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes kx-neural-signal{to{stroke-dashoffset:-26}}
+@keyframes kx-neural-heart{50%{transform:scale(1.19);opacity:.85}}
+@keyframes kx-neural-launch{50%{transform:translateX(6px)}}
+@media(max-width:620px){.kx-dashboard .kx-section-heading{padding-inline:7px}.kx-neural-toast{grid-template-columns:54px minmax(0,1fr);min-height:73px;padding:8px 10px 10px 7px;gap:8px}.kx-neural-toast svg{width:54px;height:54px}.kx-neural-detail{font-size:.64rem}}
+@media(prefers-reduced-motion:reduce){.kx-neural-toast::after,.kx-neural-toast *,.kx-launch-active .kx-card-footer b{animation:none!important}.kx-dashboard .kx-card{transition:none!important}.kx-dashboard .kx-hero-halo,.kx-dashboard .kx-hero-orbit,.kx-dashboard .kx-scanline,.kx-dashboard .kx-car-art,.kx-dashboard .kx-card-state i{animation:none!important}}
+
+.kx-network-credits{color:#f3c7cd;text-underline-offset:2px}.kx-network-credits:focus-visible{outline:2px solid #ffc689}@media(max-width:620px){.kx-neural-toast{bottom:max(73px,calc(env(safe-area-inset-bottom) + 60px))}}
+
+.kx-dashboard .kx-voice-enable{display:inline-flex;align-items:center;min-height:40px;padding:8px 13px;color:#ffe9e8;font:650 .76rem/1.2 system-ui,sans-serif;letter-spacing:.015em}
+.kx-dashboard .kx-section-note,.kx-dashboard .kx-card-number,.kx-dashboard .kx-card-state,.kx-dashboard .kx-card-copy>span,.kx-dashboard .kx-card-footer,.kx-dashboard .kx-hover-hint{font-family:'Space Mono',monospace}
+.kx-dashboard .kx-card-copy>span,.kx-dashboard .kx-card-footer{font-size:.64rem;line-height:1.35;color:#bbb3bd}
+.kx-dashboard .kx-card-number,.kx-dashboard .kx-card-state{font-size:.61rem;line-height:1.3}
+.kx-dashboard .kx-section-note,.kx-dashboard .kx-voice-status{font-size:.65rem;line-height:1.4}
+.kx-dashboard .kx-section-heading>.kx-voice-controls{grid-column:1/-1;grid-row:2;justify-content:flex-end;margin:12px 0 0}
+@media(max-width:620px){
+ .kx-dashboard .kx-section-heading{grid-template-columns:1fr;gap:8px}
+ .kx-dashboard .kx-section-heading>div:first-child{grid-column:1;grid-row:1}
+ .kx-dashboard .kx-section-heading>.kx-section-note{grid-column:1;grid-row:2;justify-self:start;margin:0;text-align:left}
+ .kx-dashboard .kx-section-heading>.kx-voice-controls{grid-column:1;grid-row:3;justify-content:space-between;margin:0}
+ .kx-dashboard .kx-section-heading h2{margin-block:5px}
+ .kx-dashboard .kx-voice-status:empty{display:none}
+}
+

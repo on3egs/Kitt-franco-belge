@@ -1,0 +1,5 @@
+KYRONEX / Sélecteur des unités
+
+Annonce française : Estelle, synthétisée localement avec Pocket TTS par Kyutai (code MIT, poids CC BY 4.0, référence vocale CC0). Modèle officiel : https://huggingface.co/kyutai/pocket-tts-without-voice-cloning ; référence et licences : https://huggingface.co/kyutai/tts-voices ; code : https://github.com/kyutai-labs/pocket-tts . Audio édité par ajout d’un signal modem original.
+
+Signaux de connexion : synthèse originale de sinusoïdes, sans extrait tiers.
