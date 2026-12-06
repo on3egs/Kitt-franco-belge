@@ -236,13 +236,14 @@
       .then(b=>{if(b)prepare(src,new Uint8Array(b));}).catch(()=>{}).finally(()=>sampleLoads.delete(src));
   }
 
-  let mode='idle', raw=0, energy=0, think=false, frame=0, ms=0, t=0;
+  let mode='idle', raw=0, energy=0, think=false, frame=0, ms=0, t=0, thinkSince=0;
   Object.defineProperty(window,'KyronexOrb',{configurable:true,value:{prepare,current:()=>({mode,raw,energy})}});
   function state(){
     const source=[reply,intro].find(p=>p&&playing.has(p)&&!p.paused&&!p.ended&&!p.muted&&p.volume>0);
     const next=source?'speak':think?'think':'idle';
     if(next!==mode||document.body.dataset.orbMode!==next){
       mode=next;document.body.dataset.orbMode=mode;
+      if(mode==='think')thinkSince=t;
       const text={idle:'En veille',think:'KITT réfléchit',speak:'KITT parle'}[mode];
       if(label&&label.textContent!==text)label.textContent=text;
     }
@@ -262,7 +263,7 @@
   document.addEventListener('kyronex:chat-start',()=>{think=true;repaint();});
   document.addEventListener('kyronex:chat-idle',()=>{think=false;repaint();});
 
-  // ROM08 only: procedural filaments, not a video and not a microphone analyser.
+  // Procedural filaments; current follows the chat state, never the microphone.
   canvas.dataset.renderer='esprit-de-lumiere';
   const hash=i=>((Math.sin(i*129.173+91.713)*43758.5453)%1+1)%1;
   const sparks=Array.from({length:104},(_,i)=>[hash(i),hash(i+151),hash(i+311),hash(i+573)]);
@@ -278,6 +279,58 @@
     const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,center);g.addColorStop(.31,fade);g.addColorStop(1,'transparent');
     ctx.fillStyle=g;ctx.fillRect(x-r,y-r,2*r,2*r);
   }
+
+  // The travelling charge samples the very same filaments drawn below.
+  const wispPoint=(k,s,t,live,cx,cy,R)=>{
+    const ph=k*2.39996,z=4*s*(1-s),a=ph+t*.28+s*(2.45+k*.10)+live*.20*Math.sin(t*4+ph);
+    return [
+      cx+R*(Math.cos(a)*(.22+.17*s)*z+Math.sin(a*1.3)*(.62+live*.25)*s+Math.sin(ph)*.30*s),
+      cy+R*(.10*Math.cos(ph)*z-s**1.25*(.96+live*.27+.20*Math.sin(ph))+Math.cos(a)*(.18+.29*s)*z)
+    ];
+  };
+  function signal(cx,cy,R,u,t,reduced){
+    if(reduced){
+      bloom(cx,cy,u*.034,'rgba(255,230,200,.42)','rgba(238,100,158,.26)');
+      return;
+    }
+    const age=t-thinkSince,p=(Math.max(0,age)%2.7)/2.7;
+    const inbound=p<.40, outbound=p>.60;
+    const core=Math.max(0,1-Math.abs(p-.52)/.13);
+    if(core){
+      const shape=core*core*(3-2*core);
+      bloom(cx,cy,u*(.018+.046*shape),rgba(255,243,210,.48+shape*.40),rgba(255,138,130,.48*shape));
+      ctx.save();ctx.translate(cx,cy);ctx.scale(1+shape*.13,1+shape*.35);
+      bloom(0,0,u*(.009+.016*shape),rgba(255,249,223,.96),rgba(255,185,146,.84*shape));
+      ctx.restore();
+    }
+    if(!inbound&&!outbound)return;
+    const move=inbound?1-p/.40:(p-.60)/.40;
+    const end=Math.min(1.38,move*1.38);
+    for(const k of (u<440?[2,8]:[2,8,13])){
+      const wired=s=>{
+        if(s<=1)return wispPoint(k,Math.max(0,s),t,0,cx,cy,R);
+        const [x,y]=wispPoint(k,1,t,0,cx,cy,R);
+        const q=s-1,z=Math.sin(q*24+k)*R*.07*q;
+        return [x+(x-cx)*q*1.40+z,y+(y-cy)*q*1.3];
+      };
+      for(let j=0;j<12;j++){
+        const s=end+(inbound?j:-j)*.021;
+        if(s<0||s>1.38)continue;
+        const a=wired(s),b=wired(s+(inbound?.02:-.02));
+        const glow=1-j/12;
+        ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);
+        ctx.strokeStyle=rgba(255,152,196,glow*.23);ctx.lineWidth=u*.006;ctx.stroke();
+        ctx.strokeStyle=rgba(255,230,201,glow*.83);ctx.lineWidth=Math.max(.68,u*.00134);ctx.stroke();
+      }
+      for(const s of [.26,.53,.78,1]){
+        const glow=Math.max(0,1-Math.abs(s-end)/.13);
+        if(glow<.04)continue;
+        const [x,y]=wired(s);
+        bloom(x,y,u*(.006+glow*.006),rgba(255,245,223,glow*.92),rgba(255,146,176,glow*.61));
+      }
+    }
+  }
+
   function draw(now){
     frame=0;if(document.hidden)return;
     const reduced=motion.matches;
@@ -313,11 +366,9 @@
       ctx.strokeStyle=grad;ctx.lineWidth=Math.max(.45,u*(.00085+live*.00020));ctx.stroke();
     }
     for(let k=0;k<16;k++){
-      const ph=k*2.39996;ctx.beginPath();
+      ctx.beginPath();
       for(let i=0;i<38;i++){
-        const s=i/37,z=4*s*(1-s),a=ph+t*.28+s*(2.45+k*.10)+live*.20*Math.sin(t*4+ph);
-        const x=cx+R*(Math.cos(a)*(.22+.17*s)*z+Math.sin(a*1.3)*(.62+live*.25)*s+Math.sin(ph)*.30*s);
-        const y=cy+R*(.10*Math.cos(ph)*z-s**1.25*(.96+live*.27+.20*Math.sin(ph))+Math.cos(a)*(.18+.29*s)*z);
+        const [x,y]=wispPoint(k,i/37,t,live,cx,cy,R);
         if(!i)ctx.moveTo(x,y);else ctx.lineTo(x,y);
       }
       ctx.strokeStyle=rgba(227,74,129,.059+live*.12);ctx.lineWidth=Math.max(.42,.00072*u);ctx.stroke();
@@ -334,6 +385,7 @@
     bloom(cx,cy,root*5,rgba(255,83,147,.62+live*.21),rgba(230,44,114,.26+live*.22));
     bloom(cx,cy,root*1.7,'rgba(255,241,234,.98)',rgba(255,144,167,.81));
     ctx.fillStyle='#ffe2d9';ctx.beginPath();ctx.arc(cx,cy,Math.max(1.05,root*.31),0,TAU);ctx.fill();
+    if(mode==='think')signal(cx,cy,R,u,t,reduced);
   }
   function wake(){if(!frame&&!motion.matches&&!document.hidden)frame=requestAnimationFrame(draw);}
   window.addEventListener('resize',resize,{passive:true});
