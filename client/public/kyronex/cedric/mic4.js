@@ -10,7 +10,30 @@
   if (!form || !field || !send || !state) return;
   const endpoint = 'https://cedric-chat.kitt-franco-belge.be/stt';
   const ac = window.AudioContext || window.webkitAudioContext;
+
   let active = null, chatBusy = false, audioUntil = 0;
+  let autoAttempted=false, permissionCheck=false;
+  const simple=()=>document.body.dataset.stage==='kyronext+';
+  const consentKey='kyronex.cedric.special.allowed.v1';
+  function remembered(value){
+    try{
+      if(value===true)localStorage.setItem(consentKey,'yes');
+      if(value===false)localStorage.removeItem(consentKey);
+      return localStorage.getItem(consentKey)==='yes';
+    }catch{return false;}
+  }
+  async function autoSpecial(){
+    if(!simple()||active||autoAttempted||permissionCheck||send.disabled||document.hidden||!remembered())return;
+    if(!navigator.permissions?.query)return;
+    permissionCheck=true;
+    try{
+      const p=await navigator.permissions.query({name:'microphone'});
+      if(p.state!=='granted'||active||!simple()||!remembered()||document.hidden||send.disabled)return;
+      autoAttempted=true;
+      void start('special',{automatic:true});
+    }catch{}finally{permissionCheck=false;}
+  }
+
   const say = s => { if (state.textContent !== s) state.textContent = s; };
   const hints = {
     standard: 'Standard actif · clique à nouveau pour envoyer.',
@@ -18,7 +41,16 @@
     wake: 'Wake Up actif · commence par « KITT ».',
     special: 'Spécial actif · conversation mains libres.'
   };
-  const lower = () => buttons.forEach(b => b.setAttribute('aria-pressed', String(active?.mode === b.dataset.mic)));
+
+  const lower=()=>buttons.forEach(b=>{
+    const pressed=active?.mode===b.dataset.mic;
+    b.setAttribute('aria-pressed',String(pressed));
+    if(b.dataset.mic==='special'){
+      b.textContent=simple()?(pressed?'Couper le micro':'Activer le micro'):'Spécial';
+      if(simple())b.title=pressed?'Arrêter l’écoute':'Activer l’écoute en mode Spécial';
+    }
+  });
+
   const audible = () => performance.now() < audioUntil || [...document.querySelectorAll('audio')].some(a => !a.paused && !a.ended);
   const level=panel.querySelector('#cedric-mic-vu');
   const boost=panel.querySelector('#cedric-mic-boost');
@@ -32,17 +64,24 @@
   const specialEndpoint=endpoint+'-live';
   let outputContext=null;
   const outputNodes=new Map();
+
   function prepOutput(){
     try{
-      outputContext ||=new ac();
-      void outputContext.resume().catch(()=>{});
-      for(const player of document.querySelectorAll('audio')){
-        if(outputNodes.has(player))continue;
-        const src=outputContext.createMediaElementSource(player), gain=outputContext.createGain();
-        gain.gain.value=1;src.connect(gain);gain.connect(outputContext.destination);
-        outputNodes.set(player,gain);
-      }
-    } catch { /* Playback is independent; keep existing path if WebAudio is unavailable. */ }
+      const ctx=outputContext ||=new ac();
+      const bind=()=>{
+        if(ctx.state!=='running')return;
+        for(const player of document.querySelectorAll('audio')){
+          if(outputNodes.has(player))continue;
+          try{
+            const src=ctx.createMediaElementSource(player), gain=ctx.createGain();
+            gain.gain.value=1;src.connect(gain);gain.connect(ctx.destination);
+            outputNodes.set(player,gain);
+          }catch{}
+        }
+      };
+      if(ctx.state==='running')bind();
+      else void ctx.resume().then(bind).catch(()=>{});
+    }catch{}
   }
   function duck(on){
     for(const gain of outputNodes.values()){
@@ -258,6 +297,7 @@
       if (t !== active) return;
       if(t.stream)void finishSpecial(t);
       else if (t.mode === 'standard' && t.size >= t.rate * .12) void transcribe(t);
+      else if(simple()&&t.mode==='special'&&t.rate&&!document.hidden)expiry(t,30000);
       else stop('Micro coupé après inactivité.');
     }, ms);
   }
@@ -266,7 +306,7 @@
     t.frames = []; t.backup=[]; t.size = 0; t.loud = 0; t.quiet = 0; t.spoken = false; t.busy = false; t.finishing=false; t.pending='';t.peakSpeech=0;t.loudGap=0;t.voicedFor=0;t.hintAt=0;t.startedAt=performance.now();
     t.media?.getAudioTracks().forEach(x => { x.enabled = true; });
     expiry(t, t.mode === 'special' ? 30000 : t.mode === 'standard' ? 8000 : t.mode==='auto'?Math.max(1,t.autoDeadline-Date.now()):60000);
-    say(t.mode === 'wake' && t.awakeUntil > Date.now() ? 'KITT détecté · dis ta question.' : hints[t.mode]);
+    say(simple()&&t.mode==='special'?'À l’écoute · parle à KITT.':t.mode === 'wake' && t.awakeUntil > Date.now() ? 'KITT détecté · dis ta question.' : hints[t.mode]);
   }
   function clip(t) {
     const input = new Float32Array(t.size); let n = 0;
@@ -327,10 +367,12 @@
     const rms=Math.sqrt(power/f.length);meter(t,rms);statusHint(t);
     specialFeed(t,f,rms,audible());
   }
-  async function start(mode){
+  async function start(mode,{automatic=false}={}){
+    if(simple()&&mode!=='special')return;
+    if(automatic&&active)return;
     if (active?.mode===mode) {
       if (mode==='standard' && active.rate && !active.busy && !active.finishing) {if(active.stream)void finishSpecial(active);else void transcribe(active);}
-      else stop();
+      else {if(simple())remembered(false);stop();}
       return;
     }
     if (!chatBusy&&send.disabled) { say('Attends que la liaison avec KITT soit prête.'); return; }
@@ -357,6 +399,7 @@
       t.proc.onaudioprocess=e=>handle(t,e);
       t.src.connect(t.proc);t.proc.connect(t.gain);t.gain.connect(ctx.destination);
       media.getTracks().forEach(x=>x.addEventListener('ended',()=>{if(active===t)stop('Micro déconnecté.');},{once:true}));
+      if(simple()&&!automatic)remembered(true);
       reset(t);
     } catch (e) {
       if(active===t)stop(e.name==='NotAllowedError'?'Autorise le micro dans le navigateur, puis réessaie.':'Impossible d’ouvrir le micro. Tu peux toujours écrire.');
@@ -375,7 +418,17 @@
       void start(b.dataset.mic);
     });
   });
+
+  const defaultUI=()=>{
+    lower();
+    if(simple()&&!active)say('Micro coupé. Active-le pour parler à KITT.');
+    void autoSpecial();
+  };
+  document.addEventListener('kyronex:stage',defaultUI);
+  document.addEventListener('kyronex:liaison',e=>{if(e.detail?.online)void autoSpecial();});
+  defaultUI();
   document.addEventListener('kyronex:chat-start',()=>{chatBusy=true;});
+
   document.addEventListener('kyronex:chat-idle',()=>{
     chatBusy=false;audioUntil=performance.now()+400;
     const t=active;
@@ -383,6 +436,9 @@
   });
   // The retro startup message may be scheduled after the user activates a mic mode.
   document.querySelector('#rom-voice-audio')?.addEventListener('play',e=>{if(active&&active.mode!=='standard')e.currentTarget.pause();});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)stop('Micro coupé : la page n’est plus visible.');});
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){autoAttempted=false;if(active)stop('Micro coupé : la page n’est plus visible.');}
+    else void autoSpecial();
+  });
   window.addEventListener('pagehide',()=>{if(active)stop();});
 })();
