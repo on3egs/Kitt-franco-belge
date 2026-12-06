@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800&family=Rajdhani:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/kyronex/dashboard.css?v=20261126-sim1">
-<link rel="stylesheet" href="/kyronex/units-neural.css?v=1">
+<link rel="stylesheet" href="/kyronex/units-neural.css?v=2">
 <link rel="stylesheet" href="/site-assets/cockpit.css?v=20261114-2">
 <script src="/site-assets/cockpit.js?v=20261114-2" defer></script>
 <style>html,body{margin:0;min-height:100%;background:#07080c}body{overflow-x:hidden}#connect[hidden]{display:none!important}</style>
@@ -28,6 +28,19 @@
 <g fill="#ffcaba"><circle cx="17" cy="33" r="2"/><circle cx="77" cy="18" r="1.8"/><circle cx="92" cy="52" r="2"/><circle cx="76" cy="89" r="1.6"/><circle cx="16" cy="76" r="2"/><circle cx="47" cy="89" r="1.7"/></g><circle class="kx-neural-core" cx="52" cy="52" r="28" fill="url(#kx-orb-light)"/></svg>
 <div><p class="kx-neural-caption"><span class="kx-network-flag" role="img" aria-label="Drapeau belge"></span> <span id="kx-neural-caption">Kyronex · Belgique</span></p><p id="kx-neural-title" class="kx-neural-title">Patientez, chargement en cours</p><p id="kx-neural-detail" class="kx-neural-detail">Éveil du réseau des unités</p></div>
 </aside>
+<dialog id="kx-cinema" class="kx-cinema" aria-labelledby="kx-cinema-unit">
+ <div class="kx-cinema-brand"><img src="/favicon.svg" width="46" height="46" alt="Logo Kironex"><span>KYRONEX <small>KNIGHT INDUSTRIES</small></span><span class="kx-network-flag" role="img" aria-label="Drapeau belge"></span></div>
+ <div class="kx-cinema-orb"><svg aria-hidden="true" focusable="false" viewBox="0 0 104 104">
+<defs><radialGradient id="kx-cinema-light" cx="48%" cy="47%"><stop stop-color="#fff5c8"/><stop offset=".22" stop-color="#ffab98"/><stop offset=".49" stop-color="#f75074"/><stop offset=".77" stop-color="#891b53" stop-opacity=".48"/><stop offset="1" stop-color="#3a1328" stop-opacity="0"/></radialGradient><radialGradient id="kx-cinema-halo"><stop offset=".4" stop-color="#f15c7b" stop-opacity=".24"/><stop offset="1" stop-color="#d73251" stop-opacity="0"/></radialGradient></defs>
+<circle cx="52" cy="52" r="52" fill="url(#kx-cinema-halo)"/><circle cx="52" cy="52" r="41" fill="none" stroke="#f5919f" stroke-opacity=".42" stroke-dasharray="17 6 1 4"/>
+<ellipse cx="52" cy="52" rx="38" ry="19" transform="rotate(-32 52 52)" fill="none" stroke="#ef9aa2" stroke-opacity=".27"/><ellipse cx="52" cy="52" rx="40" ry="18" transform="rotate(49 52 52)" fill="none" stroke="#ff9d67" stroke-opacity=".30"/>
+<g fill="none" stroke="#ff778f" stroke-width="1.25" stroke-opacity=".61"><path d="M17 33q13-8 22 3t13 16m25-34q-3 16-14 17t-11 17m40 0q-20-10-25-3t-15 3m24 37q-11-3-15-16t-9-21m-36 24q10 3 19-9t17-15m-4-36q-9 10 0 24t4 12m-5 37q11-12 5-37m-37 0q19-3 37 0"/></g><g class="kx-cinema-path" fill="none" stroke="#ffd19e" stroke-width="2.1" stroke-linecap="round"><path d="M17 33q13-8 22 3t13 16m25-34q-3 16-14 17t-11 17m40 0q-20-10-25-3t-15 3m24 37q-11-3-15-16t-9-21m-36 24q10 3 19-9t17-15m-4-36q-9 10 0 24t4 12m-5 37q11-12 5-37m-37 0q19-3 37 0"/></g>
+<g fill="#ffcaba"><circle cx="17" cy="33" r="2"/><circle cx="77" cy="18" r="1.8"/><circle cx="92" cy="52" r="2"/><circle cx="76" cy="89" r="1.6"/><circle cx="16" cy="76" r="2"/><circle cx="47" cy="89" r="1.7"/></g><circle class="kx-neural-core" cx="52" cy="52" r="28" fill="url(#kx-cinema-light)"/></svg></div>
+ <p class="kx-cinema-phase" aria-live="polite">01 / 03 · SIGNAL DÉTECTÉ</p>
+ <h2 id="kx-cinema-unit"></h2><p class="kx-cinema-speech">Patientez, chargement en cours</p>
+ <div class="kx-cinema-meter" aria-hidden="true"><i></i><i></i><i></i></div>
+ <button type="button" class="kx-cinema-continue">Continuer</button>
+ </dialog>
 <div class="kx-build-overlay" id="kx-build" role="dialog" aria-modal="true" aria-labelledby="kx-build-title" hidden><section class="kx-build-panel"><button class="kx-build-close" id="kx-build-close" type="button" aria-label="Fermer">×</button><div class="kx-build-top"><span>KYRONEX // ENGINEERING BAY</span><span><i></i> SIMULATION · 26 NOV. 2026</span></div><div class="kx-build-sigil" aria-hidden="true"><i></i><b id="kx-build-sigil">K</b></div><p class="kx-build-kicker">UNIT <span id="kx-build-unit">07</span> · CONFIGURATION EN ÉTUDE</p><h2 id="kx-build-title">JO KNIGHT RIDER</h2><p class="kx-build-message" id="kx-build-message">On fait avancer l’étude : compare les profils KITT et KARR, les Jetson disponibles et les familles de LLM avant de retenir une configuration.</p><div class="kx-build-console" id="kx-build-console" aria-live="polite"></div><div class="kx-build-config" aria-label="Options de la simulation"><label>PROPRIÉTAIRE<select id="build-owner"><option>À choisir</option><option>Dadoo</option><option>Virginie</option><option>KR-95</option></select></label><label>PROFIL IA<select id="build-assistant"><option>KITT</option><option>KARR</option></select></label><label>JETSON À ÉTUDIER<select id="build-jetson"><option>À comparer</option><option>Orin Nano · 8 Go</option><option>Orin NX · 16 Go</option><option>AGX Orin · mémoire à confirmer</option></select></label><label>FAMILLE LLM<select id="build-llm"><option>À choisir</option><option>Qwen</option><option>Gemma</option><option>Nemotron</option></select></label></div><p class="kx-build-summary" id="build-summary" aria-live="polite">Simulation : KITT · À choisir · À comparer · À choisir</p><div class="kx-mission-controls"><button id="mission-launch" class="kx-mission-launch" type="button">Lancer le diagnostic</button><progress id="mission-progress" value="0" max="5" aria-label="Progression du diagnostic"></progress><output id="mission-status" aria-live="polite">Prêt pour le diagnostic</output></div><p class="kx-build-patience" id="kx-build-patience">Simulation uniquement : ces choix ne pilotent aucun Jetson et ne téléchargent aucun modèle. La version exacte du LLM et la mémoire restent à confirmer.</p><button class="kx-build-return" id="kx-build-return" type="button">RETOUR AU RÉSEAU <span>↗</span></button></section></div><div class="kx-frame">
 <header class="kx-topbar"><a class="kx-brand" href="/kyronex/" aria-label="Kyronex, accueil"><span class="kx-brand-mark">K<span>X</span></span><span class="kx-brand-name">KYRONEX<small>KNIGHT INDUSTRIES · BELGIUM</small></span></a><div class="kx-top-status"><span class="kx-live"><i></i> SYSTÈME OPÉRATIONNEL</span><span class="kx-top-divider"></span><span class="kx-clock">RÉSEAU // 08 NŒUDS</span></div><a class="kx-top-link" href="/">SITE KITT <span>↗</span></a></header>
 <section class="kx-intro" aria-labelledby="kx-title"><div class="kx-intro-copy"><p class="kx-eyebrow"><span class="kx-eyebrow-line"></span> TERMINAL D’ACCÈS NEURONAL <span class="kx-eyebrow-id">KX / 03.08</span></p><h1 id="kx-title">LA ROUTE<br><em>VOUS ATTEND.</em></h1><p class="kx-lead">Choisissez votre unité pour ouvrir sa liaison. Chaque carte indique le type d’accès disponible.</p><a class="kx-scroll-cue" href="#kx-units"><span>↓</span> SÉLECTIONNER UNE UNITÉ</a><nav class="kx-mission-links" aria-label="Démonstrations"><a href="#mission-jo">Jo Knight Rider ↗</a><a href="#mission-herve">Chat KITT d’Hervé ↗</a></nav></div>
@@ -54,19 +67,15 @@
  const dashboard=document.querySelector('.kx-dashboard'),toast=document.getElementById('kx-neural-toast'),caption=document.getElementById('kx-neural-caption'),title=document.getElementById('kx-neural-title'),detail=document.getElementById('kx-neural-detail'),button=document.getElementById('voice-enable'),status=document.getElementById('voice-status');
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
  const introAudio=new Audio('/kyronex/units-wake-fr.wav?v=1');
- const launchAudio=new Audio('/kyronex/units-launch.wav?v=1');
- introAudio.volume=.76;launchAudio.volume=.46;introAudio.preload='none';launchAudio.preload='none';
- let voiceAudio=null,timing=0,activeCard=null,sound=false;
+ introAudio.volume=.76;introAudio.preload='none';
+ let voiceAudio=null,timing=0,sound=false,muted=false;
+ const isRelay=new URLSearchParams(location.search).has('intro');
  function setSound(enabled){sound=enabled;button.setAttribute('aria-pressed',String(enabled));button.textContent=enabled?'Son activé':'Activer le son';status.textContent=enabled?'Annonces des unités actives.':''}
- function dismissToast(){clearTimeout(timing);toast.hidden=true;activeCard?.classList.remove('kx-launch-active');activeCard=null;}
- function showToast(kind,name,card){
+ function dismissToast(){clearTimeout(timing);toast.hidden=true;}
+ function showToast(){
   if(document.hidden)return;
-  dismissToast();caption.textContent=kind==='boot'?'Kyronex · Belgique':'Kyronex · Liaison';
-  title.textContent=kind==='boot'?'Patientez, chargement en cours':name;
-  detail.textContent=kind==='boot'?'Éveil du réseau des unités':'Ouverture de l’unité…';
-  let ms=kind==='boot'?(reduce.matches?1600:3200):(reduce.matches?600:980);
+  dismissToast();const ms=reduce.matches?1600:3200;
   toast.style.setProperty('--kx-toast-duration',ms+'ms');toast.hidden=false;
-  if(card&&!reduce.matches){activeCard=card;card.classList.add('kx-launch-active');}
   timing=setTimeout(dismissToast,ms);
  }
  function halt(audio){audio.pause();audio.currentTime=0;}
@@ -79,32 +88,70 @@
   });
  }
  function activateVoice(){
-  if(sound){setSound(false);stopVoice();halt(introAudio);halt(launchAudio);return}
-  showToast('boot');tryIntro(true);
+  if(sound){muted=true;setSound(false);stopVoice();halt(introAudio);return}
+  muted=false;showToast();tryIntro(true);
  }
  const nav=performance.getEntriesByType('navigation')[0];
- if(nav?.type!=='back_forward'&&!document.hidden){showToast('boot');tryIntro()}
- function beginLaunch(card){
-  stopVoice();halt(introAudio);
-  const name=card.dataset.name||card.querySelector('h3')?.textContent||'Unité';
-  showToast('launch',name.trim(),card);
-  if(sound){launchAudio.currentTime=0;launchAudio.play().catch(()=>{});}
+ if(!isRelay&&nav?.type!=='back_forward'&&!document.hidden){showToast();tryIntro()}
+ const cinema=document.getElementById('kx-cinema'), cinemaPhase=cinema.querySelector('.kx-cinema-phase');
+ const cinemaButton=cinema.querySelector('.kx-cinema-continue'), cinemaUnit=cinema.querySelector('h2');
+ const cards=[...document.querySelectorAll('a.kx-card')];
+ const phases=['01 / 03 · SIGNAL DÉTECTÉ','02 / 03 · SYNCHRONISATION NEURONALE','03 / 03 · LIAISON PRÊTE'];
+ let cinemaTimers=[], continuation=null;
+ function stopCinema(){
+  cinemaTimers.forEach(clearTimeout);cinemaTimers=[];continuation=null;
+  halt(introAudio);if(cinema.open)cinema.close();
  }
- document.addEventListener('visibilitychange',()=>{if(document.hidden){dismissToast();stopVoice();halt(introAudio);halt(launchAudio)}});
- window.addEventListener('pagehide',()=>{dismissToast();stopVoice();halt(introAudio);halt(launchAudio)});
- document.addEventListener('keydown',e=>{if(e.key==='Escape'){dismissToast();halt(introAudio);halt(launchAudio)}});
+ function continueCinema(){const next=continuation;stopCinema();next?.();}
+ cinemaButton.addEventListener('click',continueCinema);
+ cinema.addEventListener('cancel',e=>{e.preventDefault();continueCinema()});
+ function showCinema(card,next){
+  stopVoice();dismissToast();stopCinema();
+  continuation=next;
+  cinemaUnit.textContent=(card.dataset.name||card.querySelector('h3')?.textContent||'Unité').trim();
+  cinema.dataset.phase='1';cinemaPhase.textContent=phases[0];
+  cinema.showModal();
+  // Static mode is immediately skippable, with the same automatic handoff.
+  const staticMode=reduce.matches;
+  cinemaButton.textContent=staticMode?'Continuer':'Passer l’introduction';
+  cinema.querySelector('.kx-cinema-speech').hidden=false;
+  if(!staticMode){[800,2080].forEach((ms,i)=>cinemaTimers.push(setTimeout(()=>{cinema.dataset.phase=String(i+2);cinemaPhase.textContent=phases[i+1]},ms)));}
+  cinemaTimers.push(setTimeout(continueCinema,3320));
+  if(!muted||sound){introAudio.play().catch(()=>{});}
+ }
+ function beginLaunch(card,next){
+  if(typeof cinema.showModal!=='function')return next();
+  if(card.target==='_blank'&&!card.dataset.offline){
+   // Open the cinema in the intended tab during the actual user gesture, never after the timer.
+   const baton=document.createElement('a'), url=new URL(location.pathname,location.origin);
+   url.searchParams.set('intro',String(cards.indexOf(card)+1));if(muted)url.searchParams.set('silence','1');baton.href=url.href;
+   baton.target='_blank';baton.rel='noopener noreferrer';baton.click();
+  }else showCinema(card,next);
+ }
+ const requested=new URLSearchParams(location.search);
+ const introCode=requested.get('intro');
+ if(introCode&&/^\d+$/.test(introCode)){
+  const card=cards[Number(introCode)-1];
+  if(card?.target==='_blank'&&!card.dataset.offline&&typeof cinema.showModal==='function'){
+   muted=requested.get('silence')==='1';
+   showCinema(card,()=>{const meta=document.createElement('meta');meta.name='referrer';meta.content='no-referrer';document.head.append(meta);location.replace(card.href)});
+  }
+ }
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){dismissToast();stopVoice();halt(introAudio)}});
+ window.addEventListener('pagehide',()=>{stopCinema();dismissToast();stopVoice();halt(introAudio)});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!cinema.open){dismissToast();halt(introAudio)}});
  function updateBuildSummary(){const owner=document.getElementById('build-owner').value,assistant=document.getElementById('build-assistant').value,jetson=document.getElementById('build-jetson').value,llm=document.getElementById('build-llm').value;document.getElementById('build-summary').textContent='Simulation : '+assistant+' · '+owner+' · '+jetson+' · '+llm}
  document.querySelectorAll('.kx-build-config select').forEach(select=>select.addEventListener('change',updateBuildSummary));
  const hoverVoices=new Map();
  document.querySelectorAll('.kx-card[data-voice]').forEach(card=>{const audio=new Audio(card.dataset.voice);audio.preload='none';audio.volume=.9;hoverVoices.set(card,audio);card.addEventListener('mouseenter',()=>announce(card));card.addEventListener('mouseleave',stopVoice);card.addEventListener('focus',()=>announce(card));card.addEventListener('blur',stopVoice)});
- function announce(card){if(!sound||!introAudio.paused||!launchAudio.paused||document.hidden)return;stopVoice();voiceAudio=hoverVoices.get(card);if(!voiceAudio)return;voiceAudio.currentTime=0;voiceAudio.play().then(()=>{if(voiceAudio===hoverVoices.get(card))status.textContent=card.dataset.announcement}).catch(()=>{})}
+ function announce(card){if(cinema.open||!sound||!introAudio.paused||document.hidden)return;stopVoice();voiceAudio=hoverVoices.get(card);if(!voiceAudio)return;voiceAudio.currentTime=0;voiceAudio.play().then(()=>{if(voiceAudio===hoverVoices.get(card))status.textContent=card.dataset.announcement}).catch(()=>{})}
  function plainClick(event){return event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey&&!event.defaultPrevented}
- document.querySelectorAll(".kx-mission-links a").forEach(link=>link.addEventListener("click",event=>{const card=document.querySelector(link.hash);if(!card||!plainClick(event))return;event.preventDefault();if(card.dataset.direct){beginLaunch(card);location.assign(card.href);return}const open=new MouseEvent("click",{bubbles:true,cancelable:true});open.kyronexTrigger=link;card.dispatchEvent(open)})); document.getElementById('voice-enable').addEventListener('click',activateVoice);
+ document.querySelectorAll(".kx-mission-links a").forEach(link=>link.addEventListener("click",event=>{const card=document.querySelector(link.hash);if(!card||!plainClick(event))return;event.preventDefault();const open=new MouseEvent("click",{bubbles:true,cancelable:true});open.kyronexTrigger=link;card.dispatchEvent(open)})); document.getElementById('voice-enable').addEventListener('click',activateVoice);
  document.querySelectorAll('a.kx-card').forEach(card=>{
   card.addEventListener('click',event=>{
    if(!plainClick(event))return;
-   if(!card.dataset.offline){beginLaunch(card);return}
-   if(card.dataset.offline){event.preventDefault();stopVoice();const build=document.getElementById("kx-build"),unit=card.dataset.name.includes("HERV")?"08":"07";build.className="kx-build-overlay kx-build-"+unit;document.getElementById("kx-build-title").textContent=card.dataset.name;document.getElementById("kx-build-unit").textContent=unit;document.getElementById("kx-build-sigil").textContent=unit==="08"?"G":"K";document.getElementById("kx-build-console").innerHTML=(unit==="08"?["SIM 08 // comparatif Jetson préparé","PROFIL // KITT ou KARR à sélectionner","LLM // famille à comparer","SUITE // mémoire et modèle exact à valider"]:["SIM 07 // profils KITT et KARR ouverts","PROPRIÉTAIRE // Dadoo, Virginie ou KR-95","JETSON // trois formats à comparer","SUITE // modèle exact à valider"]).map((line,i)=>"<p style=\"animation-delay:"+(i*180)+"ms\"><b>"+String(i+1).padStart(2,"0")+"</b> "+line+"<i></i></p>").join("");updateBuildSummary();build.hidden=false;build.dispatchEvent(new CustomEvent("kyronex:open",{detail:{unit,trigger:event.kyronexTrigger||card}}));return}
+   if(!card.dataset.offline){if(typeof cinema.showModal!=='function')return;event.preventDefault();beginLaunch(card,()=>location.assign(card.href));return}
+   if(card.dataset.offline){event.preventDefault();beginLaunch(card,()=>{stopVoice();const build=document.getElementById("kx-build"),unit=card.dataset.name.includes("HERV")?"08":"07";build.className="kx-build-overlay kx-build-"+unit;document.getElementById("kx-build-title").textContent=card.dataset.name;document.getElementById("kx-build-unit").textContent=unit;document.getElementById("kx-build-sigil").textContent=unit==="08"?"G":"K";document.getElementById("kx-build-console").innerHTML=(unit==="08"?["SIM 08 // comparatif Jetson préparé","PROFIL // KITT ou KARR à sélectionner","LLM // famille à comparer","SUITE // mémoire et modèle exact à valider"]:["SIM 07 // profils KITT et KARR ouverts","PROPRIÉTAIRE // Dadoo, Virginie ou KR-95","JETSON // trois formats à comparer","SUITE // modèle exact à valider"]).map((line,i)=>"<p style=\"animation-delay:"+(i*180)+"ms\"><b>"+String(i+1).padStart(2,"0")+"</b> "+line+"<i></i></p>").join("");updateBuildSummary();build.hidden=false;build.dispatchEvent(new CustomEvent("kyronex:open",{detail:{unit,trigger:event.kyronexTrigger||card}}));});return}
   });
  });
 document.getElementById("kx-build-close").addEventListener("click",()=>document.getElementById("kx-build").hidden=true);document.getElementById("kx-build-return").addEventListener("click",()=>document.getElementById("kx-build").hidden=true);document.getElementById("kx-build").addEventListener("click",event=>{if(event.target===event.currentTarget)event.currentTarget.hidden=true});document.addEventListener("keydown",event=>{if(event.key==="Escape")document.getElementById("kx-build").hidden=true});})();
