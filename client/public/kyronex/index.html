@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800&family=Rajdhani:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/kyronex/dashboard.css?v=20261126-sim1">
-<link rel="stylesheet" href="/kyronex/units-neural.css?v=2">
+<link rel="stylesheet" href="/kyronex/units-neural.css?v=3">
 <link rel="stylesheet" href="/site-assets/cockpit.css?v=20261114-2">
 <script src="/site-assets/cockpit.js?v=20261114-2" defer></script>
 <style>html,body{margin:0;min-height:100%;background:#07080c}body{overflow-x:hidden}#connect[hidden]{display:none!important}</style>
@@ -115,8 +115,8 @@
   const staticMode=reduce.matches;
   cinemaButton.textContent=staticMode?'Continuer':'Passer l’introduction';
   cinema.querySelector('.kx-cinema-speech').hidden=false;
-  if(!staticMode){[800,2080].forEach((ms,i)=>cinemaTimers.push(setTimeout(()=>{cinema.dataset.phase=String(i+2);cinemaPhase.textContent=phases[i+1]},ms)));}
-  cinemaTimers.push(setTimeout(continueCinema,3320));
+  if(!staticMode){[1030,2700].forEach((ms,i)=>cinemaTimers.push(setTimeout(()=>{cinema.dataset.phase=String(i+2);cinemaPhase.textContent=phases[i+1]},ms)));}
+  cinemaTimers.push(setTimeout(continueCinema,4320));
   if(!muted||sound){introAudio.play().catch(()=>{});}
  }
  function beginLaunch(card,next){

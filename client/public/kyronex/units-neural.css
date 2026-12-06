@@ -58,7 +58,7 @@
 .kx-cinema-orb svg{width:93%;overflow:visible}
 .kx-cinema-orb::after{content:'';position:absolute;inset:20%;border:1px solid #ff7b75;border-radius:50%;opacity:0}
 .kx-cinema[data-phase="2"] .kx-cinema-path{animation:kx-neural-signal .63s linear infinite}
-.kx-cinema[data-phase="3"] .kx-cinema-orb::after{animation:kx-cinema-ring .88s ease-out both}
+.kx-cinema[data-phase="3"] .kx-cinema-orb::after{animation:kx-cinema-ring 1.33s ease-out both}
 .kx-cinema[data-phase="3"] .kx-cinema-orb svg{filter:drop-shadow(0 0 12px #fb586d91)}
 .kx-cinema-phase{color:#ffd1a0;font:650 clamp(.62rem,2.4vw,.77rem)/1.4 'Space Mono',monospace;letter-spacing:.13em;margin:.05rem 0 .45rem}
 .kx-cinema h2{color:#fff3ec;font-weight:800;font-size:clamp(1.02rem,4vw,1.65rem);margin:.35rem 0 .55rem;letter-spacing:.035em}
