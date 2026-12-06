@@ -194,7 +194,30 @@
   const tag=(d,o)=>String.fromCharCode(d.getUint8(o),d.getUint8(o+1),d.getUint8(o+2),d.getUint8(o+3));
 
   // Measure the WAV we already have. Never route or alter audio, and never read the microphone.
+  const pendingEnvelopes=new Map();
+  let envelopeTask=false;
+  const idleTask=fn=>typeof requestIdleCallback==='function'
+    ?requestIdleCallback(fn,{timeout:90}):setTimeout(fn,16);
   function prepare(source,bytes){
+    if(!source||!bytes||bytes.byteLength<44||bytes.byteLength>3000000||
+       document.hidden||motion.matches)return false;
+    pendingEnvelopes.set(source,bytes);
+    while(pendingEnvelopes.size>4)pendingEnvelopes.delete(pendingEnvelopes.keys().next().value);
+    if(!envelopeTask){
+      envelopeTask=true;idleTask(scanPending);
+    }
+    return true;
+  }
+  function scanPending(){
+    envelopeTask=false;
+    if(document.hidden||motion.matches){pendingEnvelopes.clear();return;}
+    const next=pendingEnvelopes.entries().next().value;
+    if(!next)return;
+    pendingEnvelopes.delete(next[0]);
+    try{scanEnvelope(...next);}catch{}
+    if(pendingEnvelopes.size){envelopeTask=true;idleTask(scanPending);}
+  }
+  function scanEnvelope(source,bytes){
     const d=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
     if(!source||d.byteLength<44||d.byteLength>3000000||tag(d,0)!=='RIFF'||tag(d,8)!=='WAVE')return false;
     let rate=0,channels=0,format=0,bits=0,align=0,start=0,size=0;
@@ -267,7 +290,7 @@
     raw=clip?(clip.values[Math.floor(source.currentTime/clip.period)]||0):0;
   }
   function stopFrame(){if(frame)cancelAnimationFrame(frame); if(timer)clearTimeout(timer); frame=timer=0;}
-  function repaint(){state();stopFrame();due=0;if(!document.hidden){if(motion.matches)draw(performance.now());else wake();}}
+  function repaint(){state();stopFrame();due=0;if(!document.hidden){if(motion.matches)frame=requestAnimationFrame(draw);else wake();}}
   for(const p of [reply,intro].filter(Boolean)){
     p.addEventListener('playing',()=>{playing.add(p);if(p===intro)loadIntro(p);repaint();});
     for(const ev of ['pause','ended','waiting','seeking','emptied','error']){
