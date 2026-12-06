@@ -7,18 +7,18 @@ body[data-orb=matrix] #stage-ascii{animation:matrix-breathe 2.4s ease-in-out inf
 body[data-orb=wire] #stage-ascii, body[data-orb=orb] #stage-ascii{display:none}
 body[data-orb=wire] .stage-wire{display:block;width:min(78%,10rem);margin:.7rem auto;color:#88d8ff;filter:drop-shadow(0 0 11px #3869c9)}
 body[data-orb=orb] .stage-orb{display:block;margin:.7rem auto}
-body[data-stage=8086] main{box-shadow:0 12px 52px #000b,inset 0 0 40px #27b75b38}
-body[data-stage=80186]{--g:#ffdf95;background:#100b04;color:var(--g)}
-body[data-stage=80186] section{background:radial-gradient(ellipse at 50% 30%,#433015,#130d05 72%);border-color:#9c6c2c}
-body[data-stage=80186] :is(h1,a,pre,.badge,#messages strong,button,textarea,#rom-boot-log){color:#ffe09f}
-body[data-stage=80186] :is(main,#messages,#rom-boot,button,textarea,.badge){background:#211509;border-color:#94713b}
-body:is([data-stage=286],[data-stage=386],[data-stage="486"],[data-stage=kyronext]){--g:#e9f4ff;background:#080b16;color:var(--g)}
-body:is([data-stage=286],[data-stage=386],[data-stage="486"],[data-stage=kyronext]) :is(main,section){background:radial-gradient(ellipse at 50% 20%,#142c4b,#0c1022 69%);border-color:#426092}
-body:is([data-stage=286],[data-stage=386],[data-stage="486"],[data-stage=kyronext]) :is(h1,a,pre,.badge,#messages strong,button,textarea,#rom-boot-log){color:#d5ecff}
-body:is([data-stage=286],[data-stage=386],[data-stage="486"],[data-stage=kyronext]) :is(.badge,button,textarea,#messages,#rom-boot){background:#131e33;border-color:#526c9e}
-body[data-stage=286] :is(main,section,.badge,#messages,#rom-boot,button,textarea){border-radius:0}
-body[data-stage=286] #rom-boot{border-style:double;border-width:4px}
-body[data-stage=386] section{border-top:5px solid #6f9edb}
+body[data-stage="8086"] main{box-shadow:0 12px 52px #000b,inset 0 0 40px #27b75b38}
+body[data-stage="80186"]{--g:#ffdf95;background:#100b04;color:var(--g)}
+body[data-stage="80186"] section{background:radial-gradient(ellipse at 50% 30%,#433015,#130d05 72%);border-color:#9c6c2c}
+body[data-stage="80186"] :is(h1,a,pre,.badge,#messages strong,button,textarea,#rom-boot-log){color:#ffe09f}
+body[data-stage="80186"] :is(main,#messages,#rom-boot,button,textarea,.badge){background:#211509;border-color:#94713b}
+body:is([data-stage="286"],[data-stage="386"],[data-stage="486"],[data-stage=kyronext]){--g:#e9f4ff;background:#080b16;color:var(--g)}
+body:is([data-stage="286"],[data-stage="386"],[data-stage="486"],[data-stage=kyronext]) :is(main,section){background:radial-gradient(ellipse at 50% 20%,#142c4b,#0c1022 69%);border-color:#426092}
+body:is([data-stage="286"],[data-stage="386"],[data-stage="486"],[data-stage=kyronext]) :is(h1,a,pre,.badge,#messages strong,button,textarea,#rom-boot-log){color:#d5ecff}
+body:is([data-stage="286"],[data-stage="386"],[data-stage="486"],[data-stage=kyronext]) :is(.badge,button,textarea,#messages,#rom-boot){background:#131e33;border-color:#526c9e}
+body[data-stage="286"] :is(main,section,.badge,#messages,#rom-boot,button,textarea){border-radius:0}
+body[data-stage="286"] #rom-boot{border-style:double;border-width:4px}
+body[data-stage="386"] section{border-top:5px solid #6f9edb}
 body[data-stage="486"]{font-family:system-ui,sans-serif}
 body[data-stage="486"] #rom-boot-log,body[data-stage=kyronext] #rom-boot-log{min-height:0}
 body[data-stage=kyronext]{--g:#ffe5da;font-family:system-ui,sans-serif;background:radial-gradient(ellipse at 50% 0,#481b33,#080b16 68%)}
