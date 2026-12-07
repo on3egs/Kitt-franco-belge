@@ -14,7 +14,24 @@
     .row { display:flex; justify-content:space-between; gap:12px; }
     .panel { background:rgba(6,10,16,.62); border:1px solid rgba(126,231,255,.28); padding:8px 12px; letter-spacing:.08em; font-size:13px; }
     #hpbar { width:180px; height:10px; background:#1a222c; border:1px solid #3a4a58; margin-top:6px; }
-    #hpfill { height:100%; width:100%; background:linear-gradient(90deg,#3ad07a,#d6e14a); }
+    #hpfill { height:100%; width:100%; background:linear-gradient(90deg,#3ad07a,#d6e14a); transition:width .16s ease; }
+    #armor-label { display:block; margin-top:5px; font-size:11px; color:#bcd3de; }
+    #hud .panel { border-radius:4px; background:linear-gradient(150deg,#111e2bed,#060b12e8); border-color:#83d6ea80; box-shadow:inset 0 2px #7ee7ff30,0 6px 24px #0007; font-variant-numeric:tabular-nums; }
+    #hud #status { height:fit-content; color:#e7f8ff; }
+    #hud[data-armor="low"] #hpfill { background:linear-gradient(90deg,#ed4036,#ffb252); }
+    #hud[data-armor="low"] #armor-label { color:#ffb6a6; }
+    #hud[data-shield="on"] #hpbar { border-color:#7ee7ff; box-shadow:0 0 10px #7ee7ff77; }
+    @media (max-width:600px) {
+      #hud { padding:8px; }
+      #hud .row { gap:5px; }
+      #hud .panel { font-size:10px; padding:6px; letter-spacing:.03em; }
+      #hpbar { width:min(140px,40vw); max-width:100%; }
+      #help { display:none; }
+      .card { box-sizing:border-box; }
+    }
+    @media (prefers-reduced-motion:reduce) {
+      #intro *, #hud, #hpfill { animation:none !important; transition:none !important; }
+    }
     #help { position:absolute; left:18px; bottom:16px; font-size:12px; opacity:.85; line-height:1.5; }
     #overlay { display:none; align-items:center; justify-content:center; background:rgba(4,7,12,.72); pointer-events:auto; }
     #overlay.show { display:flex; }
@@ -81,7 +98,7 @@
   <canvas id="c"></canvas>
   <div id="hud">
     <div class="row">
-      <div class="panel">BATTLE OF TANKS<br>SCORE <span id="score">0</span> · VAGUE <span id="wave">1</span> · KILLS <span id="kills">0</span><div id="hpbar"><div id="hpfill"></div></div></div>
+      <div class="panel">BATTLE OF TANKS<br>SCORE <span id="score">0</span> · VAGUE <span id="wave">1</span> · KILLS <span id="kills">0</span><span id="armor-label">BLINDAGE 130 / 130</span><div id="hpbar" role="progressbar" aria-label="Blindage" aria-valuemin="0" aria-valuemax="130" aria-valuenow="130"><div id="hpfill"></div></div></div>
       <div class="panel" id="status">PRET</div>
     </div>
     <div id="help">Z/W avancer · S reculer · Q/A–D tourner le châssis · souris tourelle · clic / ESPACE tirer · P pause</div>
@@ -131,6 +148,9 @@
   const ctx = canvas.getContext("2d", { alpha: false });
   const UP = [0, 1, 0];
   const MAP = 64;
+  const PLAYER_ARMOR = 130;
+  const DEPLOYMENT_SHIELD_SECONDS = 2.5;
+  const ARMOR_PER_WAVE = 15;
   const GROUND_Y = 0;
   const HULL_Y = 0.58;
   const keys = Object.create(null);
@@ -145,7 +165,7 @@
   const crates = seedCrates();
   const dust = [];
   const smoke = [];
-  let tracker = null, battleBed = null, voiceDone = false;
+  let tracker = null, battleBed = null, voiceDone = false, frameStarted = false;
   let camEye = [0, 8.4, 16], camTgt = [0, 1.15, 0];
 
   function tank(x, z, yaw, color, isPlayer) {
@@ -186,9 +206,16 @@
 
   addEventListener("keydown", (e) => {
     keys[e.code] = true;
-    if (e.code === "KeyP") paused = !paused;
-    if (e.code === "Space") { e.preventDefault(); fire(player); }
-    if ((e.code === "Enter" || e.code === "Space") && (!running || over)) {
+    if (e.code === "KeyP" && !e.repeat && running && !over) {
+      paused = !paused;
+      updateHud();
+    }
+    if (e.code === "Space" && running && !over && !e.target.closest?.("button,a,input")) {
+      e.preventDefault();
+      if (!paused) fire(player);
+    }
+    if (!e.repeat && (e.code === "Enter" || e.code === "Space") && (!running || over) && !e.target.closest?.("button,a,input")) {
+      e.preventDefault();
       if (!document.getElementById("intro").classList.contains("gone")) bootFromIntro();
       else startGame();
     }
@@ -216,8 +243,6 @@
   });
   function bootFromIntro() {
     unlockAudio();
-    startTracker("battle");
-    document.getElementById("intro").classList.add("gone");
     startGame();
   }
   bindTouch("btn-fwd", "KeyW"); bindTouch("btn-back", "KeyS");
@@ -233,12 +258,13 @@
   }
 
   function startGame() {
+    if (running && !over) return;
     unlockAudio();
     document.getElementById("intro").classList.add("gone");
     running = true; over = false; paused = false;
     score = 0; wave = 1; kills = 0; time = 0; shake = 0;
     Object.assign(player, tank(0, 0, 0, "#7a9a52", true));
-    player.hp = 100; player.maxHp = 100;
+    player.hp = PLAYER_ARMOR; player.maxHp = PLAYER_ARMOR;
     enemies.length = 0; shots.length = 0; debris.length = 0; flashes.length = 0; dust.length = 0; smoke.length = 0;
     camEye = [0, 8.4, 16]; camTgt = [0, 1.15, 0];
     spawnWave();
@@ -246,10 +272,16 @@
     document.getElementById("hud").classList.add("live");
     startTracker("battle");
     startBattleBed();
-    speakRobot("Systèmes prêts. À toi de jouer.", true);
+    announceStart();
+    updateHud();
     last = performance.now();
-    if (canvas.requestPointerLock) canvas.requestPointerLock();
-    requestAnimationFrame(loop);
+    if (canvas.requestPointerLock && !matchMedia("(pointer:coarse)").matches) {
+      try { canvas.requestPointerLock()?.catch?.(() => {}); } catch {}
+    }
+    if (!frameStarted) {
+      frameStarted = true;
+      requestAnimationFrame(loop);
+    }
   }
 
   function spawnWave() {
@@ -277,15 +309,15 @@
     masterGain.connect(audioCtx.destination);
   }
 
-  function speakRobot(text, force) {
-    if (voiceDone && !force) return;
+  function announceStart() {
+    if (voiceDone) return;
     voiceDone = true;
     unlockAudio();
     try {
       const syn = window.speechSynthesis;
       if (syn) {
         syn.cancel();
-        const u = new SpeechSynthesisUtterance(text);
+        const u = new SpeechSynthesisUtterance("By Manix.");
         u.lang = "fr-FR";
         u.rate = 0.82;
         u.pitch = 0.72;
@@ -570,7 +602,7 @@
   }
 
   function hitTank(t, dmg, sx, sy, sz) {
-    if (!t.alive) return;
+    if (!t.alive || (t.isPlayer && time < DEPLOYMENT_SHIELD_SECONDS)) return;
     t.hp -= dmg; t.hit = 0.12;
     sfxHit();
     if (t.hp <= 0) {
@@ -578,7 +610,11 @@
       explode(t.x, 0.5, t.z, t.color, t.isPlayer);
       if (!t.isPlayer) {
         kills += 1; score += 100 + wave * 25;
-        if (!enemies.some((e) => e.alive)) { wave += 1; score += 250; spawnWave(); }
+        if (!enemies.some((e) => e.alive)) {
+          wave += 1; score += 250;
+          if (player.alive) player.hp = Math.min(player.maxHp, player.hp + ARMOR_PER_WAVE);
+          spawnWave();
+        }
       } else {
         over = true;
         document.exitPointerLock && document.exitPointerLock();
@@ -671,11 +707,23 @@
       smoke[i].life -= dt; smoke[i].y += smoke[i].vy * dt; smoke[i].s += dt * 0.45;
       if (smoke[i].life <= 0) smoke.splice(i, 1);
     }
+    updateHud();
+  }
+
+  function updateHud() {
     document.getElementById("score").textContent = String(score);
     document.getElementById("wave").textContent = String(wave);
     document.getElementById("kills").textContent = String(kills);
-    document.getElementById("hpfill").style.width = Math.max(0, 100 * player.hp / player.maxHp) + "%";
-    document.getElementById("status").textContent = paused ? "PAUSE" : ("VAGUE " + wave + " · ENNEMIS " + enemies.filter((e) => e.alive).length);
+    const hp = Math.max(0, player.hp);
+    const shield = time < DEPLOYMENT_SHIELD_SECONDS && player.alive;
+    const hud = document.getElementById("hud");
+    hud.dataset.armor = hp <= player.maxHp * .3 ? "low" : "normal";
+    hud.dataset.shield = shield ? "on" : "off";
+    document.getElementById("hpfill").style.width = 100 * hp / player.maxHp + "%";
+    document.getElementById("hpbar").setAttribute("aria-valuenow", String(hp));
+    document.getElementById("armor-label").textContent = "BLINDAGE " + hp + " / " + player.maxHp;
+    document.getElementById("status").textContent = paused ? "PAUSE" : over ? "CHAR DÉTRUIT" : shield
+      ? "BOUCLIER INITIAL" : ("VAGUE " + wave + " · ENNEMIS " + enemies.filter((e) => e.alive).length);
   }
 
   function cam() {
@@ -844,19 +892,31 @@
   function draw() {
     const { eye, target } = cam();
     const sky = ctx.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, "#152536");
-    sky.addColorStop(0.42, "#5c7c94");
-    sky.addColorStop(0.72, "#c3a070");
-    sky.addColorStop(1, "#8a7048");
+    sky.addColorStop(0, "#0c182b");
+    sky.addColorStop(0.42, "#385570");
+    sky.addColorStop(0.68, "#a17b62");
+    sky.addColorStop(0.82, "#d5a570");
+    sky.addColorStop(1, "#6d563e");
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, H);
-    const sun = ctx.createRadialGradient(W * 0.78, H * 0.16, 6, W * 0.78, H * 0.16, 170);
+    const sun = ctx.createRadialGradient(W * .77, H * .27, 4, W * .77, H * .27, Math.max(90, H * .29));
     sun.addColorStop(0, "rgba(255,230,160,.95)");
     sun.addColorStop(0.18, "rgba(255,170,70,.32)");
     sun.addColorStop(1, "rgba(255,170,70,0)");
     ctx.fillStyle = sun;
     ctx.fillRect(0, 0, W, H);
 
+    // Distant ridges, kept outside the 3D geometry budget.
+    for (let layer = 0; layer < 2; layer++) {
+      ctx.beginPath(); ctx.moveTo(0, H * .68);
+      for (let i = 0; i <= 16; i++) {
+        const ridge = Math.sin(i * 1.71 + layer * 1.2) * .026 + Math.cos(i * .83 + layer) * .031;
+        ctx.lineTo(W * i / 16, H * (.49 + layer * .06 + ridge));
+      }
+      ctx.lineTo(W, H * .68); ctx.closePath();
+      ctx.fillStyle = layer ? "#332e39" : "#55424a";
+      ctx.fill();
+    }
     drawGround(eye, target);
     if (player.alive) drawShadow(player.x, player.z, 2.1, eye, target);
     for (const e of enemies) if (e.alive) drawShadow(e.x, e.z, 2.0, eye, target);
