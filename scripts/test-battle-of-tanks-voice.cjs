@@ -5,22 +5,22 @@ const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
 const game = fs.readFileSync(path.join(root, 'client/public/static/games/battle-of-tanks/index.html'), 'utf8');
 const arcade = fs.readFileSync(path.join(root, 'client/src/pages/Arcade.tsx'), 'utf8');
-const startup = game.match(/speakRobot\("([^"]+)",\s*true\);/);
-assert.ok(startup, 'Le jeu doit conserver son annonce de démarrage.');
-assert.equal(startup[1], 'Systèmes prêts. À toi de jouer.');
-assert.doesNotMatch(startup[1], /manix|kyronext/i, 'Les crédits ne doivent pas être lus à chaque partie.');
+const startup = game.match(/new SpeechSynthesisUtterance\("([^"]+)"\)/);
+assert.ok(startup, 'La signature doit rester audible au lancement.');
+assert.equal(startup[1], 'By Manix.');
+assert.match(game, /startBattleBed\(\);\s*announceStart\(\);/, 'Signature au debut du combat.');
 const gameOver = game.match(/ov\.querySelectorAll\("p"\)\[1\]\.textContent\s*=\s*"([^"]+)"/);
 assert.ok(gameOver, 'Le jeu doit conserver son message de fin.');
 assert.equal(gameOver[1], 'Bataille terminée. Tu peux redéployer le char.');
 assert.doesNotMatch(gameOver[1], /manix|kyronext/i, 'La reprise ne doit pas répéter les crédits.');
 assert.match(game, /<p class="credit">By Manix of KITT Franco-Belge<\/p>/, 'Le crédit visible de la page d’accueil est conservé.');
 assert.match(game, /K-4000 · MODE BATAILLE/, 'Le bandeau décrit le jeu plutôt que de doubler le crédit.');
-assert.equal((game.match(/\bBy Manix\b/gi) || []).length, 1, 'Une seule mention visuelle du crédit doit rester dans le jeu.');
+assert.equal((game.match(/\bBy Manix\b/gi) || []).length, 2, "Un credit visible et une signature vocale.");
 assert.doesNotMatch(arcade, /Affronte les vagues de blindés\. By Kyronext · By Manix\./);
-assert.match(arcade, /battle-of-tanks\/\?v=20261201-1/, 'Le catalogue invalide le cache de la version mise à jour.');
-const fn = game.match(/  function speakRobot\(text, force\) \{[\s\S]*?\r?\n  \}\r?\n  function robotBeep/);
+assert.match(arcade, /battle-of-tanks\/\?v=20261207-armor1/, 'Le catalogue invalide le cache de la version mise à jour.');
+const fn = game.match(/  function announceStart\(\) \{[\s\S]*?\r?\n  \}\r?\n  function robotBeep/);
 assert.ok(fn, 'La fonction de synthèse vocale doit être présente.');
-const speakRobot = fn[0].replace(/\r?\n  function robotBeep$/, '');
+const announceStart = fn[0].replace(/\r?\n  function robotBeep$/, '');
 function harness(initialVoices) {
   const spoken = [];
   let voices = initialVoices;
@@ -37,7 +37,7 @@ function harness(initialVoices) {
     SpeechSynthesisUtterance: function (text) { this.text = text; },
     unlockAudio() {}, robotBeep() {}, setTimeout,
   };
-  vm.runInNewContext(`${speakRobot}; speakRobot("${startup[1]}", true);`, context);
+  vm.runInNewContext(`${announceStart}; announceStart(); announceStart();`, context);
   return { spoken, setVoices(next) { voices = next; voicesChanged?.(); } };
 }
 (async () => {
@@ -55,5 +55,5 @@ function harness(initialVoices) {
   setTimeout(() => delayed.setVoices([{ name: 'French Belgium', lang: 'fr-BE' }]), 240);
   await new Promise(resolve => setTimeout(resolve, 320));
   assert.equal(delayed.spoken.length, 1, 'Le repli vocal ne doit pas être rejoué quand les voix arrivent tardivement.');
-  console.log('OK Battle of Tanks : crédit visuel unique, annonce française, TTS unique voix prête, chargée tôt ou arrivée après le repli, cache contrôlé.');
+  console.log('OK Battle of Tanks : crédit visuel unique, signature au premier lancement, TTS unique voix prête, chargée tôt ou arrivée après le repli, cache contrôlé.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
