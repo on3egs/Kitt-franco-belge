@@ -46,3 +46,17 @@
 .monitor-screen > .monitor-left{grid-row:2;grid-column:1}
 .monitor-screen > .monitor-right{grid-row:2;grid-column:2}
 @media(max-width:720px),(max-height:500px) and (hover:none){.monitor-right #rom-boot{order:9}.monitor-right .monitor-notes{order:10}}
+
+/* Phone header: the existing settings opener leaves the conversation dock. */
+@media(max-width:720px),(max-width:950px) and (max-height:540px) and (pointer:coarse){
+ body.kitt-1982[data-stage="kyronext+"] .monitor .monitor-bar{
+  min-height:44px;padding-inline-end:112px
+ }
+ body.kitt-1982[data-stage="kyronext+"] .monitor .monitor-right #cedric-settings-button{
+  position:fixed;inset:auto;top:max(5px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));
+  z-index:40;min-height:44px;min-width:88px;padding:4px 11px;white-space:nowrap;touch-action:manipulation
+ }
+ body.kitt-1982[data-stage="kyronext+"] .monitor .monitor-right > .cedric-voice-bar:not(:has(.voice-notice:not(:empty))){
+  padding:0;gap:0;min-height:0
+ }
+}
