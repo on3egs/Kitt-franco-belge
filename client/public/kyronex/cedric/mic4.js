@@ -182,6 +182,7 @@
     if((t.vu||0)<.00025){say('Micro actif · aucun signal. Vérifie le micro sélectionné.');return;}
     say(t.mode==='wake'&&t.awakeUntil>Date.now()?'KITT détecté · dis ta question.':hints[t.mode]);
   }
+  const visualSpeech = phase => document.dispatchEvent(new Event('kyronex:visual-speech-'+phase));
   function specialFeed(t,f,rms,playing){
     const ms=1000*f.length/t.rate;
     if(t.pending || t.finishing || t.busy)return;
@@ -195,6 +196,7 @@
       t.backup=t.frames.slice();
       expiry(t,7800);
       if(t.mode==='special')duck(playing);
+      visualSpeech('start');
       say(t.mode==='standard'?hints.standard:playing?'Je t’écoute pendant la réponse.':'Je t’écoute.');
       return;
     }
@@ -211,6 +213,7 @@
     if(active!==t||t.finishing||!t.stream)return;
     if(t.mode==='auto'&&t.voicedFor<255){cancelStream(t.stream);t.stream=null;reset(t);return;}
     t.finishing=true;clearTimeout(t.timer);
+    visualSpeech('end');
     const s=t.stream;
     specialChunk(t,t.frames,t.size);t.frames=[];t.size=0;
     duck(false);
@@ -298,6 +301,7 @@
     const t = active;
     active = null;
     if (t) {
+      visualSpeech('reset');
       clearTimeout(t.timer);
       clearTimeout(t.releaseTimer);
       clearTimeout(t.openingTimer);
@@ -322,6 +326,7 @@
   }
   function reset(t) {
     if (active !== t) return;
+    visualSpeech('reset');
     t.frames = []; t.backup=[]; t.size = 0; t.loud = 0; t.quiet = 0; t.spoken = false; t.busy = false; t.finishing=false; t.pending='';t.peakSpeech=0;t.loudGap=0;t.voicedFor=0;t.hintAt=0;t.startedAt=performance.now();
     t.media?.getAudioTracks().forEach(x => { x.enabled = true; });
     expiry(t, t.mode === 'special' ? 30000 : t.mode === 'standard' ? 8000 : t.mode==='auto'?Math.max(1,t.autoDeadline-Date.now()):60000);
@@ -355,6 +360,7 @@
     if (t.size < t.rate * .12) { if(t.mode==='standard') stop('Enregistrement trop court.'); return; }
     if(t.mode==='auto'&&Date.now()>=t.autoDeadline){stop('Auto coupé après 45 secondes.');return;}
     if(t.mode==='auto'&&(t.voicedFor||0)<255){reset(t);say('Auto actif · parle un peu plus longtemps.');return;}
+    visualSpeech('end');
     const body = clip({...t,boost:boost?.checked,recognitionGain:t.mode==='standard'?1:inputGain(t)});
     t.frames = []; t.size = 0; t.busy = true; clearTimeout(t.timer);
     if (t.mode === 'standard') closeHardware(t);
