@@ -25,20 +25,7 @@
       void start('special',{automatic:true});
     }catch{}finally{permissionCheck=false;}
   }
-  function firstGesture(e){
-    if(!simple()||!e.isTrusted||document.hidden)return;
-    if(e.target?.closest?.('a,button,input,textarea,select,summary,[contenteditable]'))return;
-    if(e.type==='keydown' && (e.repeat || e.altKey || e.ctrlKey || e.metaKey || ![' ','Enter'].includes(e.key)))return;
-    prepOutput();
-    if(active?.ctx?.state==='suspended')void active.ctx.resume().catch(()=>{});
-    if(active||autoAttempted||send.disabled)return;
-    autoAttempted=true;
-    // On "prompt", the browser itself requests microphone permission.
-    void start('special',{automatic:true});
-  }
-  document.addEventListener('click',firstGesture,{capture:true});
-  document.addEventListener('keydown',firstGesture,true);
-  // Don't select the microphone from navigation, settings or typing.
+  // A page gesture may unlock output, but only a mic control can request new microphone permission.
   document.addEventListener('pointerup',e=>{if(simple()&&e.isTrusted)prepOutput();},{capture:true,passive:true});
 
   const say = s => { if (state.textContent !== s) state.textContent = s; };
@@ -53,6 +40,7 @@
     const pressed=active?.mode===b.dataset.mic;
     b.setAttribute('aria-pressed',String(pressed));
     if(b.dataset.mic==='special'){
+      b.toggleAttribute('data-suggested',simple()&&!active);
       b.textContent=simple()&&pressed?'Couper Spécial':'Spécial';
       if(simple())b.title=pressed?'Arrêter l’écoute':'Activer l’écoute en mode Spécial';
     }
@@ -422,8 +410,15 @@
       if(active!==t||document.hidden){media.getTracks().forEach(x=>x.stop());if(active===t)stop();return;}
       t.media=media;
       clearTimeout(t.openingTimer);
-      if(simple()&&automatic&&ctx.state==='suspended')say('Spécial prêt · touche l’écran pour parler.');
-      await ctx.resume();
+      if(automatic&&ctx.state!=='running'){
+        // A pre-authorized microphone does not automatically unlock browser audio.
+        // Never keep a live input open while waiting for a future user gesture.
+        try{await Promise.race([ctx.resume(),new Promise(resolve=>setTimeout(resolve,300))]);}catch{}
+        if(active===t&&ctx.state!=='running'){
+          stop('Spécial prêt · appuie sur Spécial pour parler.');
+          return;
+        }
+      }else await ctx.resume();
       if(active!==t)return;
       ctx.onstatechange=()=>{if(active===t&&t.ctx===ctx&&!t.busy&&ctx.state!=='running'&&ctx.state!=='closed')say('Micro interrompu par le navigateur. Coupe et relance le mode.');};
       t.rate=ctx.sampleRate;t.src=ctx.createMediaStreamSource(media);t.proc=ctx.createScriptProcessor(2048,1,1);
@@ -453,7 +448,7 @@
 
   const defaultUI=()=>{
     lower();
-    if(simple()&&!active&&!autoAttempted)say('Spécial prêt · touche l’écran pour parler.');
+    if(simple()&&!active&&!autoAttempted)say('Spécial prêt · appuie sur Spécial pour parler.');
     void autoSpecial();
   };
   document.addEventListener('kyronex:stage',defaultUI);
