@@ -82,7 +82,6 @@
     duck(ducked);
   }
   volume?.addEventListener('input',()=>{voiceLevel=Number(volume.value)/100;try{localStorage.setItem('kyronex.cedric.voice.volume',String(voiceLevel));}catch{}syncVoice();prepOutput();});
-  document.querySelector('#cedric-voice-resume')?.addEventListener('click',prepOutput);
   syncVoice();
 
   function prepOutput(){
@@ -444,6 +443,7 @@
       b.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter')e.stopPropagation();});
     }
     b.addEventListener('click',()=>{
+      prepOutput();
       if(b.dataset.mic!=='standard'){
         const intro=document.querySelector('#rom-voice-audio');if(intro&&!intro.paused)intro.pause();
       }
