@@ -66,7 +66,7 @@
   function syncVoice(){
     if(volume)volume.value=String(Math.round(100*voiceLevel));
     if(volumeText)volumeText.value=Math.round(100*voiceLevel)+' %';
-    for(const a of document.querySelectorAll('audio'))if(!outputNodes.has(a)){try{a.volume=voiceLevel;}catch{}}
+    for(const a of document.querySelectorAll('audio:not(#kxRemoteAudio)'))if(!outputNodes.has(a)){try{a.volume=voiceLevel;}catch{}}
     duck(ducked);
   }
   volume?.addEventListener('input',()=>{voiceLevel=Number(volume.value)/100;try{localStorage.setItem('kyronex.cedric.voice.volume',String(voiceLevel));}catch{}syncVoice();prepOutput();});
@@ -77,7 +77,7 @@
       const ctx=outputContext ||=new ac();
       const bind=()=>{
         if(ctx.state!=='running')return;
-        for(const player of document.querySelectorAll('audio')){
+        for(const player of document.querySelectorAll('audio:not(#kxRemoteAudio)')){
           if(outputNodes.has(player))continue;
           try{
             const src=ctx.createMediaElementSource(player), gain=ctx.createGain();
@@ -461,6 +461,10 @@
   document.addEventListener('kyronex:liaison',e=>{if(e.detail?.online)void autoSpecial();});
   defaultUI();
   document.addEventListener('kyronex:chat-start',()=>{chatBusy=true;});
+  document.addEventListener('kyronex:remote-local-enter',()=>{
+    autoAttempted=true;
+    if(active)stop('Micro coupé dans la télécommande.');
+  });
 
   document.addEventListener('kyronex:chat-idle',()=>{
     chatBusy=false;audioUntil=performance.now()+400;
