@@ -1,0 +1,44 @@
+body{background:#121216;color:#faf8fa;font:17px system-ui;margin:0;padding:24px}main{max-width:760px;margin:auto}h1{margin:.5em 0}p{line-height:1.55}.badge{color:#ff8585;font-weight:700;letter-spacing:.08em}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:8px;margin:12px 0}.controls{display:flex;gap:8px;flex-wrap:wrap}button{font:inherit;text-align:left;min-height:44px;background:#25242b;color:#fff;border:1px solid #62545e;border-radius:8px;padding:8px 11px}button[aria-pressed=true]{border-color:#ff8b89;background:#552324}button:disabled{opacity:.55}button:focus-visible{outline:2px solid #ffd282}#etat{min-height:3em}
+body{background:radial-gradient(ellipse at 50% 20%,#26080c 0,#10080b 48%,#08070a 90%);color:#fff3f4}
+main{max-width:920px}.badge,h1,h2{font-family:Consolas,'Courier New',monospace;text-transform:uppercase;letter-spacing:.07em}
+h2{font-size:1.04em;color:#ff9b9b}button{background:#211015;border-color:#642b33}#atlas-toggle{border-color:#e05b67;color:#ffd2d4}
+#atlas,#voice-help{padding-block:12px;border-top:1px solid #5a292d;margin-top:16px}
+#voice-help input{flex:1;min-width:170px;min-height:44px;box-sizing:border-box;font:inherit;color:inherit;background:#26202a;border:1px solid #62545e;border-radius:8px;padding:8px}
+#voice-help label{align-self:center}#voice-help summary{cursor:pointer;color:#ffc2ac}#voice-help li{margin:.35em 0}
+.atlas-drawing{position:relative;max-width:740px;margin:12px auto;aspect-ratio:11/5;background:repeating-linear-gradient(0deg,#0000 0 23px,#ff554717 23px 24px),repeating-linear-gradient(90deg,#0000 0 23px,#ff554717 23px 24px),radial-gradient(ellipse,#35151c,#0f090c);border:1px solid #6a3039;border-radius:10px;overflow:hidden}
+.atlas-drawing svg{width:100%;height:100%;display:block}
+.atlas-drawing .hotspot{position:absolute;transform:translate(-50%,-50%);border-radius:50%;width:44px;height:44px;min-height:44px;padding:0;text-align:center;background:#360f17d9;border:1px solid #fc7687;color:#fff4f4;font:700 14px Consolas,monospace;box-shadow:0 0 12px #fb445077}
+.atlas-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.atlas-gallery button{text-align:center}.atlas-gallery button[aria-pressed=true]{border-color:#ff8a90;color:#ffc2ac}.atlas-gallery svg{display:block;width:100%;max-height:90px;pointer-events:none}.atlas-gallery span{display:block;margin-top:3px}@media(max-width:610px){.atlas-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}} #atlas-tabs button[aria-pressed=true]{background:#722634;color:white}#atlas-labels button{font-size:.9em}#atlas-feedback{min-height:1.55em;margin:.2rem 0;color:#ffb6bd}#atlas [role=status]{padding:.35rem}
+[hidden]{display:none!important}@media(max-width:450px){body{padding:10px}.controls{gap:5px}.atlas-drawing .hotspot{width:36px;height:36px;min-height:36px}}
+
+.chat-return{display:inline-flex;align-items:center;min-height:44px;color:#ffd2d4;text-underline-offset:.2em}.chat-return:focus-visible{outline:2px solid #ffd282}
+
+#thAtlas{margin:.65rem auto 1rem;box-sizing:border-box;width:min(93vw,880px);padding:clamp(.65rem,1.8vw,1.15rem);border:1px solid #95412d;border-radius:16px;background:radial-gradient(ellipse at 70% 0%,#68261660,transparent 65%),linear-gradient(130deg,#240c10,#100609 65%);box-shadow:0 12px 28px #000b,inset 0 0 0 1px #ff8e5b16;color:#fff4db;font-family:system-ui,sans-serif}
+.th-top,.th-bank,.th-actions{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+.th-top{justify-content:space-between}.th-top strong{letter-spacing:.09em;font-size:clamp(.8rem,2.1vw,1.05rem);color:#ffc07c}
+.th-top small{color:#ffd7a1;letter-spacing:.06em;font-size:.67rem}
+.th-flow{position:relative;display:grid;grid-template-columns:1fr auto;align-items:center;gap:.5rem;color:#ffe1b3;background:#0d0507;border:1px solid #693018;border-radius:10px;padding:.45rem .65rem;margin:.5rem 0;overflow:hidden;font-size:.8rem}
+.th-flow::before{content:'';position:absolute;inset:auto 0 0;height:2px;box-shadow:0 0 9px #ff5d21;background:linear-gradient(90deg,transparent 25%,#ffa14d 50%,transparent 75%);transform:translateX(-100%);opacity:0}
+#thAtlas[data-phase=garde] .th-flow::before,#thAtlas[data-phase=retour] .th-flow::before{opacity:1;animation:thSweep .15s linear}
+#thAtlas[data-phase=mouvement] .th-flow::before{opacity:1;animation:thSweep .8s linear infinite}
+#thAtlas[data-dir=up] .th-flow::before{animation-direction:reverse}
+.th-flow b{letter-spacing:.1em;color:#ffae64;white-space:nowrap;font-size:.67rem}
+.th-bank{display:grid;grid-template-columns:repeat(6,1fr);margin:.55rem 0}
+.th-bank span{border:1px solid #713323;border-radius:7px;background:#1a0a0c;color:#e3a796;text-align:center;padding:.3rem .1rem;font:600 .68rem ui-monospace,monospace;white-space:nowrap}
+.th-bank span::before{content:'';display:inline-block;width:.36rem;height:.36rem;border-radius:100%;margin-right:.27rem;background:#74423a}
+.th-bank .is-on{color:#fff3dc;border-color:#ffc27b;background:#742718;box-shadow:0 0 12px #fb672670}
+.th-bank .is-on::before{background:#ffdf97;box-shadow:0 0 7px #ffac58}
+.th-actions button{flex:1 1 5.65rem;min-height:37px;border:1px solid #915136;border-radius:.5rem;background:#331419;color:#fff0d6;padding:.25rem;font:600 .67rem system-ui;cursor:pointer}
+.th-actions button[aria-disabled=true]{opacity:.64}.th-actions button:hover,.th-actions button:focus-visible{border-color:#ffbf7f;outline:1px solid #ffa868}
+.th-actions button[data-th-stop]{border-color:#ff725a;background:#691719}
+@keyframes thSweep{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@media(max-width:480px){.th-bank{gap:.22rem}.th-bank span{font-size:.59rem}.th-actions{gap:.24rem}.th-actions button{min-height:42px}}
+@media(prefers-reduced-motion:reduce){.th-flow::before{animation:none!important;transform:none;opacity:.5}}
+
+.atlas-drawing{isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 63% 28%,#4a201caa,transparent 58%),linear-gradient(150deg,#1c1016,#080406);box-shadow:inset 0 0 22px #ffc47a24,0 8px 26px #000b}
+.atlas-drawing svg,.atlas-gallery svg{filter:drop-shadow(0 0 5px #d2593b70)}
+.atlas-drawing[data-th-moving=true] svg{animation:thAtlasGlow .82s ease-in-out infinite alternate}
+.atlas-drawing .hotspot:hover,.atlas-drawing .hotspot:focus-visible{box-shadow:0 0 12px #ffb868;color:#fff4dc}
+#thAtlas{width:100%}
+@keyframes thAtlasGlow{to{filter:drop-shadow(0 0 10px #ff6a41c0)}}
+@media(prefers-reduced-motion:reduce){.atlas-drawing[data-th-moving=true] svg{animation:none}}
