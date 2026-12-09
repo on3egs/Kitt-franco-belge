@@ -51,3 +51,11 @@ h2{font-size:1.04em;color:#ff9b9b}button{background:#211015;border-color:#642b33
 #thAtlas[data-phase=mouvement] .th-flow{border-color:#dc6c3e;box-shadow:inset 0 0 14px #9a492132}
 #thAtlas[data-phase=arret] .th-flow{border-color:#f18162}
 #thAtlas .th-actions button[data-th-stop]:focus-visible{outline:2px solid #fff3da;outline-offset:2px}
+
+/* 6. Keep the body stable and the glass readable in the mobile and reduced-motion views. */
+.atlas-drawing[data-profile] svg{animation:none}
+.atlas-drawing .profile-hotspot:after{content:'';position:absolute;top:100%;left:50%;height:9px;border-left:1px solid #ffc1af;pointer-events:none}
+.profile-status{flex:1 1 100%;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 8px;border:1px solid #6b3b43;border-radius:7px;background:#1a1017}
+.profile-level{margin-right:auto;min-width:80px;color:#ffd2ae;font:700 12px Consolas,monospace}
+#atlas-labels .profile-status button{min-height:44px;padding-inline:8px}
+@media(max-width:450px){.profile-status{gap:4px;padding-inline:5px}#atlas-labels .profile-status button{padding-inline:6px}.profile-level{min-width:70px}}
