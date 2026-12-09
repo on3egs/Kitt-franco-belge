@@ -42,3 +42,12 @@ h2{font-size:1.04em;color:#ff9b9b}button{background:#211015;border-color:#642b33
 #thAtlas{width:100%}
 @keyframes thAtlasGlow{to{filter:drop-shadow(0 0 10px #ff6a41c0)}}
 @media(prefers-reduced-motion:reduce){.atlas-drawing[data-th-moving=true] svg{animation:none}}
+
+/* Atlas cockpit polish; virtual display only. */
+#thAtlas .th-top strong::before{content:'';display:inline-block;width:.58rem;height:.36rem;margin-right:.45rem;background:#ffc883;border-radius:3px;box-shadow:0 0 11px #ff8e52}
+#thAtlas .th-legend{display:flex;flex-wrap:wrap;gap:.22rem .75rem;margin:.35rem 0 .58rem;color:#f0bb9c;font-size:.67rem}
+#thAtlas .th-legend b{color:#ffd39e;font-family:ui-monospace,monospace}
+#thAtlas[data-phase=garde] .th-flow,#thAtlas[data-phase=retour] .th-flow{border-color:#be7650}
+#thAtlas[data-phase=mouvement] .th-flow{border-color:#dc6c3e;box-shadow:inset 0 0 14px #9a492132}
+#thAtlas[data-phase=arret] .th-flow{border-color:#f18162}
+#thAtlas .th-actions button[data-th-stop]:focus-visible{outline:2px solid #fff3da;outline-offset:2px}
