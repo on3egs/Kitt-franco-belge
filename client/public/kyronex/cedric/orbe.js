@@ -543,11 +543,12 @@
       const age=clock-phaseAt;
       const impact=phase==='arrival'?Math.sin(Math.PI*clamp(age/FULL_ARRIVAL,0,1))**1.25:0;
       const startReply=phase==='response'&&age<.35?Math.sin(Math.PI*age/.35)*.38:0;
-      const listen=phase==='listening'&&!reduced()?.023*Math.sin(clock*5.2):0;
+      const listenInput=phase==='listening'&&!reduced()?clamp(Number(options.listenLevel?.())||0,0,1):0;
+      const listen=phase==='listening'&&!reduced()?(.017+.075*listenInput)*Math.sin(clock*5.2):0;
       const breath=reduced()?1:1+listen+.057*Math.sin(clock*1.95);
-      const v=phase==='response'&&!reduced()?volume:0, intensity=impact*.29+v*.26+startReply*.16;
+      const v=phase==='response'&&!reduced()?volume:0, intensity=impact*.29+v*.26+startReply*.16+listenInput*.34;
       g.globalCompositeOperation='lighter';
-      spriteAt(sprites.aura,cx,cy,scale*(243+v*25),.68+intensity);
+      spriteAt(sprites.aura,cx,cy,scale*(243+v*25+listenInput*54),.68+intensity);
       drawRing(true);
       for(const bucket of bins)bucket.length=0;
       for(const e of edges){
@@ -556,7 +557,7 @@
       }
       g.strokeStyle='#e65326';g.lineWidth=Math.max(.45,scale*.71);
       for(let j=0;j<bins.length;j++){
-        g.globalAlpha=.037+.032*j+(phase==='thinking'?.035:0);
+        g.globalAlpha=.037+.032*j+(phase==='thinking'?.035:0)+listenInput*.11;
         g.beginPath();for(const e of bins[j]){const a=P[e.i],b=P[e.j];g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);}g.stroke();
       }
       sorted.sort((a,b)=>P[a].z-P[b].z);
@@ -573,7 +574,7 @@
         }
       }
       drawRing(false);
-      spriteAt(sprites.core,cx,cy,(45*breath+21*impact+28*v+14*startReply)*scale,.83+intensity);
+      spriteAt(sprites.core,cx,cy,(45*breath+21*impact+28*v+14*startReply+26*listenInput)*scale,.83+intensity);
       paintBolts();
       g.globalAlpha=1;g.globalCompositeOperation='source-over';
     }
@@ -657,11 +658,12 @@
   const canvas=document.querySelector('#orb');
   if(!canvas||document.body.dataset.stage!=='kyronext+'||!window.createKittBrain)return;
   const reply=document.querySelector('#rom-reply-audio');
-  const label=document.querySelector('#orb-status');
+  const label=document.querySelector('#orb-status'), meter=document.querySelector('#cedric-mic-vu');
+  const listenLevel=()=>Math.min(1,Math.max(0,((meter?.value||0)-.033)*2.65));
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   const modes={idle:'idle',listening:'listen',arrival:'arrive',thinking:'think',response:'speak'};
   const labels={idle:'En veille',listening:'KITT écoute',arrival:'Phrase reçue',thinking:'KITT réfléchit',response:'KITT parle'};
-  const brain=window.createKittBrain(canvas,{fps:24,onPhaseChange(phase){
+  const brain=window.createKittBrain(canvas,{fps:24,listenLevel,onPhaseChange(phase){
     document.body.dataset.orbMode=modes[phase];
     canvas.dataset.phase=phase;
     if(label&&label.textContent!==labels[phase])label.textContent=labels[phase];
@@ -678,7 +680,7 @@
     if(!source||!bytes||bytes.byteLength<44||bytes.byteLength>3000000)return false;
     seenReplies.add(source);
     if(seenReplies.size>36)seenReplies.delete(seenReplies.values().next().value);
-    if(document.hidden||motion.matches)return false;
+    if(document.hidden)return false;
     pendingEnvelopes.set(source,bytes);
     while(pendingEnvelopes.size>4)pendingEnvelopes.delete(pendingEnvelopes.keys().next().value);
     if(!envelopeTask){
@@ -688,7 +690,7 @@
   }
   function scanPending(){
     envelopeTask=false;
-    if(document.hidden||motion.matches){pendingEnvelopes.clear();return;}
+    if(document.hidden){pendingEnvelopes.clear();return;}
     const next=pendingEnvelopes.entries().next().value;
     if(!next)return;
     pendingEnvelopes.delete(next[0]);
@@ -731,15 +733,15 @@
   // Sample the exact WAV under the unchanged player, at its current playback time.
   // Never reroute the player: in particular, its existing mobile unlock and ducking stay intact.
   let raw=0;
-  const signal={fftSize:32,getFloatTimeDomainData(out){
+  function replyLevel(){
     const src=reply?.currentSrc||reply?.src;
     const clip=src&&clips.get(src);
-    const audible=audioLive&&reply&&!reply.paused&&!reply.ended&&!reply.muted&&reply.volume>0;
-    raw=audible&&clip?(clip.values[Math.floor(reply.currentTime/clip.period)]||0)*reply.volume:0;
-    out.fill(raw);
-  }};
-  Object.defineProperty(window,'KyronexOrb',{configurable:true,value:{prepare,current:()=>{
-    const s=brain.getStats();return {...s,mode:modes[s.phase],raw,energy:s.volume};
+    const active=Boolean(audioLive&&reply&&!reply.paused&&!reply.ended&&!reply.muted&&reply.volume>0);
+    return {active,raw:active&&clip?(clip.values[Math.floor(reply.currentTime/clip.period)]||0)*reply.volume:0};
+  }
+  const signal={fftSize:32,getFloatTimeDomainData(out){raw=replyLevel().raw;out.fill(raw)}};
+  Object.defineProperty(window,'KyronexOrb',{configurable:true,value:{prepare,replyLevel,current:()=>{
+    const s=brain.getStats();return {...s,mode:modes[s.phase],raw,energy:s.volume,listenLevel:s.phase==='listening'?listenLevel():0};
   }}});
   function stopReplyLater(){
     audioLive=false;
