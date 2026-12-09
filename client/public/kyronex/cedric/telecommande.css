@@ -31,3 +31,9 @@
 @media(min-width:640px){#kxRemote .kx-remote-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-height:460px) and (orientation:landscape){#kxRemote .kx-remote-shell{gap:4px;padding-block:max(4px,env(safe-area-inset-top)) max(3px,env(safe-area-inset-bottom))}#kxRemoteTitle{font-size:21px}}
 html:has(#kxRemote[open]) body>main.monitor{visibility:hidden}
+#kxRemote .kx-remote-voicebar{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:1fr auto;align-items:start;gap:6px;padding:4px 0 7px;background:#1a0d18f2}
+#kxRemote .kx-remote-group-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;min-width:0}
+#kxRemote .kx-remote-group-tabs button{font:700 clamp(10px,2.7vw,13px)/1.12 system-ui;min-width:0;padding:4px 3px}
+#kxRemote #kxRemoteAudioStop{white-space:nowrap;color:#fff4ec;background:#461c25;border-color:#dc8175;font-weight:750}
+#kxRemote .kx-remote-voice-group[hidden]{display:none}
+@media(max-width:440px){#kxRemote .kx-remote-voicebar{grid-template-columns:1fr auto}#kxRemote #kxRemoteAudioStop{max-width:76px;white-space:normal;padding-inline:5px;font-size:11px}}
