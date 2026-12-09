@@ -128,8 +128,8 @@ const views=[
  ['Arrière','rear',[['Coffre',50,44,'trunk']]],
  ['Dessus','top',[['Scanner avant',16,49,'scanOn','scanOff'],['Vitre conducteur',44,70,'leftDown','leftUp'],['Vitre passager',44,30,'rightDown','rightUp'],['Coffre arrière',77,50,'trunk']]],
  ['Dessous','bottom',[]],
- ['Côté gauche','left',[['Vitre conducteur',43,22,'leftDown','leftUp'],['Verr. des portes',54,59,'lock','unlock']]],
- ['Côté droit','right',[['Vitre passager',57,22,'rightDown','rightUp'],['Verr. des portes',46,59,'lock','unlock']]]
+ ['Côté gauche','left',[['Vitre conducteur',43,10,'leftDown','leftUp'],['Verr. des portes',54,59,'lock','unlock']]],
+ ['Côté droit','right',[['Vitre passager',57,10,'rightDown','rightUp'],['Verr. des portes',46,59,'lock','unlock']]]
 ];
 // 1. Fit the moving door glass to the exact original profile, retaining the fixed quarter glass.
 const frame='M211 110L281 73H352V111Z';
