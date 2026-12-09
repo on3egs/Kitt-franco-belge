@@ -4,7 +4,7 @@
   const base=document.currentScript.src, dialog=document.querySelector('#kxVoiceBox'), box=document.querySelector('#kittVoicebox'), launch=document.querySelector('#kxVoiceBoxButton');
   if(!dialog||!box||!launch)return;
   const badge=dialog.querySelector('.kx-vb-state'), cols=[...box.querySelectorAll('.kitt-vb-col')], svg=box.querySelector('.kitt-vb-svg');
-  const mic=document.querySelector('[data-mic="special"]'), control=dialog.querySelector('.kx-vb-mic'), status=dialog.querySelector('.kx-vb-mic-state'), readout=document.querySelector('.cedric-mic-readout p');
+  const mic=document.querySelector('[data-mic="special"]'), control=dialog.querySelector('.kx-vb-mic'), status=dialog.querySelector('.kx-vb-mic-state'), readout=document.querySelector('.cedric-mic-readout p'), meter=document.querySelector('#cedric-mic-vu');
   let startedHere=false;
   let amplitude=0,timer=0;
   function rect(attrs){const n=document.createElementNS('http://www.w3.org/2000/svg','rect');Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));return n}
@@ -18,17 +18,18 @@
       led.classList.toggle('on',lit);led.classList.toggle('hot',i===1&&lit&&distance<Math.max(1,Math.ceil(count*.25)));
     })});
   }
-  function setState(active){const next=active?'speaking':'idle';if(box.dataset.state!==next){box.dataset.state=next;badge.textContent=active?'TRANSMISSION':'SYSTÈME PRÊT'}}
-  function quiet(){clearTimeout(timer);timer=0;amplitude=0;paint();setState(false)}
+  function setState(next){if(box.dataset.state!==next){box.dataset.state=next;badge.textContent={speaking:'TRANSMISSION',listening:'ÉCOUTE',idle:'SYSTÈME PRÊT'}[next]}}
+  function quiet(){clearTimeout(timer);timer=0;amplitude=0;paint();setState('idle')}
   function schedule(){if(!timer&&dialog.open&&!document.hidden)timer=setTimeout(frame,40)}
   function frame(){
     timer=0;if(!dialog.open||document.hidden){quiet();return}
     const out=window.KyronexOrb?.replyLevel();
     const rms=out?.raw||0, active=Boolean(out?.active);
-    const target=Math.pow(Math.max(0,Math.min(1,(rms-.014)/.186)),1.10);
+    const micLevel=mic?.getAttribute('aria-pressed')==='true'?Math.max(0,Math.min(1,((meter?.value||0)-.025)*2.85)):0;
+    const target=active?Math.pow(Math.max(0,Math.min(1,(rms-.014)/.186)),1.10):micLevel;
     amplitude+=(target-amplitude)*(target>amplitude?.59:.31);
-    if(!active&&amplitude<.01)amplitude=0;
-    setState(active);paint();if(active||amplitude>0)schedule();
+    if(!active&&!micLevel&&amplitude<.01)amplitude=0;
+    setState(active?'speaking':micLevel>0?'listening':'idle');paint();if(active||amplitude>0)schedule();
   }
   function updateMic(){
     const active=mic?.getAttribute('aria-pressed')==='true';
@@ -40,6 +41,7 @@
   function toggleMic(){ if(!mic)return;startedHere=mic.getAttribute('aria-pressed')!=='true';mic.click();updateMic(); }
   new MutationObserver(updateMic).observe(mic,{attributes:true,attributeFilter:['aria-pressed']});
   if(readout)new MutationObserver(updateMic).observe(readout,{childList:true,subtree:true,characterData:true});
+  if(meter)new MutationObserver(schedule).observe(meter,{attributes:true,attributeFilter:['value']});
   function open(event){
     if(dialog.open)return;
     const skin=box.querySelector('img');

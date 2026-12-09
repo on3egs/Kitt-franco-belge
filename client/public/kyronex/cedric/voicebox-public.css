@@ -64,3 +64,9 @@ body.kitt-1982[data-stage="kyronext+"] .monitor .monitor-right>#cedric-mic .cedr
 @supports(width:1cqh){#kxVoiceBox[open] #kittVoicebox{width:min(100cqw,calc((100cqh - 18px) * .75),590px)}}
 #kxVoiceBox[open] .kx-vb-mic-state{margin:2px auto 0;color:#e3c2b1;font-size:clamp(10px,2.7vw,13px);line-height:1.16;text-align:center;min-height:1.16em}
 html:has(#kxVoiceBox[open]) body>main.monitor{visibility:hidden}
+
+/* Keep the original legends in the art and accessible names on hit targets, not duplicate overlay lettering. */
+#kittVoicebox .kitt-vb-side .kitt-vb-label{position:absolute;clip-path:inset(50%);white-space:nowrap}
+#kittVoicebox .kitt-vb-window-optics,#kittVoicebox .kitt-vb-light-spill,#kittVoicebox .kitt-vb-glass-reflection{pointer-events:none}
+#kittVoicebox .kitt-vb-led.on,#kittVoicebox .kitt-vb-led.hot{stroke:url(#kittLampLensRim);stroke-width:.4}
+body.kitt-1982[data-stage="kyronext+"] :is(#stage-badge,#stage-caption){display:none!important}
