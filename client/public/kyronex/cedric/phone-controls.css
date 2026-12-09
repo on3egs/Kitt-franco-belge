@@ -1,0 +1,41 @@
+/* Cédric : conserver les mêmes contrôles et limiter les changements au rangement. */
+#cedric-tools-panel,#cedric-media-slot{display:contents}
+#cedric-tools-toggle[hidden]{display:none!important}
+.cedric-header-tools .kx-media-actions{order:1}
+.cedric-header-tools #cedric-settings-button{order:2}
+.cedric-header-tools #kxRemoteButton{order:3}
+
+@media (max-width:720px),(max-width:950px) and (hover:none) {
+  body.kitt-1982[data-stage="kyronext+"] main.monitor{
+    box-sizing:border-box;grid-template-columns:minmax(0,1fr);
+    padding-inline:max(7px,env(safe-area-inset-left)) max(7px,env(safe-area-inset-right));
+    padding-top:max(7px,env(safe-area-inset-top))
+  }
+  body.kitt-1982[data-stage="kyronext+"] .monitor :is(.monitor-bar,.monitor-screen,.monitor-right){min-inline-size:0;max-inline-size:100%}
+  body.kitt-1982[data-stage="kyronext+"] .monitor .monitor-bar{position:relative;z-index:25;margin:0;padding:0;min-height:44px}
+  body.kitt-1982[data-stage="kyronext+"] .monitor .monitor-bar .monitor-power{display:none}
+  .monitor-bar .cedric-header-tools{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.82fr) minmax(0,1fr);align-items:stretch;width:100%;gap:5px;margin:0;padding:0}
+  .monitor-bar .cedric-header-tools > :is(button,#cedric-settings-button){
+     box-sizing:border-box;min-width:0;min-height:44px;margin:0;white-space:nowrap;letter-spacing:0;padding:5px 4px;
+     text-transform:none;font-size:clamp(.72rem,2.9vw,.86rem);touch-action:manipulation
+  }
+  .cedric-header-tools #cedric-tools-toggle{color:#ffe0cc;border:1px solid #995b51;border-radius:8px;background:#231217}
+  .cedric-header-tools #cedric-tools-toggle[aria-expanded=true]{border-color:#ffb08e;background:#462129}
+  #cedric-tools-panel{display:none}
+  .cedric-header-tools[data-tools-open] #cedric-tools-panel{
+    position:absolute;z-index:30;inset:auto 0 auto auto;top:calc(100% + 6px);
+    display:grid;width:min(16rem,100%);box-sizing:border-box;padding:7px;gap:5px;
+    background:#21151af7;border:1px solid #a36961;border-radius:10px;box-shadow:0 6px 24px #000b
+  }
+  .cedric-header-tools #cedric-media-slot .kx-media-actions{display:contents}
+  .cedric-header-tools #cedric-tools-panel :is(button,#kxRemoteButton){display:block;width:100%;min-height:44px;margin:0;font-size:.84rem;text-align:left;padding:7px 10px}
+  .cedric-header-tools :is(#cedric-tools-toggle,#cedric-tools-panel button):focus-visible{outline:2px solid #ffbd80;outline-offset:1px}
+  body.kitt-1982[data-stage="kyronext+"] .monitor .monitor-right > :is(form,#cedric-mic),
+  body.kitt-1982[data-stage="kyronext+"] .monitor .cedric-mic-grid{min-inline-size:0;max-inline-size:100%}
+  body.kitt-1982[data-stage="kyronext+"] .monitor .monitor-right > form{grid-template-columns:minmax(0,1fr) auto}
+  body.kitt-1982[data-stage="kyronext+"] .monitor .monitor-right > form textarea{min-inline-size:0;width:100%;font-size:16px}
+  body.kitt-1982[data-stage="kyronext+"] .monitor .cedric-mic-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+  body.kitt-1982[data-stage="kyronext+"] .monitor .cedric-mic-grid button{
+    min-inline-size:0;min-height:44px;padding-inline:1px;font-size:clamp(.66rem,2.98vw,.8rem);white-space:nowrap
+  }
+}

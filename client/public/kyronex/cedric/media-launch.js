@@ -26,7 +26,7 @@
  for(const key of Object.keys(services)){
   const b=create('button',services[key].title,'kx-media-button');b.type='button';b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-controls',dlg.id);b.addEventListener('click',()=>open(key,b));actions.append(b);
  }
- close.addEventListener('click',()=>dlg.close());dlg.addEventListener('close',()=>invoker?.focus());
- nav.append(target,close);dlg.append(h,desc,help,nav);document.body.append(dlg);anchor.after(actions);
+ close.addEventListener('click',()=>dlg.close());dlg.addEventListener('close',()=>{if(invoker?.getClientRects().length)invoker.focus();else{const toggle=document.getElementById('cedric-tools-toggle');if(toggle&&!toggle.hidden)toggle.focus();}});
+ nav.append(target,close);dlg.append(h,desc,help,nav);document.body.append(dlg);const slot=document.getElementById('cedric-media-slot');if(slot)slot.append(actions);else anchor.after(actions);
 })();
 
