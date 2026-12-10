@@ -78,6 +78,11 @@
   }
   actions.append(b);
  }
+ const messages=create('button','🔔 Messages','kx-media-button');
+ messages.type='button';
+ messages.setAttribute('aria-label','Messages vocaux privés via Tailscale');
+ messages.addEventListener('click',()=>window.location.assign('https://cedric-desktop.tail7daf46.ts.net:10000/#messages'));
+ actions.append(messages);
  close.addEventListener('click',()=>dlg.close());dlg.addEventListener('close',()=>{if(invoker?.getClientRects().length)invoker.focus();else{const toggle=document.getElementById('cedric-tools-toggle');if(toggle&&!toggle.hidden)toggle.focus();}});
  nav.append(target,close);dlg.append(h,desc,help,nav);document.body.append(dlg);const slot=document.getElementById('cedric-media-slot');if(slot)slot.append(actions);else anchor.after(actions);
 })();
