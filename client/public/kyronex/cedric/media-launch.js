@@ -42,7 +42,7 @@
  let invoker=null;
  const services={
   satellite:{title:'Satellite',body:'Liaison audio et vidéo privée. Ouvrir la console ne lance aucun appel.',help:'Connecte-toi au réseau local du Jetson. Si le navigateur ne reconnaît pas le certificat, n’ignore pas l’avertissement.',url:'https://'+config.host+':9447/'},
-  vigilance:{title:'Vigilance',body:'Les caméras restent arrêtées. La console est réservée à l’opérateur.',help:'Sur le PC maître, ouvre d’abord le tunnel SSH privé. Sans ce tunnel, la console n’est pas accessible depuis cette page.',url:'http://127.0.0.1:'+config.localPort+'/'}
+  vigilance:{title:'Vigilance',body:'Les caméras restent arrêtées. La console est réservée à l’opérateur.',help:'Accès privé : connecte Tailscale avec le compte propriétaire sur cet appareil.',url:'https://cedric-desktop.tail7daf46.ts.net/vigilance/'}
  };
  function open(key,b){
   const info=services[key];if(!info)return false;
@@ -62,7 +62,16 @@
  }
  window.kyronextHandleVigilanceTranscript=handleVigilanceTranscript;
  for(const key of Object.keys(services)){
-  const b=create('button',services[key].title,'kx-media-button');b.type='button';b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-controls',dlg.id);if(key==='vigilance')b.setAttribute('data-vigilance-launcher','');b.addEventListener('click',()=>open(key,b));actions.append(b);
+  const b=create('button',services[key].title,'kx-media-button');b.type='button';
+  if(key==='vigilance'){
+   b.setAttribute('data-vigilance-launcher','');
+   b.setAttribute('aria-label','Vigilance : ouvrir la console privée via Tailscale');
+   b.addEventListener('click',()=>window.location.assign(services[key].url));
+  } else {
+   b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-controls',dlg.id);
+   b.addEventListener('click',()=>open(key,b));
+  }
+  actions.append(b);
  }
  close.addEventListener('click',()=>dlg.close());dlg.addEventListener('close',()=>{if(invoker?.getClientRects().length)invoker.focus();else{const toggle=document.getElementById('cedric-tools-toggle');if(toggle&&!toggle.hidden)toggle.focus();}});
  nav.append(target,close);dlg.append(h,desc,help,nav);document.body.append(dlg);const slot=document.getElementById('cedric-media-slot');if(slot)slot.append(actions);else anchor.after(actions);
