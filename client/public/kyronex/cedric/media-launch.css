@@ -12,3 +12,5 @@
 .kx-media-actions .kx-media-button:focus-visible,.kx-media-footer :focus-visible{outline:2px solid #ffbc96;outline-offset:2px}
 @media(max-width:365px){.kx-media-actions .kx-media-button{padding-inline:6px;font-size:.69rem}}
 
+
+.kx-media-actions a.kx-media-button{display:inline-flex;align-items:center;text-decoration:none;}

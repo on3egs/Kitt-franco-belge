@@ -74,6 +74,15 @@ function kxSatelliteVoice(text,{final=true}={}){
  }
  window.kyronextHandleVigilanceTranscript=handleVigilanceTranscript;
  for(const key of Object.keys(services)){
+  if(key==='satellite'){
+   const a=create('a',services.satellite.title,'kx-media-button');
+   a.href=services.satellite.url;
+   a.rel='noreferrer';
+   a.title='Accès privé : connecte Tailscale avec le compte propriétaire sur cet appareil.';
+   a.setAttribute('aria-label','Satellite : ouvrir Kyronex Link privé via Tailscale');
+   a.setAttribute('data-satellite-launcher','');
+   actions.append(a);continue;
+  }
   const b=create('button',services[key].title,'kx-media-button');b.type='button';
   if(key==='vigilance'){
    b.setAttribute('data-vigilance-launcher','');
@@ -84,10 +93,6 @@ function kxSatelliteVoice(text,{final=true}={}){
     launch.action=new URL('launch',services.vigilance.url).href;
     document.body.append(launch);launch.submit();
    });
-  } else {
-   if(key==='satellite')b.setAttribute('data-satellite-launcher','');
-   b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-controls',dlg.id);
-   b.addEventListener('click',()=>open(key,b));
   }
   actions.append(b);
  }
