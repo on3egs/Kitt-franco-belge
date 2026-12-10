@@ -1,3 +1,29 @@
+/* Confirmed speech only; the caller owns panel state and privacy controls. */
+(function(root){
+  'use strict';
+  const OPEN=/^(?:(?:affiche|ouvre|active|lance|donne|execute|mets|met|montre|demarre|enclenche|allume|sors|charge|bascule|passe|accede|appelle|presente|visualise|selectionne|afficher|ouvrir|activer|lancer|donner|executer|mettre|montrer|demarrer|enclencher|charger|acceder|passer|basculer|je veux voir|je veux ouvrir|je voudrais voir|je voudrais ouvrir)(?: moi)?(?: en| au| a| vers| sur)? )?(?:(?:l |la |le |du |en )?(?:(?:mode|page|ecran|interface|panneau|menu|console)(?: de la| de| d)? )?)?vigil(?:a|e)nce$/;
+  const CLOSE=/^(?:back|go back|revenir en arriere|retourner en arriere|retour|retourne|reviens|arrête|arrete|arret|stop|quitte|ferme|annule|termine|ca arrete|ca s arrete|quand ca arrete|quand ca s arrete|page precedente|menu precedent|ecran precedent|accueil|menu principal|page d accueil|(?:retour|retourne|reviens|ramene moi|revenir|revenir en arriere|retourner|retourner en arriere|repasse|repasser|va|aller) (?:en arriere|a l accueil|a la page d accueil|au menu principal|a la page precedente|sur l index|sur index html|sur l index html|au chat|a la conversation|au debut|au menu|a l ecran principal)|(?:arrete|stoppe|desactive|quitte|ferme|coupe|annule|termine)(?: le| la| l)?(?: mode| page| ecran| interface| panneau| console)? vigilance)$/;
+  const polite=/^(?:(?:kitt|kit|jo|joe|dis|ok|hey|bonjour|salut|s il te plait|s il vous plait|peux tu me|peux tu|pourrais tu me|pourrais tu|pourriez vous me|pourriez vous|tu peux me|tu peux|tu pourrais me|tu pourrais|peut on|on peut|est ce que tu peux me|est ce que tu peux) )+/;
+  function normalize(value){
+    if(typeof value!=='string'||value.length>240)return '';
+    return value.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
+      .replace(/[^a-z0-9]+/g,' ').trim()
+      .replace(polite,'')
+      .replace(/(?: s il te plait| s il vous plait| stp| svp| merci)+$/,'')
+      .trim();
+  }
+  function vigilanceCommand(value,{panelOpen=false,final=true}={}){
+    if(final!==true)return null;
+    const phrase=normalize(value);
+    if(!phrase)return null;
+    if(panelOpen&&CLOSE.test(phrase))return 'home';
+    if(OPEN.test(phrase))return 'open';
+    return null;
+  }
+  if(typeof module==='object'&&module.exports)module.exports=vigilanceCommand;
+  else root.kyronextVigilanceCommand=vigilanceCommand;
+})(typeof globalThis==='object'?globalThis:this);
+
 
 /* Public navigation only: the actual media endpoints stay on the private network. */
 (() => {
@@ -23,8 +49,20 @@
   invoker=b||document.activeElement;h.textContent=info.title;desc.textContent=info.body;help.textContent=info.help;
   target.href=info.url;if(!dlg.open)dlg.showModal();close.focus();return true;
  }
+ function handleVigilanceTranscript(text) {
+  const panelOpen=dlg.open&&h.textContent===services.vigilance.title;
+  const action=window.kyronextVigilanceCommand?.(text,{panelOpen,final:true});
+  if(action==='home'&&panelOpen){dlg.close();return true;}
+  if(action==='open'){
+   // An access sheet only. Do not fetch a console or open/arm any camera.
+   if(!dlg.open)open('vigilance',actions.querySelector('[data-vigilance-launcher]'));
+   return !dlg.open ? false : h.textContent===services.vigilance.title;
+  }
+  return false;
+ }
+ window.kyronextHandleVigilanceTranscript=handleVigilanceTranscript;
  for(const key of Object.keys(services)){
-  const b=create('button',services[key].title,'kx-media-button');b.type='button';b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-controls',dlg.id);b.addEventListener('click',()=>open(key,b));actions.append(b);
+  const b=create('button',services[key].title,'kx-media-button');b.type='button';b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-controls',dlg.id);if(key==='vigilance')b.setAttribute('data-vigilance-launcher','');b.addEventListener('click',()=>open(key,b));actions.append(b);
  }
  close.addEventListener('click',()=>dlg.close());dlg.addEventListener('close',()=>{if(invoker?.getClientRects().length)invoker.focus();else{const toggle=document.getElementById('cedric-tools-toggle');if(toggle&&!toggle.hidden)toggle.focus();}});
  nav.append(target,close);dlg.append(h,desc,help,nav);document.body.append(dlg);const slot=document.getElementById('cedric-media-slot');if(slot)slot.append(actions);else anchor.after(actions);

@@ -269,6 +269,11 @@
       else{reset(t);t.hintAt=performance.now()+2000;say(retry);}
       return;
     }
+    if(window.kyronextHandleVigilanceTranscript?.(phrase)){
+      if(t.mode==='standard'||t.mode==='auto')stop('Commande Vigilance traitée · micro coupé.');
+      else{reset(t);say('Commande Vigilance traitée · micro toujours actif.');}
+      return;
+    }
     t.pending=phrase;
     t.releaseDeadline=Date.now()+33000;
     clearTimeout(t.timer);
