@@ -41,7 +41,7 @@
  const close=create('button','Fermer');close.type='button';
  let invoker=null;
  const services={
-  satellite:{title:'Satellite',body:'Liaison audio et vidéo privée. Ouvrir la console ne lance aucun appel.',help:'Connecte-toi au réseau local du Jetson. Si le navigateur ne reconnaît pas le certificat, n’ignore pas l’avertissement.',url:'https://'+config.host+':9447/'},
+  satellite:{title:'Satellite',body:'Liaison audio et vidéo privée. Ouvrir la console ne lance aucun appel.',help:'Accès privé : connecte Tailscale avec le compte propriétaire sur cet appareil.',url:'https://cedric-desktop.tail7daf46.ts.net:10000/'},
   vigilance:{title:'Vigilance',body:'Les caméras restent arrêtées. La console est réservée à l’opérateur.',help:'Accès privé : connecte Tailscale avec le compte propriétaire sur cet appareil.',url:'https://cedric-desktop.tail7daf46.ts.net/vigilance/'}
  };
  function open(key,b){
