@@ -487,7 +487,26 @@ const PILOTS = [
             defense: 8,
             energy: 6
         }
-    }
+    },
+    {
+        id: 'geoffrey-mignon',
+        name: 'Geoffrey Mignon',
+        call: 'Geoffrey',
+        portrait: '/static/games/space_invaders_pro/assets/portraits/geoffrey-mignon.webp',
+        ship: '/static/games/space_invaders_pro/assets/ships/cedric.png',
+        shipColor: '#42d8eb',
+        secondaryColor: '#74efff',
+        specialAbility: 'Shield',
+        specialDescription: 'Bouclier tactique',
+        specialDuration: 7000,
+        specialCooldown: 18000,
+        fireRate: 280,
+        baseHealth: 100,
+        story: 'Pilote F.L.A.G. en mission de reconnaissance.',
+        unlocked: true,
+        price: 0,
+        stats: {speed: 8, damage: 8, defense: 8, energy: 8}
+    },
 ];
 
 // ═══════════════════════════════════════════════════════════════
