@@ -269,6 +269,11 @@
       else{reset(t);t.hintAt=performance.now()+2000;say(retry);}
       return;
     }
+    if(window.kyronextHandleSatelliteTranscript?.(phrase)){
+      if(t.mode==='standard'||t.mode==='auto')stop('Satellite privé ouvert · micro coupé.');
+      else{reset(t);say('Satellite privé · ouvre la console pour continuer.');}
+      return;
+    }
     if(window.kyronextHandleVigilanceTranscript?.(phrase)){
       if(t.mode==='standard'||t.mode==='auto')stop('Commande Vigilance traitée · micro coupé.');
       else{reset(t);say('Commande Vigilance traitée · micro toujours actif.');}

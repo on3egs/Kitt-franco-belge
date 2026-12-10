@@ -49,6 +49,18 @@
   invoker=b||document.activeElement;h.textContent=info.title;desc.textContent=info.body;help.textContent=info.help;
   target.href=info.url;if(!dlg.open)dlg.showModal();close.focus();return true;
  }
+function kxSatelliteVoice(text,{final=true}={}){
+ if(!final||typeof text!=='string'||text.length>180)return false;
+ const s=text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()
+ .replace(/^(?:(?:kitt|kit|karr|jo|joe|dis|ok|salut|bonjour|peux tu|pourrais tu|tu peux) )+/,'')
+ .replace(/(?: s il te plait| s il vous plait| stp| merci)+$/,'').trim();
+ if(/^(?:kironex|kyronex|kironext|kyronext) links?$/.test(s)||/^(?:actif tyrannique links?|non qui renait links?)$/.test(s))return true;
+ return /^(?:active|activer|ouvre|ouvrir|lance|lancer|affiche|afficher|montre|montrer|demarre|demarrer|va sur) (?:moi )?(?:(?:le|la|l) )?(?:(?:mode |page |carte |interface |menu |systeme |liaison |communication |console )?satellit(?:e|aire)|(?:kironex|kyronex|kironext|kyronext) links?)$/.test(s);
+}
+ window.kyronextHandleSatelliteTranscript=(text)=>{
+   if(!kxSatelliteVoice(text))return false;
+   return open('satellite',actions.querySelector('[data-satellite-launcher]'));
+ };
  function handleVigilanceTranscript(text) {
   const panelOpen=dlg.open&&h.textContent===services.vigilance.title;
   const action=window.kyronextVigilanceCommand?.(text,{panelOpen,final:true});
@@ -73,6 +85,7 @@
     document.body.append(launch);launch.submit();
    });
   } else {
+   if(key==='satellite')b.setAttribute('data-satellite-launcher','');
    b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-controls',dlg.id);
    b.addEventListener('click',()=>open(key,b));
   }
