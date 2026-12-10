@@ -65,8 +65,13 @@
   const b=create('button',services[key].title,'kx-media-button');b.type='button';
   if(key==='vigilance'){
    b.setAttribute('data-vigilance-launcher','');
-   b.setAttribute('aria-label','Vigilance : ouvrir la console privée via Tailscale');
-   b.addEventListener('click',()=>window.location.assign(services[key].url));
+   b.setAttribute('aria-label','Vigilance : démarrer l’aperçu privé via Tailscale');
+   b.addEventListener('click',(event)=>{
+    if(!event.isTrusted)return;
+    const launch=create('form');launch.hidden=true;launch.method='post';launch.target='_self';
+    launch.action=new URL('launch',services.vigilance.url).href;
+    document.body.append(launch);launch.submit();
+   });
   } else {
    b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-controls',dlg.id);
    b.addEventListener('click',()=>open(key,b));
