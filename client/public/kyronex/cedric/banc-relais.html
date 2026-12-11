@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-T/3TEhJ7URLMIFQyB4ois0VkBICIGmbhshJ688k+rLQ='; style-src 'sha256-21i9/wikXVziqtGs2OykuddqiulkBT6gxst9W0Gs3oE='; img-src data:; connect-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-T/3TEhJ7URLMIFQyB4ois0VkBICIGmbhshJ688k+rLQ=' 'sha256-T4DzBzIFrBArefznqxwAYW4guXsv9EuyVsgxh6hWGWc='; style-src 'sha256-21i9/wikXVziqtGs2OykuddqiulkBT6gxst9W0Gs3oE=' 'sha256-e1oxZOSbdDQ5Qihz7rvoyqayUKiMVXTNj9PtRkDWINE='; img-src data:; connect-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
 <title>Banc de relais · Cédric · Kyronext</title><style>:root{color-scheme:dark;--bg:#10060b;--panel:#1b1019;--line:#5b343a;--ink:#ffebdb;--muted:#c7a8a4;--accent:#ff845d;--hot:#ff4d35;--ok:#a5ffd1;--accent-rgb:255,132,93}
 body.rv{--bg:#0e0908;--panel:#1b1510;--line:#574435;--ink:#fff1d2;--muted:#cbb59b;--accent:#ffc478;--hot:#ff633b;--ok:#b5edbf;--accent-rgb:255,196,120}
 *{box-sizing:border-box}body{margin:0;color:var(--ink);background:radial-gradient(ellipse at 50% 2%,rgba(var(--accent-rgb),.14),transparent 54%),var(--bg);font: 15px/1.45 system-ui,sans-serif;min-height:100vh}main{max-width:1450px;margin:auto;padding:clamp(12px,2.4vw,36px)}header{display:flex;align-items:end;justify-content:space-between;gap:14px;padding:0 0 16px;border-bottom:1px solid var(--line);margin-bottom:18px}h1,h2,.eyebrow,.channel,.tag,.counter{font-family:"Eurostile","Orbitron","Bahnschrift",system-ui,sans-serif;letter-spacing:.08em}h1{font-size:clamp(27px,4vw,52px);margin:4px 0;line-height:1.04;text-transform:uppercase}h2{font-size:17px;margin:0;text-transform:uppercase}.eyebrow,.tag,.channel{font-size:11px;font-weight:750;text-transform:uppercase}.eyebrow{color:var(--accent)}p{margin:6px 0;color:var(--muted)}.tag{display:inline-flex;align-items:center;gap:8px;color:var(--ok);border:1px solid #65af8277;padding:8px 11px;border-radius:4px;white-space:nowrap;align-self:start}.tag:before{content:'';border-radius:50%;width:7px;height:7px;background:var(--ok);box-shadow:0 0 9px var(--ok)}
@@ -82,7 +82,160 @@ main{padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(18px,env(
 #bench-sound{white-space:nowrap;min-height:44px;padding:0 10px}
 #bench-sound[aria-pressed=true]{color:var(--ink);background:var(--panel);border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
 #bench-sound:focus-visible{outline-offset:2px}
-</style></head>
+</style><style>
+/* Habillage commun aux deux bancs de simulation. */
+body.kx-bench-cockpit {
+  background:
+    radial-gradient(ellipse at 42% -20%, rgba(var(--accent-rgb), .23), transparent 49%),
+    radial-gradient(ellipse at 100% 35%, rgba(var(--accent-rgb), .07), transparent 41%),
+    #080a11;
+}
+.kx-bench-cockpit header {
+  padding: clamp(14px, 3vw, 29px);
+  border: 1px solid rgba(var(--accent-rgb), .28);
+  border-radius: 17px;
+  background: linear-gradient(125deg, #1a131cf2, #0b0e19e0);
+  box-shadow: 0 16px 42px #0005, inset 0 1px #fff1;
+}
+.kx-bench-cockpit header h1 {
+  font-size: clamp(26px, 5vw, 55px);
+  letter-spacing: -.055em;
+  line-height: 1.02;
+  margin: .25em 0;
+  color: #fff6f5;
+}
+.kx-bench-cockpit .layout .panel {
+  border-radius: 13px;
+  background-color: #11121de3;
+  box-shadow: 0 14px 36px #0004, inset 0 1px #fff1;
+}
+.kx-bench-cockpit .relay {
+  border-radius: 8px;
+  background: linear-gradient(150deg, #20202de0, #0b0d17f2);
+}
+.kx-bench-cockpit button:focus-visible,
+.kx-bench-cockpit a:focus-visible {
+  outline: 2px solid #fff4e8;
+  outline-offset: 3px;
+}
+.kx-relay-dock {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(220px, 1fr);
+  align-items: center;
+  gap: clamp(13px, 3vw, 36px);
+  margin: 0 0 15px;
+  border: 1px solid rgba(var(--accent-rgb), .36);
+  border-radius: 14px;
+  padding: clamp(14px, 2.8vw, 28px);
+  background: linear-gradient(120deg, #10111bf5 4%, #170f1caa 69%, #131522d4);
+  box-shadow: 0 12px 48px #0006, inset 0 1px #fff1;
+}
+.kx-relay-dock::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: repeating-linear-gradient(90deg, transparent 0 33px, #b3b0d10d 33px 34px);
+}
+.kx-relay-dock-art {
+  position: absolute;
+  z-index: -2;
+  width: min(96%, 750px);
+  right: -14%;
+  top: 50%;
+  transform: translateY(-50%);
+  opacity: .20;
+  filter: saturate(.40) contrast(1.13);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 48%);
+  pointer-events: none;
+}
+.kx-relay-dock-copy { min-width: 0; }
+.kx-relay-dock-copy small {
+  color: var(--accent);
+  font-size: .73rem;
+  font-weight: 750;
+  letter-spacing: .14em;
+}
+.kx-relay-dock-copy h2 {
+  margin: .18em 0 .30em;
+  color: #f9f2f9;
+  font-size: clamp(19px, 3.3vw, 31px);
+  letter-spacing: -.045em;
+}
+.kx-relay-dock-status {
+  min-height: 2.6em;
+  color: #e8deeb;
+  font-size: clamp(12px, 1.8vw, 14px);
+  margin: 0;
+  line-height: 1.35;
+}
+.kx-relay-dock-board {
+  width: min(100%, 410px);
+  justify-self: center;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0,1fr));
+  gap: 5px;
+  position: relative;
+  transform-origin: center;
+  transform: perspective(420px) rotateX(19deg) rotateY(-7deg);
+  padding: 9px;
+  border: 1px solid #656575;
+  border-radius: 10px;
+  background:
+    repeating-linear-gradient(0deg,#242733 0 4px,#171921 4px 8px);
+  box-shadow: 0 5px #0e1016, 0 7px #373744, 0 15px 25px #000b;
+}
+.kx-relay-dock-chip {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 33px;
+  border: 1px solid #6a6777;
+  border-top-color: #9c97a4;
+  border-radius: 4px;
+  background: linear-gradient(#343342, #171922);
+  color: #e0dae4;
+  font: 750 clamp(9px, 1.3vw, 12px)/1 ui-monospace, monospace;
+  box-shadow: 0 3px #070914, inset 0 1px #fff1;
+  transition: transform .18s ease, box-shadow .22s ease, border-color .2s ease;
+}
+.kx-relay-dock-chip::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  border-radius: 50%;
+  background: #9792a5;
+  box-shadow: 0 0 0 1px #030306;
+}
+.kx-relay-dock-chip.is-live {
+  transform: translateY(-3px) scale(1.04);
+  color: #fff;
+  border-color: var(--accent);
+  background: linear-gradient(155deg, rgba(var(--accent-rgb), .53), #1e131b);
+  box-shadow: 0 4px #0f090c, 0 0 18px rgba(var(--accent-rgb), .56);
+}
+.kx-relay-dock-chip.is-live::after {
+  background: #fff2dd;
+  box-shadow: 0 0 7px 2px var(--accent);
+}
+@media (max-width: 560px) {
+  .kx-relay-dock { grid-template-columns: minmax(0,1fr); gap: 9px; }
+  .kx-relay-dock-status { min-height: 0; }
+  .kx-relay-dock-board { gap: 4px; padding: 6px; transform: perspective(550px) rotateX(10deg); }
+  .kx-relay-dock-chip { min-height: 27px; }
+  .kx-relay-dock-chip::after { width: 3px; height: 3px; top: 3px; right: 3px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kx-relay-dock-board, .kx-relay-dock-chip.is-live { transform: none; }
+  .kx-relay-dock-chip { transition: none; }
+}</style>
+</head>
 <body class="cedric"><main><a class="back" href="./">← Retour au chat</a><header><div><div class="eyebrow">Kyronext Systems · CÉDRIC / BRAISE</div><h1>Banc de relais</h1><p>Cédric · Tableau de bord K2000</p></div><div class="tag">Simulation uniquement</div></header><nav class="bench-jumps" aria-label="Aller à une section"><a href="#plan-title">Plan K2000</a><a href="#relays-title">Sorties simulées</a></nav>
 <div class="bench-strip"><p><strong>Simulation locale</strong><span>16 sorties · aucun véhicule connecté</span></p><button id="reset-top" type="button" class="reset">STOP simulation</button></div><div class="layout"><section class="panel map-panel" aria-labelledby="plan-title"><div class="panel-heading"><h2 id="plan-title">Atlas K2000</h2><span class="counter">06 ZONES</span></div>
 <div class="filters" role="group" aria-label="Filtrer les points interactifs du plan"><button type="button" data-face="all" aria-pressed="true">Tout voir</button><button type="button" data-face="front" aria-pressed="false">Avant</button><button type="button" data-face="rear" aria-pressed="false">Arrière</button><button type="button" data-face="left" aria-pressed="false">Gauche</button><button type="button" data-face="right" aria-pressed="false">Droite</button><button type="button" data-face="top" aria-pressed="false">Dessus</button><button type="button" data-face="bottom" aria-pressed="false">Dessous</button></div>
@@ -354,4 +507,77 @@ main{padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(18px,env(
  addEventListener('pagehide',disarm);
  refresh();
 })();
-</script></body></html>
+</script><script>
+(() => {
+  'use strict';
+  function mountCockpit() {
+    const strip = document.querySelector('.bench-strip');
+    const grid = document.getElementById('relays');
+    if (!strip || !grid) return;
+    const relays = [...grid.querySelectorAll('button.relay[data-relay]')];
+    if (!relays.length) return;
+    const element = (tag, cls, text) => {
+      const node = document.createElement(tag);
+      if (cls) node.className = cls;
+      if (text) node.textContent = text;
+      return node;
+    };
+    const dock = element('section', 'kx-relay-dock');
+    dock.setAttribute('aria-labelledby', 'kx-relay-dock-title');
+    const copy = element('div', 'kx-relay-dock-copy');
+    const title = element('h2', '', 'Tableau des relais');
+    title.id = 'kx-relay-dock-title';
+    const status = element('p', 'kx-relay-dock-status');
+    status.setAttribute('role', 'status');
+    status.setAttribute('aria-atomic', 'true');
+    copy.append(element('small', '', 'K2000 · CIRCUIT SIMULÉ'), title, status);
+    const board = element('div', 'kx-relay-dock-board');
+    board.setAttribute('aria-hidden', 'true');
+    const art = document.querySelector('#map img');
+    if (art) {
+      const backdrop = element('img', 'kx-relay-dock-art');
+      backdrop.src = art.currentSrc || art.src;
+      backdrop.alt = '';
+      backdrop.setAttribute('aria-hidden', 'true');
+      dock.append(backdrop);
+    }
+    const cells = relays.map(relay => {
+      const number = String(relay.dataset.relay).padStart(2, '0');
+      const tile = element('span', 'kx-relay-dock-chip', 'R' + number);
+      board.append(tile);
+      return { relay, tile, live: false };
+    });
+    dock.append(copy, board);
+    strip.after(dock);
+    document.body.classList.add('kx-bench-cockpit');
+    let initial = true;
+    function reflectState() {
+      const changes = [];
+      let active = 0;
+      for (const cell of cells) {
+        const isOn = cell.relay.getAttribute('aria-pressed') === 'true';
+        if (isOn) active++;
+        if (isOn === cell.live) continue;
+        cell.live = isOn;
+        cell.tile.classList.toggle('is-live', isOn);
+        changes.push(cell);
+      }
+      if (!initial && !changes.length) return;
+      initial = false;
+      const summary = active ? active + (active === 1 ? ' sortie active' : ' sorties actives') : 'Circuit au repos';
+      const last = changes.at(-1);
+      const label = last?.relay.getAttribute('aria-label');
+      const detail = changes.length === 1 && label ? ' · ' + label + (last.live ? ' : marche' : ' : arrêt') : '';
+      const next = summary + detail;
+      if (status.textContent !== next) status.textContent = next;
+    }
+    reflectState();
+    new MutationObserver(reflectState).observe(grid, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mountCockpit, { once: true });
+  } else {
+    mountCockpit();
+  }
+})();</script>
+</body></html>
