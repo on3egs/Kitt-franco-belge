@@ -23,12 +23,9 @@ function initFallback2D() {
 
     function resize() {
         const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-        const width = Math.max(320, window.innerWidth);
-        const height = Math.max(240, window.innerHeight);
+        const { width, height } = getGameViewportSize(canvas);
         canvas.width = Math.round(width * dpr);
         canvas.height = Math.round(height * dpr);
-        canvas.style.width = `${width}px`;
-        canvas.style.height = `${height}px`;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
@@ -52,6 +49,8 @@ function initFallback2D() {
     }
 
     function setScreen(screen) {
+        document.body.classList.toggle('race-mobile-controls', screen === 'race');
+        if (screen !== 'race') fallback.keys.clear();
         menu.classList.toggle('hidden', screen !== 'menu');
         hud.classList.toggle('hidden', screen !== 'race');
         pauseMenu.classList.toggle('hidden', screen !== 'pause');
@@ -97,12 +96,13 @@ function initFallback2D() {
         setScreen('results');
     }
 
-    function pauseRace() {
+    function pauseRace(focusResume = true) {
         if (!fallback.active) return;
         paused = !paused;
         fallback.keys.clear();
         state = paused ? 'paused' : 'racing';
         setScreen(paused ? 'pause' : 'race');
+        if (paused && focusResume) document.getElementById('btn-resume')?.focus({ preventScroll: true });
     }
 
     function roadCenter(t, width) {
@@ -248,21 +248,29 @@ function initFallback2D() {
         requestAnimationFrame(frame);
     }
 
-    window.addEventListener('resize', resize);
+    observeGameViewport(canvas, resize);
     const isGameInput = e => !!e.target?.matches?.('input, textarea, select, [contenteditable="true"]');
     window.addEventListener('keydown', e => {
-        if (isGameInput(e)) return;
+        if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || isGameInput(e)) return;
+        if ((e.code === 'Space' || e.code === 'Enter') && e.target?.closest?.('button, a[href], [role="button"]')) return;
         const controlled = ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code);
-        if (controlled && fallback.active) e.preventDefault();
+        if (controlled && state === 'racing') e.preventDefault();
         fallback.keys.add(e.code);
-        if (e.code === 'Escape') pauseRace();
+        if (e.code === 'Escape' && !e.repeat) pauseRace();
         if (e.code === 'KeyP' && !e.repeat) document.getElementById('btn-music')?.click();
         if (e.code === 'KeyR' && state === 'finished') startRace(fallback.level);
         if ((e.code === 'KeyX' || e.code === 'KeyF') && fallback.active) beep(1040,.12,'sawtooth');
     });
     window.addEventListener('keyup', e => fallback.keys.delete(e.code));
-    window.addEventListener('blur', () => fallback.keys.clear());
-    document.addEventListener('visibilitychange', () => { if (document.hidden) fallback.keys.clear(); });
+    const suspendDriving = () => {
+        if (state === 'racing') pauseRace(false);
+        else fallback.keys.clear();
+    };
+    window.addEventListener('blur', suspendDriving);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) suspendDriving(); });
+    document.getElementById('btn-race-pause')?.addEventListener('click', () => {
+        if (state === 'racing') pauseRace();
+    });
     document.getElementById('btn-level1').addEventListener('click', () => startRace(1));
     document.getElementById('btn-level2').addEventListener('click', () => startRace(2));
     document.getElementById('btn-level3').addEventListener('click', () => startRace(3));

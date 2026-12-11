@@ -16,7 +16,7 @@
 const LOW_POWER_MODE = window.matchMedia?.('(pointer: coarse)').matches || window.innerWidth < 700;
 let lowPowerRenderFrame = 0;
 let lowPowerVisualTime = 0;
-let resizeFrame = 0;
+let disposeViewportObserver = () => {};
 
 // ============================================
 // CONFIGURATION
@@ -845,6 +845,7 @@ function markShared(mat) {
 window.addEventListener('DOMContentLoaded', init);
 
 function init() {
+    setupStandaloneFullscreen();
     if (new URLSearchParams(location.search).get('mode')==='2d' || !window.THREE || !window.CANNON || !checkWebGL()) {initFallback2D();return;}
     console.log('🚗 KITT STUNT RACING v7 - Initialisation');
     console.log('%cBy Manix - KITT FRANCO BELGE', 'color:#ff0000');
@@ -1012,8 +1013,8 @@ function initThreeJS() {
         powerPreference: 'high-performance',
         preserveDrawingBuffer: forceTickMode   // requis pour les captures de test
     });
-    renderer.setSize(viewport.width, viewport.height);
     renderer.setPixelRatio(LOW_POWER_MODE ? 1 : Math.min(window.devicePixelRatio || 1, 1.25));
+    renderer.setSize(viewport.width, viewport.height, false);
     renderer.shadowMap.enabled = !LOW_POWER_MODE;
     renderer.shadowMap.type = THREE.PCFShadowMap;
 
@@ -1063,13 +1064,10 @@ function initThreeJS() {
     fill.position.set(-80, 60, -60);
     scene.add(fill);
 
-    window.addEventListener('resize', onWindowResize);
-    window.addEventListener('orientationchange', onWindowResize, { passive:true });
-    window.visualViewport?.addEventListener('resize', onWindowResize, { passive:true });
+    observeGameViewport(renderer.domElement, onWindowResize);
 }
 
-function getGameViewportSize() {
-    const canvas = document.getElementById('game-canvas');
+function getGameViewportSize(canvas = document.getElementById('game-canvas')) {
     const rect = canvas?.getBoundingClientRect();
     const width = Math.round(rect?.width || document.documentElement.clientWidth || window.innerWidth);
     const height = Math.round(rect?.height || document.documentElement.clientHeight || window.innerHeight);
@@ -1085,20 +1083,68 @@ function checkWebGL() {
     }
 }
 
+function observeGameViewport(canvas, resize) {
+    disposeViewportObserver();
+    let frame = 0;
+    const schedule = () => {
+        cancelAnimationFrame(frame);
+        // Attendre la mise en page de l’iframe et la fin du changement d’orientation.
+        frame = requestAnimationFrame(() => { frame = requestAnimationFrame(resize); });
+    };
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(schedule) : null;
+    observer?.observe(canvas);
+    const targets = [
+        [window, 'resize'],
+        [window, 'orientationchange'],
+        [window.visualViewport, 'resize'],
+        [document, 'fullscreenchange'],
+        [document, 'webkitfullscreenchange'],
+    ];
+    targets.forEach(([target, event]) => target?.addEventListener(event, schedule));
+    disposeViewportObserver = () => {
+        observer?.disconnect();
+        cancelAnimationFrame(frame);
+        targets.forEach(([target, event]) => target?.removeEventListener(event, schedule));
+    };
+}
+
 function onWindowResize() {
-    if (!camera || !renderer) return;
-    cancelAnimationFrame(resizeFrame);
-    resizeFrame = requestAnimationFrame(() => {
-        // Sur Safari iOS, visualViewport peut encore avoir ses dimensions
-        // portrait au premier frame de rotation. Relire la boîte du canvas au
-        // frame suivant évite de garder un rendu à moitié écran.
-        resizeFrame = requestAnimationFrame(() => {
-            const { width, height } = getGameViewportSize();
-            camera.aspect = width / height;
-            camera.updateProjectionMatrix();
-            // Le canvas est dimensionné par CSS : pas d'écriture de style.
-            renderer.setSize(width, height, false);
-        });
+    const { width, height } = getGameViewportSize(renderer.domElement);
+    const dpr = LOW_POWER_MODE ? 1 : Math.min(window.devicePixelRatio || 1, 1.25);
+    if (renderer.getPixelRatio() !== dpr) renderer.setPixelRatio(dpr);
+    if (camera.aspect !== width / height) {
+        camera.aspect = width / height;
+        camera.updateProjectionMatrix();
+    }
+    const canvas = renderer.domElement;
+    if (canvas.width !== Math.floor(width * dpr) || canvas.height !== Math.floor(height * dpr)) {
+        renderer.setSize(width, height, false);
+    }
+}
+
+function setupStandaloneFullscreen() {
+    const button = document.getElementById('btn-standalone-fullscreen');
+    const root = document.documentElement;
+    const request = root.requestFullscreen || root.webkitRequestFullscreen;
+    if (!button || window !== window.top || !request) return;
+    const isFullscreen = () => Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    const synchronize = () => {
+        const active = isFullscreen();
+        button.textContent = active ? 'Quitter le plein écran' : '⛶ PLEIN ÉCRAN';
+        button.setAttribute('aria-pressed', String(active));
+    };
+    button.hidden = false;
+    synchronize();
+    document.addEventListener('fullscreenchange', synchronize);
+    document.addEventListener('webkitfullscreenchange', synchronize);
+    button.addEventListener('click', async () => {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        try {
+            if (isFullscreen()) await exit?.call(document);
+            else await request.call(root);
+        } catch {
+            document.getElementById('fullscreen-status').textContent = 'Le navigateur n’a pas activé le plein écran.';
+        }
     });
 }
 
@@ -3249,26 +3295,29 @@ function updateMusicButtons(on) {
 // ============================================
 function setupControls() {
     window.addEventListener('keydown', (e) => {
-        if (e.target && (e.target.matches('input, textarea, select') || e.target.isContentEditable)) return;
+        if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+        const target = e.target instanceof Element ? e.target : null;
+        if (target?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
+        if ((e.code === 'Space' || e.code === 'Enter') && target?.closest('button, a[href], [role="button"]')) return;
         keys[e.code] = true;
 
-        if (e.code === 'Space') e.preventDefault();
+        if (state === 'racing' && (e.code === 'Space' || e.code.startsWith('Arrow'))) e.preventDefault();
 
         // Musique : partout
         if (e.code === 'KeyP' && !e.repeat) toggleMusic();
 
         if (state === 'racing') {
-            if (e.code === 'Space') activateTurbo();
+            if (e.code === 'Space' && !e.repeat) activateTurbo();
             if (e.code === 'KeyQ' && !e.repeat) toggleSPM();
             if (e.code === 'KeyF') e.preventDefault(); // tir maintenu, cadence limitée dans updateKarrCombat
-            if (e.code === 'KeyX') activateScanner();
-            if (e.code === 'KeyR') {
+            if (e.code === 'KeyX' && !e.repeat) activateScanner();
+            if (e.code === 'KeyR' && !e.repeat) {
                 respawnCar();
                 showMessage('Retour au checkpoint');
             }
-            if (e.code === 'Escape') pauseGame();
+            if (e.code === 'Escape' && !e.repeat) pauseGame();
         } else if (state === 'paused') {
-            if (e.code === 'Escape') resumeGame();
+            if (e.code === 'Escape' && !e.repeat) resumeGame();
         } else if (state === 'finished') {
             if (e.code === 'KeyR') startRace();
             if (e.code === 'KeyM') backToMenu();
@@ -3311,8 +3360,15 @@ function setupControls() {
     window.addEventListener('keyup', (e) => {
         keys[e.code] = false;
     });
-    window.addEventListener('blur',()=>{clearDriveInputs();if(state==='racing')pauseGame()});
-    document.addEventListener('visibilitychange',()=>{if(document.hidden){clearDriveInputs();if(state==='racing')pauseGame()}});
+    const suspendDriving = () => {
+        if (state === 'racing') pauseGame(false);
+        else clearDriveInputs();
+    };
+    window.addEventListener('blur', suspendDriving);
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) suspendDriving();
+    });
+    document.getElementById('btn-race-pause')?.addEventListener('click', () => pauseGame());
     setupMobileControls();
 }
 
@@ -3377,7 +3433,7 @@ if (mobileTurboBar) {
     mobileTurboBar.addEventListener('keydown', (event) => {
         if (event.code === 'Enter' || event.code === 'Space') {
             event.preventDefault();
-            activateTurbo();
+            if (!event.repeat) activateTurbo();
         }
     });
 }
@@ -3811,13 +3867,14 @@ function beginRacing() {
     showTutorialCoach();
 }
 
-function pauseGame() {
+function pauseGame(focusResume = true) {
     if (state !== 'racing') return;
     paused = true;
     state = 'paused';
     setMobileControlsVisible(false);
     stopAllAudio();                 // arrêt total : moteur + musique + WebAudio + voix
     document.getElementById('pause-menu').classList.remove('hidden');
+    if (focusResume) document.getElementById('btn-resume')?.focus({ preventScroll: true });
 }
 
 function resumeGame() {

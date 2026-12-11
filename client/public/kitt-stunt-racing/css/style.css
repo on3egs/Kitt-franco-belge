@@ -18,9 +18,9 @@ body {
 }
 
 #game-canvas {
+    display: block;
     position: fixed;
-    top: 0;
-    left: 0;
+    inset: 0;
     width: 100%;
     height: 100%;
     z-index: 1;
@@ -1272,3 +1272,28 @@ body.spm-on #speed-lines{filter:hue-rotate(-15deg) saturate(1.5);opacity:.8}
 .driver-launch-car{width:240px;height:105px}
 
 .compatibility-note{padding:12px;color:#ffd899;border:1px solid #c28548;font:12px/1.6 monospace}.driver-card:focus-visible{outline:3px solid #ffdd99;outline-offset:3px}
+
+/* Keep the pause action reachable without a keyboard, beside the menu. */
+#btn-race-pause {
+    display: none;
+    position: fixed;
+    top: max(10px, env(safe-area-inset-top));
+    right: max(128px, calc(env(safe-area-inset-right) + 118px));
+    z-index: 3000;
+    min-width: 46px;
+    min-height: 46px;
+    padding: 6px 12px;
+    border: 1px solid #d88a46;
+    border-radius: 8px;
+    background: #160b0f;
+    color: #ffdd99;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+body.race-mobile-controls #btn-race-pause { display: block; }
+#btn-race-pause:focus-visible { outline: 3px solid #ffdd99; outline-offset: 3px; }
+@media (max-width: 600px) {
+    #btn-race-pause { right: max(58px, calc(env(safe-area-inset-right) + 54px)); }
+    #btn-race-pause span { display: none; }
+}

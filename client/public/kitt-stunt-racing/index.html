@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>KITT STUNT RACING - By Manix</title>
     <link rel="icon" href="data:,">
-    <link rel="stylesheet" href="css/style.css?v=20261021-stunt-polish3">
+    <link rel="stylesheet" href="css/style.css?v=20261211-stunt-fullscreen">
     <link rel="stylesheet" href="css/pilot-portraits.css?v=20261113-1">
     <link rel="stylesheet" href="css/driver-panel.css?v=20261114-2">
     <link rel="stylesheet" href="css/grand-tour.css?v=20261114-grand1">
@@ -69,6 +69,10 @@
             <div class="download-desktop"><a href="/kyronext-grand-tour-windows/" target="_top">↓ VERSION WINDOWS · INSTALLATEUR ET PORTABLE · BY MANIX</a></div>
             <div class="menu-row">
                 <button id="btn-music" class="mini-btn" title="Musique (P)">🎵 MUSIQUE : OFF</button>
+            </div>
+            <div class="standalone-screen-settings">
+                <button type="button" class="mini-btn" id="btn-standalone-fullscreen" aria-pressed="false" hidden>⛶ PLEIN ÉCRAN</button>
+                <span id="fullscreen-status" role="status"></span>
             </div>
             <div class="controls-help">
                 <p><strong>Flèches / WASD</strong> : conduire &nbsp;•&nbsp; <strong>Espace</strong> : turbo</p>
@@ -142,6 +146,8 @@
 
     <!-- Bouton ACCUEIL tactile, toujours accessible pendant la course -->
     <button type="button" id="btn-home" aria-label="Revenir au menu du jeu" title="Menu du jeu">⌂<span>MENU</span></button>
+
+    <button type="button" id="btn-race-pause" aria-label="Mettre la course en pause" title="Pause (Échap)">Ⅱ <span>PAUSE</span></button>
 
     <!-- Commandes tactiles/gyroscope : visibles uniquement pendant la course sur mobile. -->
     <div id="mobile-race-controls" class="mobile-race-controls" aria-label="Commandes mobiles de course">
@@ -230,9 +236,9 @@
     <script src="js/grand-scenery.js?v=20261114-grand1"></script>
     <script src="js/world-motion.js?v=20261114-grand1"></script>
     <script src="js/grand-ui.js?v=20261114-grand1"></script>
-    <script src="js/legacy-models.js?v=20261114"></script>
-    <script src="js/racer-cars.js?v=20261114-grand1"></script>
-    <script src="js/compatible-2d.js?v=20261114"></script>
-    <script src="main.js?v=20261210-pilote-gm-67402e57"></script>
+    <script src="js/legacy-models.js?v=20261211-trans-am"></script>
+    <script src="js/racer-cars.js?v=20261211-trans-am"></script>
+    <script src="js/compatible-2d.js?v=20261211-stunt-fullscreen"></script>
+    <script src="main.js?v=20261211-stunt-fullscreen"></script>
 </body>
 </html>

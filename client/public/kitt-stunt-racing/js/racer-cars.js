@@ -2,9 +2,6 @@
 window.RacerCars = (() => {
     const T = window.THREE;
     if (!T) return null;
-    const isBox = (mesh, w, h, d) => mesh.geometry?.type === 'BoxGeometry' &&
-        Math.abs(mesh.geometry.parameters.width-w)<.001 && Math.abs(mesh.geometry.parameters.height-h)<.001 && Math.abs(mesh.geometry.parameters.depth-d)<.001;
-
     // Un lot par matériau pour les détails fixes ; roues, LED et dégâts restent animables.
     function compact(group, excluded = new Set()) {
         group.updateMatrixWorld(true);
@@ -39,10 +36,6 @@ window.RacerCars = (() => {
     function build(karr, env) {
         const model=LegacyModels.car(karr,env), data=model.userData;
         const body=model.children.find(mesh=>mesh.geometry?.type==='ExtrudeGeometry');
-        const mirrors=model.children.filter(mesh=>isBox(mesh,.17,.09,.19)).sort((a,b)=>b.position.x-a.position.x);
-        const front=model.children.find(mesh=>isBox(mesh,1.73,.035,.16));
-        const rear=model.children.find(mesh=>isBox(mesh,1.80,.06,.25));
-        const tails=model.children.filter(mesh=>isBox(mesh,.52,.055,.04));
         data.paint=body.material;
         if(karr){
             data.twoTone={value:1};
@@ -53,9 +46,7 @@ window.RacerCars = (() => {
             };
             data.paint.customProgramCacheKey=()=> 'legacy-karr-two-tone';
         }
-        data.parts={mirrorLeft:mirrors[0],mirrorRight:mirrors[1],frontBumper:front,rearBumper:rear};
-        data.tails=tails;
-        const dynamic=new Set([...data.wheels,...data.leds,...tails,...Object.values(data.parts)]);
+        const dynamic=new Set([...data.wheels,...data.leds,...data.tails,...Object.values(data.parts)]);
         compact(model,dynamic);
         for(const wheel of data.wheels)compact(wheel);
         model.rotation.y=Math.PI;model.position.y=-.66;model.scale.set(1.06,1,.94);
@@ -109,12 +100,7 @@ window.RacerCars = (() => {
             light.visible=true;light.color.setHex(karr?0xffa40c:0xff202f);
             return {scannerMesh:scanner,scannerLight:light,scannerGlowSprite:null,tailLeftMat:model.userData.tails[0].material,tailRightMat:model.userData.tails[1].material,carDamageParts:damage[index]};
         };
-        state.animate=t=>{
-            if(!state.active)return;
-            const {leds,glow,karr}=state.active.userData,center=(Math.sin(t*5.4)*.5+.5)*8;
-            leds.forEach((led,i)=>{const v=Math.max(.04,1-Math.abs(i-center)/3);led.material.color.setRGB(v,karr?v*.58:v*.025,karr?v*.025:v*.045)});
-            glow.position.x=(center-4)*.082;
-        };
+        state.animate=t=>state.active?.userData.updateScanner(t);
         return state;
     }
 
