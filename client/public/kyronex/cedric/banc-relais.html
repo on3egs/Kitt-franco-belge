@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-T/3TEhJ7URLMIFQyB4ois0VkBICIGmbhshJ688k+rLQ=' 'sha256-T4DzBzIFrBArefznqxwAYW4guXsv9EuyVsgxh6hWGWc='; style-src 'sha256-21i9/wikXVziqtGs2OykuddqiulkBT6gxst9W0Gs3oE=' 'sha256-e1oxZOSbdDQ5Qihz7rvoyqayUKiMVXTNj9PtRkDWINE='; img-src data:; connect-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-T/3TEhJ7URLMIFQyB4ois0VkBICIGmbhshJ688k+rLQ=' 'sha256-4ABRa0vPRBMqa3bFiUHItqiDpXaqzykJMlm7GFB/zIM='; style-src 'sha256-21i9/wikXVziqtGs2OykuddqiulkBT6gxst9W0Gs3oE=' 'sha256-taZg3ufmhUgbNta2cK4P8IBMxmEVgNIzImBWOA8M20g='; img-src data:; connect-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
 <title>Banc de relais · Cédric · Kyronext</title><style>:root{color-scheme:dark;--bg:#10060b;--panel:#1b1019;--line:#5b343a;--ink:#ffebdb;--muted:#c7a8a4;--accent:#ff845d;--hot:#ff4d35;--ok:#a5ffd1;--accent-rgb:255,132,93}
 body.rv{--bg:#0e0908;--panel:#1b1510;--line:#574435;--ink:#fff1d2;--muted:#cbb59b;--accent:#ffc478;--hot:#ff633b;--ok:#b5edbf;--accent-rgb:255,196,120}
 *{box-sizing:border-box}body{margin:0;color:var(--ink);background:radial-gradient(ellipse at 50% 2%,rgba(var(--accent-rgb),.14),transparent 54%),var(--bg);font: 15px/1.45 system-ui,sans-serif;min-height:100vh}main{max-width:1450px;margin:auto;padding:clamp(12px,2.4vw,36px)}header{display:flex;align-items:end;justify-content:space-between;gap:14px;padding:0 0 16px;border-bottom:1px solid var(--line);margin-bottom:18px}h1,h2,.eyebrow,.channel,.tag,.counter{font-family:"Eurostile","Orbitron","Bahnschrift",system-ui,sans-serif;letter-spacing:.08em}h1{font-size:clamp(27px,4vw,52px);margin:4px 0;line-height:1.04;text-transform:uppercase}h2{font-size:17px;margin:0;text-transform:uppercase}.eyebrow,.tag,.channel{font-size:11px;font-weight:750;text-transform:uppercase}.eyebrow{color:var(--accent)}p{margin:6px 0;color:var(--muted)}.tag{display:inline-flex;align-items:center;gap:8px;color:var(--ok);border:1px solid #65af8277;padding:8px 11px;border-radius:4px;white-space:nowrap;align-self:start}.tag:before{content:'';border-radius:50%;width:7px;height:7px;background:var(--ok);box-shadow:0 0 9px var(--ok)}
@@ -188,6 +188,33 @@ body.kx-bench-cockpit {
     repeating-linear-gradient(0deg,#242733 0 4px,#171921 4px 8px);
   box-shadow: 0 5px #0e1016, 0 7px #373744, 0 15px 25px #000b;
 }
+.kx-relay-dock-controls {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 9px;
+  position: relative;
+}
+.kx-relay-dock-button {
+  min-height: 42px;
+  border: 1px solid rgba(var(--accent-rgb), .68);
+  border-radius: 8px;
+  padding: 9px 14px;
+  background: linear-gradient(145deg, rgba(var(--accent-rgb), .24), #10111bf2 80%);
+  color: #fff;
+  font: 700 13px/1.2 system-ui, sans-serif;
+  box-shadow: inset 0 1px #fff2, 0 4px 13px #0005;
+  cursor: pointer;
+  transition: transform .16s ease, box-shadow .16s ease, opacity .16s ease;
+}
+.kx-relay-dock-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: inset 0 1px #fff3, 0 7px 17px #0008, 0 0 16px rgba(var(--accent-rgb), .23);
+}
+.kx-relay-dock-button:active:not(:disabled) { transform: translateY(0); }
+.kx-relay-dock-button:disabled { opacity: .58; cursor: progress; }
+.kx-relay-dock-stop { border-color: #b7c1d0; background: linear-gradient(145deg, #343a49, #11131c); }
 .kx-relay-dock-chip {
   position: relative;
   display: grid;
@@ -230,11 +257,14 @@ body.kx-bench-cockpit {
   .kx-relay-dock-board { gap: 4px; padding: 6px; transform: perspective(550px) rotateX(10deg); }
   .kx-relay-dock-chip { min-height: 27px; }
   .kx-relay-dock-chip::after { width: 3px; height: 3px; top: 3px; right: 3px; }
+  .kx-relay-dock-controls { justify-content: stretch; }
+  .kx-relay-dock-button { flex: 1 1 145px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .kx-relay-dock-board, .kx-relay-dock-chip.is-live { transform: none; }
-  .kx-relay-dock-chip { transition: none; }
-}</style>
+  .kx-relay-dock-chip, .kx-relay-dock-button { transition: none; }
+}
+</style>
 </head>
 <body class="cedric"><main><a class="back" href="./">← Retour au chat</a><header><div><div class="eyebrow">Kyronext Systems · CÉDRIC / BRAISE</div><h1>Banc de relais</h1><p>Cédric · Tableau de bord K2000</p></div><div class="tag">Simulation uniquement</div></header><nav class="bench-jumps" aria-label="Aller à une section"><a href="#plan-title">Plan K2000</a><a href="#relays-title">Sorties simulées</a></nav>
 <div class="bench-strip"><p><strong>Simulation locale</strong><span>16 sorties · aucun véhicule connecté</span></p><button id="reset-top" type="button" class="reset">STOP simulation</button></div><div class="layout"><section class="panel map-panel" aria-labelledby="plan-title"><div class="panel-heading"><h2 id="plan-title">Atlas K2000</h2><span class="counter">06 ZONES</span></div>
@@ -533,6 +563,15 @@ body.kx-bench-cockpit {
     copy.append(element('small', '', 'K2000 · CIRCUIT SIMULÉ'), title, status);
     const board = element('div', 'kx-relay-dock-board');
     board.setAttribute('aria-hidden', 'true');
+    const controls = element('div', 'kx-relay-dock-controls');
+    controls.setAttribute('role', 'group');
+    controls.setAttribute('aria-label', 'Commandes du circuit simulé');
+    const demo = element('button', 'kx-relay-dock-button kx-relay-dock-demo', 'Démo séquentielle');
+    demo.type = 'button';
+    demo.setAttribute('aria-describedby', 'kx-relay-dock-title');
+    const stop = element('button', 'kx-relay-dock-button kx-relay-dock-stop', 'Tout couper · simulation');
+    stop.type = 'button';
+    stop.setAttribute('aria-describedby', 'kx-relay-dock-title');
     const art = document.querySelector('#map img');
     if (art) {
       const backdrop = element('img', 'kx-relay-dock-art');
@@ -547,10 +586,16 @@ body.kx-bench-cockpit {
       board.append(tile);
       return { relay, tile, live: false };
     });
-    dock.append(copy, board);
+    controls.append(demo, stop);
+    dock.append(copy, board, controls);
     strip.after(dock);
     document.body.classList.add('kx-bench-cockpit');
     let initial = true;
+    let sequence = 0;
+    const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+    const setState = (cell, wanted) => {
+      if ((cell.relay.getAttribute('aria-pressed') === 'true') !== wanted) cell.relay.click();
+    };
     function reflectState() {
       const changes = [];
       let active = 0;
@@ -573,11 +618,36 @@ body.kx-bench-cockpit {
     }
     reflectState();
     new MutationObserver(reflectState).observe(grid, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
+    demo.addEventListener('click', async () => {
+      const run = ++sequence;
+      demo.disabled = true;
+      status.textContent = 'Démo en cours · sorties simulées';
+      for (let pass = 0; pass < 2; pass++) {
+        for (const cell of cells) {
+          if (run !== sequence) return;
+          for (const other of cells) setState(other, other === cell);
+          await wait(240);
+        }
+      }
+      if (run !== sequence) return;
+      for (const cell of cells) setState(cell, false);
+      await wait(0);
+      if (run !== sequence) return;
+      demo.disabled = false;
+      status.textContent = 'Démo terminée · circuit simulé au repos';
+    });
+    stop.addEventListener('click', () => {
+      sequence++;
+      demo.disabled = false;
+      for (const cell of cells) setState(cell, false);
+      status.textContent = 'Circuit simulé au repos · aucune sortie active';
+    });
   }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', mountCockpit, { once: true });
   } else {
     mountCockpit();
   }
-})();</script>
+})();
+</script>
 </body></html>
