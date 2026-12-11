@@ -7,6 +7,9 @@ let canvas,ctx,bgCanvas,bgCtx,loadingScreen,mainMenu,gameScreen,gameoverScreen,p
 const particlePool=[],bulletPool=[],enemyBulletPool=[],explosionPool=[],floaterPool=[];let floaters=[];
 let uiLastUpdate=0;
 let pausedAt=0;
+let difficulty=getDifficultyLevel('Normal');
+let totalEnemiesDestroyed=0;
+const waveTarget=wave=>18+(wave-1)*3;
 let bossDefeatedThisWave=false,grazeCount=0,lastGrazeNotice=0;
 const perfStats={frames:0,lastFrameMs:0,maxFrameMs:0,particles:0,explosions:0,enemyBullets:0,enemies:0,bullets:0,peakParticles:0,peakExplosions:0,peakEnemyBullets:0,peakEnemies:0,peakBullets:0,fxQuality:1,safeMode:false,droppedFX:0,renderScale:1,heapUsedMB:null,rendererRSSMB:null};
 const fxAudioPools={};
@@ -21,34 +24,185 @@ const ARCH=[{type:'scout',hp:32,score:120,color:'#ff527d',accent:'#ffd2df',speed
 const player={x:0,y:0,w:58,h:54,invuln:0};
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function kxSet(id,p,v){const n=$(id);if(n)n[p]=v} function ship(){return SHIPS[selectedShip]||SHIPS.vector}
-function initGame(j='ajx'){if(window.__nebulaReady)return;window.__nebulaReady=true;currentJetson=j;safeMode=j==='ajx'||/arm|aarch|jetson/i.test(navigator.userAgent)||((navigator.deviceMemory||8)<=4);fxQuality=safeMode?.72:1;loadingScreen=$('loading-screen');mainMenu=$('main-menu');gameScreen=$('game-screen');gameoverScreen=$('gameover-screen');pauseScreen=$('pause-screen');howtoScreen=$('howto-screen');scoresScreen=$('scores-screen');victoryScreen=$('victory-screen');canvas=$('game-canvas');bgCanvas=$('bg-canvas');ctx=canvas.getContext('2d');bgCtx=bgCanvas.getContext('2d');resizeCanvas();addEventListener('resize',resizeCanvas);stars=Array.from({length:safeMode?120:180},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,z:.2+Math.random()*1.2}));perfStats.safeMode=safeMode;perfStats.fxQuality=fxQuality;buildLoadout();bindInputs();buildPilots();setTimeout(()=>{loadingScreen?.classList.add('hidden');mainMenu?.classList.remove('hidden');gameState='menu';const q=new URLSearchParams(location.search);if(q.has('stress'))setTimeout(()=>window.__nebulaStress({frames:Number(q.get('stressFrames'))||undefined}),700)},350);requestAnimationFrame(loop)}
+function initGame(j='ajx'){if(window.__nebulaReady)return;window.__nebulaReady=true;currentJetson=j;safeMode=j==='ajx'||/arm|aarch|jetson/i.test(navigator.userAgent)||((navigator.deviceMemory||8)<=4);fxQuality=safeMode?.72:1;loadingScreen=$('loading-screen');mainMenu=$('main-menu');gameScreen=$('game-screen');gameoverScreen=$('gameover-screen');pauseScreen=$('pause-screen');howtoScreen=$('howto-screen');scoresScreen=$('scores-screen');victoryScreen=$('victory-screen');canvas=$('game-canvas');bgCanvas=$('bg-canvas');ctx=canvas.getContext('2d');bgCtx=bgCanvas.getContext('2d');resizeCanvas();addEventListener('resize',resizeCanvas);stars=Array.from({length:safeMode?120:180},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,z:.2+Math.random()*1.2}));perfStats.safeMode=safeMode;perfStats.fxQuality=fxQuality;buildLoadout();buildDifficultyPicker();bindInputs();buildPilots();syncSoundButtons();setTimeout(()=>{loadingScreen?.classList.add('hidden');mainMenu?.classList.remove('hidden');gameState='menu';const q=new URLSearchParams(location.search);if(q.has('stress'))setTimeout(()=>window.__nebulaStress({frames:Number(q.get('stressFrames'))||undefined}),700)},350);requestAnimationFrame(loop)}
 function resizeCanvas(){if(!canvas)return;renderScale=innerWidth>=1800?.72:innerWidth>=1300?.86:1;[canvas,bgCanvas].forEach(c=>{c.width=Math.max(1,Math.floor(innerWidth*renderScale));c.height=Math.max(1,Math.floor(innerHeight*renderScale));c.style.width='100vw';c.style.height='100vh'});ctx?.setTransform(renderScale,0,0,renderScale,0,0);bgCtx?.setTransform(renderScale,0,0,renderScale,0,0);renderCache.enemy.clear();renderCache.player.clear();renderCache.projectile.clear();renderCache.scene=null;renderCache.sceneKey='';renderCache.backgroundSize='';renderCache.backgroundGradient=null;perfStats.renderScale=renderScale;if(!player.x)player.x=innerWidth/2;player.x=clamp(player.x,34,innerWidth-34);player.y=clamp(player.y,innerHeight*.42,innerHeight-44)}
 function buildLoadout(){const p=$('pilot-preview');if(!p||$('ship-loadout'))return;const box=document.createElement('div');box.id='ship-loadout';box.innerHTML='<div class="loadout-title">CHÂSSIS & ARMEMENT <span>CONFIGURATION ACTIVE</span></div><div class="ship-grid"></div><div class="weapon-grid"></div>';p.appendChild(box);const sg=box.querySelector('.ship-grid'),wg=box.querySelector('.weapon-grid');sg.innerHTML=Object.entries(SHIPS).map(([id,s])=>`<button class="ship-option ${id===selectedShip?'active':''}" data-ship="${id}"><i style="--ship:${s.color}">${id==='vector'?'◈':id==='bastion'?'⬢':id==='phantom'?'◇':'✦'}</i><b>${s.name}</b><small>${s.tag} · ARM ${s.armor}</small></button>`).join('');wg.innerHTML=Object.entries(WEAPONS).map(([id,w])=>`<button class="weapon-option ${id===selectedWeapon?'active':''}" data-weapon="${id}"><b style="color:${w.color}">${w.icon} ${w.name}</b><small>${w.desc}</small></button>`).join('');sg.querySelectorAll('[data-ship]').forEach(b=>b.onclick=()=>{selectedShip=b.dataset.ship;sg.querySelectorAll('.active').forEach(x=>x.classList.remove('active'));b.classList.add('active');updateUI()});wg.querySelectorAll('[data-weapon]').forEach(b=>b.onclick=()=>{selectedWeapon=b.dataset.weapon;wg.querySelectorAll('.active').forEach(x=>x.classList.remove('active'));b.classList.add('active')})}
 function buildPilots(){const g=$('pilot-grid');if(!g)return;g.innerHTML='';getUnlockedPilots().forEach(p=>{const b=document.createElement('button');b.className='pilot-card';b.dataset.pilotId=p.id;b.innerHTML=`<img src="${p.portrait}" alt=""><span>${p.name}</span><small>${p.specialAbility||'TACTIQUE'}</small>`;b.onclick=()=>{selectPilot(p);try{localStorage.setItem('spaceInvadersPro.selectedPilot',p.id)}catch{}playVoice(p.id)};g.appendChild(b)});let savedId;try{savedId=localStorage.getItem('spaceInvadersPro.selectedPilot')}catch{}const pilots=getUnlockedPilots();selectPilot(pilots.find(p=>p.id===savedId)||pilots[0]||PILOTS[0])}
-function bindInputs(){[['btn-continue',startGame],['btn-start',startGame],['btn-restart',restartGame],['btn-menu',()=>showScreen('menu')],['btn-gameover-scores',()=>showScreen('scores')],['btn-howto',()=>showScreen('howto')],['btn-scores',()=>showScreen('scores')],['btn-close-howto',()=>showScreen('menu')],['btn-close-scores',()=>showScreen('menu')],['btn-resume',togglePause],['btn-quit',()=>{stopArcadeAudio();showScreen('menu')}]].forEach(([id,fn])=>$(id)?.addEventListener('click',fn));addEventListener('keydown',handleKeyDown);addEventListener('keyup',e=>keys[e.code]=false);$('mobile-fire')?.addEventListener('pointerdown',()=>{unlockArcadeAudio();pointerFiring=true});$('mobile-fire')?.addEventListener('pointerup',()=>pointerFiring=false);$('mobile-special')?.addEventListener('click',activateSpecial);$('mobile-pause')?.addEventListener('click',togglePause);$('mobile-fullscreen')?.addEventListener('click',toggleGameFullscreen);$('mobile-audio')?.addEventListener('click',toggleArcadeSound);$('voice-btn')?.addEventListener('click',()=>selectedPilot&&playStory(selectedPilot.id));gameScreen?.addEventListener('pointermove',e=>{if(gameState==='playing'){const r=canvas.getBoundingClientRect();player.x=clamp(e.clientX-r.left,35,innerWidth-35);player.y=clamp(e.clientY-r.top,innerHeight*.42,innerHeight-44)}});gameScreen?.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;unlockArcadeAudio();pointerFiring=true});addEventListener('pointerup',()=>pointerFiring=false);addEventListener('pointercancel',()=>pointerFiring=false);addEventListener('blur',()=>{pointerFiring=false;keys={};if(gameState==='playing')togglePause()});document.addEventListener('visibilitychange',()=>{if(document.hidden){pointerFiring=false;keys={};if(gameState==='playing')togglePause();stopArcadeAudio();stopMenuAudio()}else if(gameState==='menu')startMenuAudio()});addEventListener('pointerdown',unlockArcadeAudio,{passive:true})}
-function handleKeyDown(e){if(e.repeat&&(e.code==='Escape'||e.code.startsWith('Shift')))return;keys[e.code]=true;if(['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(e.code.startsWith('Shift'))activateSpecial();if(e.code==='Escape')togglePause()}
+const firingPointers = new Set();
+let steeringPointer = null;
+
+function clearCombatInput() {
+  keys = {};
+  pointerFiring = false;
+  firingPointers.clear();
+  steeringPointer = null;
+  $('mobile-fire')?.classList.remove('firing');
+}
+
+function aimAtPointer(event) {
+  const box = canvas.getBoundingClientRect();
+  player.x = clamp(event.clientX - box.left, 35, innerWidth - 35);
+  player.y = clamp(event.clientY - box.top, innerHeight * .42, innerHeight - 44);
+}
+
+function bindInputs() {
+  const actions = [
+    ['btn-continue', startGame], ['btn-start', startGame], ['btn-restart', restartGame],
+    ['btn-menu', () => showScreen('menu')], ['btn-gameover-scores', () => showScreen('scores')],
+    ['btn-howto', () => showScreen('howto')], ['btn-scores', () => showScreen('scores')],
+    ['btn-close-howto', () => showScreen('menu')], ['btn-close-scores', () => showScreen('menu')],
+    ['btn-resume', () => togglePause()], ['btn-quit', () => showScreen('menu')],
+    ['mobile-special', activateSpecial], ['mobile-pause', () => togglePause()],
+    ['mobile-fullscreen', toggleGameFullscreen], ['mobile-audio', toggleArcadeSound],
+    ['btn-settings', toggleArcadeSound], ['voice-btn', () => selectedPilot && playStory(selectedPilot.id)],
+  ];
+  for (const [id, action] of actions) $(id)?.addEventListener('click', action);
+  addEventListener('keydown', handleKeyDown);
+  addEventListener('keyup', e => { delete keys[e.code]; });
+
+  const fireButton = $('mobile-fire');
+  const beginFire = (event, control) => {
+    if (gameState !== 'playing' || event.button !== 0) return;
+    firingPointers.add(event.pointerId);
+    if (control === fireButton) {
+      fireButton.classList.add('firing');
+      try { control.setPointerCapture(event.pointerId); } catch { /* point déjà relâché */ }
+    }
+    unlockArcadeAudio();
+    fireBullet();
+  };
+  fireButton?.addEventListener('pointerdown', event => beginFire(event, fireButton));
+  fireButton?.addEventListener('click', event => {
+    if (event.detail === 0 && gameState === 'playing') fireBullet();
+  });
+  const release = event => {
+    firingPointers.delete(event.pointerId);
+    if (steeringPointer === event.pointerId) steeringPointer = null;
+    if (!firingPointers.size) fireButton?.classList.remove('firing');
+  };
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    addEventListener(type, release);
+  }
+  canvas.addEventListener('pointerdown', event => {
+    if (gameState !== 'playing' || event.button !== 0) return;
+    if (event.pointerType === 'touch') {
+      if (steeringPointer !== null) return;
+      steeringPointer = event.pointerId;
+      try { canvas.setPointerCapture(event.pointerId); } catch { /* point déjà relâché */ }
+      aimAtPointer(event);
+    } else {
+      aimAtPointer(event);
+      beginFire(event, canvas);
+    }
+  });
+  canvas.addEventListener('pointermove', event => {
+    if (gameState === 'playing' && (event.pointerType !== 'touch' || steeringPointer === event.pointerId)) {
+      aimAtPointer(event);
+    }
+  });
+  const suspend = () => {
+    clearCombatInput();
+    if (gameState === 'playing') togglePause(false);
+  };
+  addEventListener('blur', suspend);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      suspend();
+      stopArcadeAudio();
+      stopMenuAudio();
+    } else if (gameState === 'menu') {
+      startMenuAudio();
+    }
+  });
+  addEventListener('pointerdown', unlockArcadeAudio, { passive:true });
+}
+
+function handleKeyDown(event) {
+  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+  const target = event.target instanceof Element ? event.target : null;
+  if (target?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
+  const { code, repeat } = event;
+  if (code === 'Escape' && !repeat) {
+    if (gameState === 'playing' || gameState === 'paused') togglePause();
+    else if (gameState === 'howto' || gameState === 'scores') showScreen('menu');
+    return;
+  }
+  if (gameState !== 'playing') return;
+  if (code === 'Space' && target?.closest('button, a[href], [role="button"]')) return;
+  keys[code] = true;
+  if (code === 'Space' || code.startsWith('Arrow')) event.preventDefault();
+  if (code.startsWith('Shift') && !repeat) activateSpecial();
+}
+
+function buildDifficultyPicker() {
+  const group = $('difficulty-buttons');
+  if (!group) return;
+  const descriptions = {
+    Facile: 'Tirs espacés', Normal: 'Rythme équilibré', Difficile: 'Assauts rapides',
+    Expert: 'Escadrons renforcés', Insane: 'Pression maximale',
+  };
+  for (const mode of DIFFICULTY_LEVELS) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'difficulty-btn';
+    button.dataset.difficulty = mode.name;
+    const label = document.createElement('strong');
+    label.textContent = mode.name === 'Insane' ? 'Extrême' : mode.name;
+    const detail = document.createElement('small');
+    detail.textContent = descriptions[mode.name];
+    button.append(label, detail);
+    button.addEventListener('click', () => selectDifficulty(mode.name));
+    group.appendChild(button);
+  }
+  let saved;
+  try { saved = localStorage.getItem('spaceInvadersPro.difficulty'); } catch { /* facultatif */ }
+  selectDifficulty(saved || 'Normal');
+}
+
 function selectPilot(p){selectedPilot=p;kxSet('preview-name','textContent',p.name);kxSet('preview-quote','textContent',p.quote||'');kxSet('preview-ship','textContent',ship().name);kxSet('preview-ability','textContent',ship().special);kxSet('preview-story-text','textContent',p.story||'');const i=$('preview-portrait');if(i)i.src=p.portrait;document.querySelectorAll('.pilot-card').forEach(c=>c.classList.toggle('selected',c.dataset.pilotId===p.id));updateUI()}
-function selectDifficulty(d){selectedDifficulty=d;document.querySelectorAll('.difficulty-btn').forEach(b=>b.classList.toggle('selected',b.dataset.difficulty===d))}
-function updateUI(force=false){const now=performance.now();if(!force&&now-uiLastUpdate<CONFIG.uiInterval)return;uiLastUpdate=now;kxSet('hud-pilot-name','textContent',selectedPilot?.name||'PILOTE');const i=$('hud-pilot-img');if(i&&selectedPilot)i.src=selectedPilot.portrait;kxSet('score-value','textContent',Math.floor(score).toLocaleString());kxSet('level-value','textContent',playerLevel);kxSet('credits-value','textContent',credits.toLocaleString());kxSet('health-value','textContent',`${Math.max(0,Math.ceil(health))}%`);const h=$('health-fill');if(h)h.style.width=`${clamp(health/maxHealth*100,0,100)}%`;const s=$('special-fill');if(s)s.style.width=`${specialCharge}%`;kxSet('wave-value','textContent',`${currentWave}/${totalWaves}`)}
-function showScreen(n){if(n!=='playing'){gameState=n;pointerFiring=false;keys.Space=false;stopArcadeAudio()}[mainMenu,howtoScreen,scoresScreen,gameScreen,gameoverScreen,pauseScreen,victoryScreen].forEach(x=>x?.classList.add('hidden'));if(n==='menu'){mainMenu?.classList.remove('hidden');startMenuAudio()}if(n==='howto')howtoScreen?.classList.remove('hidden');if(n==='scores'){scoresScreen?.classList.remove('hidden');if(typeof updateScoresDisplay==='function')updateScoresDisplay('top')}}
+function selectDifficulty(name) {
+  selectedDifficulty = getDifficultyLevel(name)?.name || 'Normal';
+  for (const button of document.querySelectorAll('.difficulty-btn')) {
+    const active = button.dataset.difficulty === selectedDifficulty;
+    button.classList.toggle('selected', active);
+    button.setAttribute('aria-pressed', String(active));
+  }
+  try { localStorage.setItem('spaceInvadersPro.difficulty', selectedDifficulty); } catch { /* facultatif */ }
+}
+function updateUI(force=false){const now=performance.now();if(!force&&now-uiLastUpdate<CONFIG.uiInterval)return;uiLastUpdate=now;kxSet('hud-pilot-name','textContent',selectedPilot?.name||'PILOTE');const i=$('hud-pilot-img');if(i&&selectedPilot)i.src=selectedPilot.portrait;kxSet('score-value','textContent',Math.floor(score).toLocaleString());kxSet('level-value','textContent',playerLevel);kxSet('credits-value','textContent',credits.toLocaleString());kxSet('health-value','textContent',`${Math.round(clamp(health/maxHealth*100,0,100))}%`);const h=$('health-fill');if(h)h.style.width=`${clamp(health/maxHealth*100,0,100)}%`;const s=$('special-fill');if(s)s.style.width=`${specialCharge}%`;kxSet('wave-value','textContent',`${currentWave}/${totalWaves}`);
+  kxSet('wave-objective','textContent',boss?'BOSS':`${enemiesDestroyed}/${waveTarget(currentWave)}`);
+  const ready=specialCharge>=100;
+  const button=$('mobile-special');
+  if(button && button.dataset.ready!==String(ready)){
+    button.dataset.ready=String(ready);
+    button.setAttribute('aria-disabled',String(!ready));
+  }
+}
+function showScreen(n){gameState=n;clearCombatInput();gameScreen.inert=false;stopArcadeAudio();exitGameFullscreen();[mainMenu,howtoScreen,scoresScreen,gameScreen,gameoverScreen,pauseScreen,victoryScreen].forEach(x=>x?.classList.add('hidden'));if(n==='menu'){mainMenu?.classList.remove('hidden');startMenuAudio();$('btn-start')?.focus({preventScroll:true})}if(n==='howto')howtoScreen?.classList.remove('hidden');if(n==='scores'){scoresScreen?.classList.remove('hidden');if(typeof updateScoresDisplay==='function')updateScoresDisplay('top')}}
 function clearActive(list,pool){const cap=pool===particlePool?CONFIG.maxParticles:pool===bulletPool?CONFIG.maxPlayerBullets:pool===enemyBulletPool?CONFIG.maxEnemyBullets:CONFIG.maxExplosions;while(list.length){const item=list.pop();if(pool.length<cap)pool.push(item)}}
-function startGame(){bossDefeatedThisWave=false;grazeCount=0;keys={};pointerFiring=false;player.invuln=1500;[gameoverScreen,pauseScreen,victoryScreen].forEach(el=>el?.classList.add('hidden'));stopArcadeAudio();stopMenuAudio();gameRunId++;scoreSavedRun=-1;mainMenu?.classList.add('hidden');gameScreen?.classList.remove('hidden');gameState='playing';score=credits=0;currentWave=1;playerLevel=1;nextLevelScore=1000;enemiesDestroyed=0;boss=null;clearActive(explosions,explosionPool);clearActive(particles,particlePool);clearActive(bullets,bulletPool);clearActive(enemyBullets,enemyBulletPool);specialCharge=0;health=maxHealth=ship().armor;combo=0;powerMode='';powerModeUntil=0;enemies=[];powerups=[];player.x=innerWidth/2;player.y=innerHeight-100;lastSpawn=performance.now();lastPowerup=performance.now();updateUI(true);canvas.focus();enterGameFullscreen();startArcadeAudio();playArcadeJingle('start')}
+function startGame(){difficulty=getDifficultyLevel(selectedDifficulty)||getDifficultyLevel('Normal');clearCombatInput();gameScreen.inert=false;gameTime=totalEnemiesDestroyed=lastShot=lastBark=lastGrazeNotice=shake=0;floaters.length=0;bossDefeatedThisWave=false;grazeCount=0;player.invuln=1500;[gameoverScreen,pauseScreen,victoryScreen].forEach(el=>el?.classList.add('hidden'));stopArcadeAudio();stopMenuAudio();gameRunId++;scoreSavedRun=-1;mainMenu?.classList.add('hidden');gameScreen?.classList.remove('hidden');gameState='playing';score=credits=0;currentWave=1;playerLevel=1;nextLevelScore=1000;enemiesDestroyed=0;boss=null;clearActive(explosions,explosionPool);clearActive(particles,particlePool);clearActive(bullets,bulletPool);clearActive(enemyBullets,enemyBulletPool);specialCharge=0;health=maxHealth=ship().armor;combo=0;powerMode='';powerModeUntil=0;enemies=[];powerups=[];player.x=innerWidth/2;player.y=innerHeight-100;lastSpawn=performance.now();lastPowerup=performance.now();updateUI(true);canvas.focus();enterGameFullscreen();startArcadeAudio();playArcadeJingle('start')}
 function restartGame(){startGame()}
-function togglePause(){
-  if(gameState==='playing'){keys={};pointerFiring=false;gameState='paused';pausedAt=performance.now();pauseScreen?.classList.remove('hidden');arcadeMusic?.pause()}
+function togglePause(focus=true){
+  if(gameState==='playing'){
+    clearCombatInput();
+    gameState='paused';pausedAt=performance.now();
+    gameScreen.inert=true;
+    pauseScreen?.classList.remove('hidden');arcadeMusic?.pause();
+    if(focus)$('btn-resume')?.focus({preventScroll:true});
+  }
   else if(gameState==='paused'){
     const gap=performance.now()-pausedAt;
     lastSpawn+=gap;lastShot+=gap;lastPowerup+=gap;
     if(powerModeUntil)powerModeUntil+=gap;
     enemies.forEach(e=>e.lastShot+=gap);if(boss)boss.lastShot+=gap;
-    gameState='playing';pauseScreen?.classList.add('hidden');startArcadeAudio();
+    gameState='playing';pauseScreen?.classList.add('hidden');gameScreen.inert=false;canvas.focus({preventScroll:true});startArcadeAudio();
   }
 }
 function activateSpecial(){if(gameState!=='playing'||specialCharge<100)return;specialCharge=0;player.invuln=ship().special==='AEGIS WALL'?5200:4200;shake=14;audioFx('special',ship().special);if(ship().special==='NOVA BURST')enemies.forEach(e=>e.hp-=130);else if(ship().special!=='CLOAK')enemies.forEach(e=>{if(Math.hypot(e.x-player.x,e.y-player.y)<innerWidth*.55)e.hp-=110});burst(player.x,player.y,ship().color,38)}
 function fireBullet(){const w=WEAPONS[selectedWeapon]||WEAPONS.pulse,now=performance.now();if(now-lastShot<w.rate/ship().fire||bullets.length>=CONFIG.maxPlayerBullets)return;lastShot=now;audioFx('shoot',selectedWeapon);const spread=powerMode==='spread'||selectedWeapon==='spread',a=spread?[-.22,-.11,0,.11,.22]:w.drone?[-.18,.18]:[0],damage=w.damage*(selectedPilot?.stats?.damage||10)/10*(powerMode==='overdrive'?2:1);a.forEach(v=>{if(bullets.length>=CONFIG.maxPlayerBullets)return;const b=bulletPool.pop()||{};Object.assign(b,{x:player.x,y:player.y-30,vx:Math.sin(v)*520,vy:-900,r:selectedWeapon==='plasma'?10:powerMode==='overdrive'?6:5,homing:!!w.drone,hitIds:new Set(),damage,color:powerMode==='overdrive'?'#fff2a8':w.color,piercing:w.piercing||powerMode==='overdrive',dead:false});bullets.push(b)})}
 const POWERUPS={spread:{label:'TRI-BEAM',color:'#65f5a0',duration:9000},overdrive:{label:'OVERDRIVE',color:'#ffb84e',duration:8500},bomb:{label:'NOVA BOMB',color:'#ff527d',duration:0},shield:{label:'SHIELD',color:'#5cf5ff',duration:7000},repair:{label:'RÉPARATION',color:'#7dffa8',duration:0}};
-function spawnBoss(){boss={x:innerWidth/2,y:-110,hp:2600+currentWave*420,maxHp:2600+currentWave*420,size:74,color:'#ff3158',phase:0,lastShot:performance.now()+900};pilotBark('Alerte ! Boss détecté !');showNotification('BOSS // KARR OMEGA');}
-function spawnEnemy(){if(enemies.length>=CONFIG.maxEnemies)return;const roll=Math.random();let a=ARCH[0];if(currentWave>=4&&roll<.12)a=ARCH[5];else if(currentWave>=2&&roll<.30)a=ARCH[4];else a=ARCH[Math.floor(Math.random()*4)];const sc=1+(currentWave-1)*.12;enemies.push({type:a.type,accent:a.accent,x:35+Math.random()*(innerWidth-70),y:-50,hp:a.hp*sc,maxHp:a.hp*sc,size:a.size,color:a.color,speed:a.speed*(1+currentWave*.04),phase:Math.random()*7,lastShot:performance.now()+800+Math.random()*1500,score:a.score,dead:false})}
+function spawnBoss(){const hp=Math.round((2600+currentWave*420)*difficulty.bossHealthMultiplier);boss={x:innerWidth/2,y:-110,hp,maxHp:hp,size:74,color:'#ff3158',phase:0,lastShot:performance.now()+900};pilotBark('Alerte ! Boss détecté !');showNotification('BOSS // KARR OMEGA');}
+function spawnEnemy(){if(enemies.length>=CONFIG.maxEnemies)return;const roll=Math.random();let a=ARCH[0];if(currentWave>=4&&roll<.12)a=ARCH[5];else if(currentWave>=2&&roll<.30)a=ARCH[4];else a=ARCH[Math.floor(Math.random()*4)];const sc=1+(currentWave-1)*.12;enemies.push({type:a.type,accent:a.accent,x:35+Math.random()*(innerWidth-70),y:-50,hp:a.hp*sc,maxHp:a.hp*sc,size:a.size,color:a.color,speed:a.speed*(1+currentWave*.04)*(difficulty.enemySpeed/.7),phase:Math.random()*7,lastShot:performance.now()+800+Math.random()*1500,score:a.score,dead:false})}
 function spawnPowerup(){if(powerups.length>=2||gameState!=='playing')return;const types=Object.keys(POWERUPS),type=types[Math.floor(Math.random()*types.length)];powerups.push({x:34+Math.random()*(innerWidth-68),y:-30,type,angle:0,vy:72+Math.random()*35,color:POWERUPS[type].color})}
 function collectPowerup(p){const spec=POWERUPS[p.type];audioFx('bonus',p.type);showNotification(`${spec.label} ACTIVÉ`);burst(p.x,p.y,p.color,30);if(p.type==='bomb'){for(let i=enemies.length-1;i>=0;i--)destroyEnemyAt(i);if(boss){boss.hp=Math.max(1,boss.hp-700);megaExplosion(boss.x,boss.y,'#5cf5ff')}clearActive(enemyBullets,enemyBulletPool);shake=16;return}if(p.type==='repair'){health=Math.min(maxHealth,health+22);addFloater(player.x,player.y-46,'+22 VIE','#7dffa8',16);return}powerMode=p.type;powerModeUntil=performance.now()+spec.duration;if(p.type==='shield')player.invuln=spec.duration;if(p.type==='overdrive')specialCharge=100}
 function enterGameFullscreen(){const root=document.documentElement;let embedded=false;try{embedded=window.self!==window.top}catch(_){embedded=true}try{if(!embedded&&!document.fullscreenElement&&root.requestFullscreen)root.requestFullscreen({navigationUI:'hide'}).catch(()=>{});else if(!embedded&&!document.fullscreenElement&&root.webkitRequestFullscreen)root.webkitRequestFullscreen()}catch(_){ }gameScreen?.classList.add('game-immersive')}
@@ -64,25 +218,26 @@ function drawFloaters(){if(!floaters.length)return;ctx.save();ctx.textAlign='cen
 function releaseBullet(b){if(bulletPool.length<CONFIG.maxPlayerBullets)bulletPool.push(b)}
 function releaseEnemyBullet(b){if(enemyBulletPool.length<CONFIG.maxEnemyBullets)enemyBulletPool.push(b)}
 function enemyShot(x,y,vx,vy,r,color,damage){if(enemyBullets.length>=CONFIG.maxEnemyBullets)return;const b=enemyBulletPool.pop()||{};Object.assign(b,{x,y,vx,vy,r,color,damage,grazed:false});enemyBullets.push(b)}
-function destroyEnemyAt(index){const e=enemies[index];if(!e||e.dead)return false;e.dead=true;const gained=Math.round(e.score*(1+Math.min(combo,30)*.04));score+=gained;credits+=Math.ceil(e.score/80);combo++;enemiesDestroyed++;addFloater(e.x,e.y,'+'+gained.toLocaleString('fr-FR'),e.accent||'#fff');if(combo>0&&combo%10===0){const bonus=combo*15;score+=bonus;addFloater(player.x,player.y-52,`COMBO x${combo} // +${bonus}`,'#ff71de',18);showNotification(`COMBO x${combo} // BONUS +${bonus}`);audioFx('combo');if(typeof SFX!=='undefined')SFX.combo?.()}if(Math.random()<.13&&powerups.length<3){const type=['shield','overdrive','spread','bomb','repair'][Math.floor(Math.random()*5)];powerups.push({x:e.x,y:e.y,type,angle:0,vy:75,color:POWERUPS[type].color})}megaExplosion(e.x,e.y,e.color);pilotBark(['Prends ça !','Et voilà !','Dans ta face, métal !','Yahou ! Cible pulvérisée !'][Math.floor(Math.random()*4)]);const last=enemies.pop();if(index<enemies.length)enemies[index]=last;return true}
+function destroyEnemyAt(index){const e=enemies[index];if(!e||e.dead)return false;e.dead=true;const gained=Math.round(e.score*(1+Math.min(combo,30)*.04));score+=gained;credits+=Math.ceil(e.score/80*difficulty.creditsMultiplier);combo++;enemiesDestroyed++;totalEnemiesDestroyed++;addFloater(e.x,e.y,'+'+gained.toLocaleString('fr-FR'),e.accent||'#fff');if(combo>0&&combo%10===0){const bonus=combo*15;score+=bonus;addFloater(player.x,player.y-52,`COMBO x${combo} // +${bonus}`,'#ff71de',18);showNotification(`COMBO x${combo} // BONUS +${bonus}`);audioFx('combo');if(typeof SFX!=='undefined')SFX.combo?.()}if(Math.random()<.13&&powerups.length<3){const type=['shield','overdrive','spread','bomb','repair'][Math.floor(Math.random()*5)];powerups.push({x:e.x,y:e.y,type,angle:0,vy:75,color:POWERUPS[type].color})}megaExplosion(e.x,e.y,e.color);pilotBark(['Prends ça !','Et voilà !','Dans ta face, métal !','Yahou ! Cible pulvérisée !'][Math.floor(Math.random()*4)]);const last=enemies.pop();if(index<enemies.length)enemies[index]=last;return true}
 /*
  * Mise à jour déterministe : les anciennes boucles splice/forEach restent
  * documentées dans l'historique mais cette version est celle appelée par le
  * moteur. Chaque entité morte est retirée une seule fois, par index inverse.
  */
 function update(dt){
-  const sec=dt/1000,now=performance.now(),s=ship();
+  const sec=dt/1000,now=performance.now(),s=ship(),goal=waveTarget(currentWave),cadence=difficulty.spawnRate/1500;
   gameTime+=dt; player.invuln=Math.max(0,player.invuln-dt);
   if(powerMode&&now>powerModeUntil){powerMode='';showNotification('BONUS TERMINÉ')}
   // ZQSD est le repère AZERTY local ; WASD et les flèches restent compatibles.
   const dx=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyQ||keys.KeyA?1:0),dy=(keys.ArrowDown||keys.KeyS?1:0)-(keys.ArrowUp||keys.KeyZ||keys.KeyW?1:0);
-  player.x=clamp(player.x+dx*s.speed*55*sec,34,innerWidth-34);player.y=clamp(player.y+dy*s.speed*55*sec,innerHeight*.42,innerHeight-44);
-  if(pointerFiring||keys.Space)fireBullet();
-  if(enemiesDestroyed<currentWave*18&&now-lastSpawn>Math.max(160,590-currentWave*26)){spawnEnemy();lastSpawn=now}
+  const inputScale=Math.max(1,Math.hypot(dx,dy));
+  player.x=clamp(player.x+dx/inputScale*s.speed*55*sec,34,innerWidth-34);player.y=clamp(player.y+dy/inputScale*s.speed*55*sec,innerHeight*.42,innerHeight-44);
+  if(pointerFiring||firingPointers.size||keys.Space)fireBullet();
+  if(enemiesDestroyed+enemies.length<goal&&now-lastSpawn>Math.max(180,(590-currentWave*26)*cadence)){spawnEnemy();lastSpawn=now}
   if(now-lastPowerup>7000){spawnPowerup();lastPowerup=now}
   if(boss){boss.y=Math.min(150,boss.y+90*sec);boss.x=innerWidth/2+Math.sin(now/900)*Math.min(innerWidth*.28,220);if(now>boss.lastShot){for(let k=-1;k<=1;k++)enemyShot(boss.x+k*34,boss.y+boss.size/2,k*85,260+currentWave*10,8,'#ff3158',15);boss.phase++;boss.lastShot=now+(boss.hp<boss.maxHp*.4?620:950);if(boss.phase%3===0){for(let k=0;k<9;k++){const angle=Math.PI*(.15+k*.0875);enemyShot(boss.x,boss.y,Math.cos(angle)*190,Math.sin(angle)*220,6,'#ffb84e',12)}}}}
 
-  for(let i=enemies.length-1;i>=0;i--){const e=enemies[i];if(e.dead){enemies.splice(i,1);continue}if(e.type==='kamikaze'&&e.y>40){e.x+=clamp((player.x-e.x)*3.2,-260,260)*sec;e.y+=e.speed*2.1*sec;if(!e.warned){e.warned=true;audioFx('alarm');addFloater(e.x,e.y-24,'!!','#ff3b30')}}else{e.y+=e.speed*sec;e.x+=Math.sin(now/650+e.phase)*18*sec}if(e.type!=='kamikaze'&&now>e.lastShot&&e.y>30){enemyShot(e.x,e.y+e.size/2,(player.x-e.x)*.08,220+currentWave*8,5,e.color,8);e.lastShot=now+1300+Math.random()*1700}if(e.y>innerHeight+70){enemies.splice(i,1);health-=8}}
+  for(let i=enemies.length-1;i>=0;i--){const e=enemies[i];if(e.dead){enemies.splice(i,1);continue}if(e.hp<=0){destroyEnemyAt(i);continue}if(e.type==='kamikaze'&&e.y>40){e.x+=clamp((player.x-e.x)*3.2,-260,260)*sec;e.y+=e.speed*2.1*sec;if(!e.warned){e.warned=true;audioFx('alarm');addFloater(e.x,e.y-24,'!!','#ff3b30')}}else{e.y+=e.speed*sec;e.x+=Math.sin(now/650+e.phase)*18*sec}if(e.type!=='kamikaze'&&now>e.lastShot&&e.y>30){enemyShot(e.x,e.y+e.size/2,(player.x-e.x)*.08,220+currentWave*8,5,e.color,8);e.lastShot=now+(1300+Math.random()*1700)*cadence}if(e.y>innerHeight+70){enemies.splice(i,1);health-=8}}
   for(let i=powerups.length-1;i>=0;i--){const p=powerups[i];p.y+=p.vy*sec;p.angle+=sec*3.2;if(Math.hypot(p.x-player.x,p.y-player.y)<42){collectPowerup(p);powerups.splice(i,1)}else if(p.y>innerHeight+45)powerups.splice(i,1)}
   for(let i=bullets.length-1;i>=0;i--){const b=bullets[i];if(b.homing){const target=boss||enemies.find(e=>e.y<b.y&&!e.dead);if(target)b.vx+=(clamp((target.x-b.x)*5,-360,360)-b.vx)*Math.min(1,sec*8)}b.x+=b.vx*sec;b.y+=b.vy*sec;if(b.y<-70||b.x<-80||b.x>innerWidth+80){bullets.splice(i,1);releaseBullet(b)}}
   for(let i=enemyBullets.length-1;i>=0;i--){const b=enemyBullets[i];b.x+=b.vx*sec;b.y+=b.vy*sec;if(b.y>innerHeight+20){enemyBullets.splice(i,1);releaseEnemyBullet(b);continue}const distance=Math.hypot(b.x-player.x,b.y-player.y);if(distance<32&&player.invuln<=0){enemyBullets.splice(i,1);releaseEnemyBullet(b);health-=b.damage;combo=0;shake=9;audioFx('damage');burst(player.x,player.y,'#ff4068',12)}else if(!b.grazed&&distance>=32&&distance<56&&b.y>=player.y-10&&player.invuln<=0){b.grazed=true;grazeCount++;score+=35*currentWave;specialCharge=Math.min(100,specialCharge+2);burst(player.x,player.y,'#5cf5ff',4);if(now-lastGrazeNotice>1200){lastGrazeNotice=now;showNotification('ESQUIVE PRÉCISE // +'+35*currentWave)}}}
@@ -96,7 +251,7 @@ function update(dt){
   for(let i=explosions.length-1;i>=0;i--){const e=explosions[i];e.life-=dt;e.r+=dt*.24;e.flash=Math.max(0,e.flash-dt*.004);if(e.life<=0){explosions.splice(i,1);if(explosionPool.length<CONFIG.maxExplosions)explosionPool.push(e)}}
   if(score>=nextLevelScore){playerLevel++;nextLevelScore+=Math.round(1000+playerLevel*650);specialCharge=100;pilotBark(['Niveau '+playerLevel+' atteint !','On passe à la vitesse supérieure !','Ça devient sérieux !'][playerLevel%3]);showNotification('NIVEAU '+playerLevel+' // PUISSANCE AUGMENTÉE')}
   specialCharge=clamp(specialCharge+dt*.012,0,100);
-  if(enemiesDestroyed>=currentWave*18&&enemies.length===0&&health>0){
+  if(enemiesDestroyed>=goal&&enemies.length===0&&health>0){
     if(currentWave%3===0&&!bossDefeatedThisWave&&!boss)spawnBoss();
     if(!boss&&(currentWave%3!==0||bossDefeatedThisWave)){
       if(currentWave>=totalWaves){completeCampaign();return}
@@ -155,7 +310,7 @@ function updateQuality(frameMs){qualityRecentMaxFrameMs=Math.max(qualityRecentMa
 function loop(t){if(document.hidden){lastFrame=t;requestAnimationFrame(loop);return}const frameStart=performance.now(),dt=Math.min(40,t-(lastFrame||t));lastFrame=t;if(!stressRunning){drawBackground(dt);if(gameState==='playing'){update(dt);draw()}else if(gameState==='paused')draw();}const frameMs=performance.now()-frameStart;perfStats.frames++;perfStats.lastFrameMs=frameMs;perfStats.maxFrameMs=Math.max(perfStats.maxFrameMs,frameMs);updateQuality(frameMs);perfStats.particles=particles.length;perfStats.explosions=explosions.length;perfStats.enemyBullets=enemyBullets.length;perfStats.enemies=enemies.length;perfStats.bullets=bullets.length;perfStats.peakParticles=Math.max(perfStats.peakParticles,particles.length);perfStats.peakExplosions=Math.max(perfStats.peakExplosions,explosions.length);perfStats.peakEnemyBullets=Math.max(perfStats.peakEnemyBullets,enemyBullets.length);perfStats.peakEnemies=Math.max(perfStats.peakEnemies,enemies.length);perfStats.peakBullets=Math.max(perfStats.peakBullets,bullets.length);perfStats.heapUsedMB=performance.memory?Math.round(performance.memory.usedJSHeapSize/104857.6)/10:null;requestAnimationFrame(loop)}
 function completeCampaign(){
   if(gameState!=='playing')return;
-  gameState='victory';pointerFiring=false;keys={};stopArcadeAudio();exitGameFullscreen();
+  gameState='victory';clearCombatInput();stopArcadeAudio();exitGameFullscreen();
   clearActive(enemyBullets,enemyBulletPool);setHighScore(score);
   if(typeof recordLeaderboardScore==='function'&&scoreSavedRun!==gameRunId){
     recordLeaderboardScore(score,localStorage.getItem('spaceInvadersProPlayerName')||selectedPilot?.name||'PILOTE');scoreSavedRun=gameRunId;
@@ -166,7 +321,7 @@ function completeCampaign(){
   kxSet('victory-score','textContent',Math.floor(score).toLocaleString('fr-FR'));
   kxSet('btn-continue','textContent','REJOUER LA CAMPAGNE');playArcadeJingle('score');
 }
-function endGame(){if(gameState==='gameover')return;gameState='gameover';health=0;pointerFiring=false;keys.Space=false;stopArcadeAudio();exitGameFullscreen();clearActive(enemyBullets,enemyBulletPool);setHighScore(score);updateUI(true);gameScreen?.classList.add('hidden');gameoverScreen?.classList.remove('hidden');kxSet('gameover-level','textContent',currentWave);kxSet('gameover-score','textContent',Math.floor(score).toLocaleString());kxSet('gameover-kills','textContent',enemiesDestroyed);kxSet('gameover-credits','textContent',credits);if(typeof prepareHighScoreEntry==='function')prepareHighScoreEntry(score);playGameOverAudio()}
+function endGame(){if(gameState==='gameover')return;gameState='gameover';health=0;clearCombatInput();stopArcadeAudio();exitGameFullscreen();clearActive(enemyBullets,enemyBulletPool);setHighScore(score);updateUI(true);gameScreen?.classList.add('hidden');gameoverScreen?.classList.remove('hidden');kxSet('gameover-level','textContent',currentWave);kxSet('gameover-score','textContent',Math.floor(score).toLocaleString());kxSet('gameover-kills','textContent',totalEnemiesDestroyed);kxSet('gameover-credits','textContent',credits);if(typeof prepareHighScoreEntry==='function')prepareHighScoreEntry(score);playGameOverAudio()}
 function showVictory(){gameState='victory';setHighScore(score);victoryScreen?.classList.remove('hidden');kxSet('victory-score','textContent',`+${Math.floor(score*.5).toLocaleString()}`)}
 window.__nebulaPerf=perfStats;
 window.__nebulaStress=async function(options={}){
@@ -211,7 +366,24 @@ function playGameOverAudio(){if(!arcadeSoundEnabled)return;try{oneShotAudio?.pau
 function unlockArcadeAudio(){if(!arcadeSoundEnabled)return;ensureNebulaAudio();if(gameState==='playing')startArcadeAudio();else if(gameState==='menu')startMenuAudio()}
 function startArcadeAudio(){if(!arcadeSoundEnabled)return;try{const track=currentJetson==='manix'?'manix_theme':currentJetson==='pascal'?'pascal_theme':'ajx_theme';if(!arcadeMusic){arcadeMusic=new Audio(`/static/games/space_invaders_pro/assets/sounds/music/${track}.mp3`);arcadeMusic.loop=true;arcadeMusic.volume=.30;arcadeMusic.preload='auto';arcadeMusic.addEventListener('error',()=>showNotification('AUDIO LOCAL INDISPONIBLE'),{once:true})}arcadeMusic.play().catch(()=>{});ensureNebulaAudio()}catch(_){}}
 function stopArcadeAudio(){try{arcadeMusic?.pause();if(arcadeMusic)arcadeMusic.currentTime=0;oneShotAudio?.pause();if(oneShotAudio)oneShotAudio.currentTime=0;stopJingles();transientPilotAudio?.pause();Object.values(fxAudioPools).forEach(pool=>pool.forEach(a=>{try{a.pause();a.currentTime=0}catch(_){}}));if('speechSynthesis' in window)speechSynthesis.cancel();document.querySelectorAll('#notification-container .notification,#notification-container .pilot-bark').forEach(n=>n.remove())}catch(_){}}
-function toggleArcadeSound(){arcadeSoundEnabled=!arcadeSoundEnabled;const b=$('mobile-audio');if(b)b.textContent=arcadeSoundEnabled?'🔊':'🔇';if(!arcadeSoundEnabled){stopArcadeAudio();stopMenuAudio();return}unlockArcadeAudio()}
+function syncSoundButtons() {
+  const mobile = $('mobile-audio');
+  const settings = $('btn-settings');
+  if (mobile) {
+    mobile.textContent = arcadeSoundEnabled ? '🔊' : '🔇';
+    mobile.setAttribute('aria-pressed', String(arcadeSoundEnabled));
+  }
+  if (settings) {
+    settings.textContent = arcadeSoundEnabled ? '🔊 SON ACTIVÉ' : '🔇 SON COUPÉ';
+    settings.setAttribute('aria-pressed', String(arcadeSoundEnabled));
+  }
+}
+function toggleArcadeSound() {
+  arcadeSoundEnabled = !arcadeSoundEnabled;
+  syncSoundButtons();
+  if (arcadeSoundEnabled) unlockArcadeAudio();
+  else { stopArcadeAudio(); stopMenuAudio(); }
+}
 function playLocalFx(kind){if(!arcadeSoundEnabled)return true;const files={special:'special.mp3',damage:'damage.mp3',explode:'explosion.mp3',bonus:'credit.mp3'};const file=files[kind];if(!file)return false;const now=performance.now(),minGap=kind==='explode'?110:70;if(now-(fxLastPlayed[kind]||0)<minGap)return true;fxLastPlayed[kind]=now;try{let pool=fxAudioPools[file];if(!pool){pool=[];fxAudioPools[file]=pool}let a=pool.find(v=>v.paused||v.ended);if(!a&&pool.length<CONFIG.maxAudioVoices){a=new Audio(`/static/games/space_invaders_pro/assets/sounds/${file}`);a.preload='auto';a.volume=kind==='explode'?.55:.7;pool.push(a)}if(!a)return true;a.currentTime=0;a.play().catch(()=>{});return true}catch(_){return false}}
 function audioFx(kind, tone){
   if(!arcadeSoundEnabled)return;

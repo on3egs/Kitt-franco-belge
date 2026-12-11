@@ -6,7 +6,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>SPACE INVADERS PRO — KYRONEXT ARCADE</title>
-    <link rel="stylesheet" href="/static/games/space_invaders_pro/css/style.css?v=20261005-profix1">
+    <link rel="stylesheet" href="/static/games/space_invaders_pro/css/style.css?v=20261211-arcade">
     <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/site-assets/project-donate.css">
 <script defer src="/site-assets/project-donate.js"></script>
@@ -77,7 +77,7 @@
             <!-- Sélection de la difficulté -->
             <div class="difficulty-section">
                 <h2>⚡ DIFFICULTÉ ⚡</h2>
-                <div class="difficulty-buttons" id="difficulty-buttons"></div>
+                <div class="difficulty-buttons" id="difficulty-buttons" role="group" aria-label="Difficulté de la campagne"></div>
             </div>
             
             <!-- Boutons d'action -->
@@ -126,7 +126,7 @@
                         </div>
                         <div class="control-item">
                             <kbd>TÉLÉPHONE</kbd>
-                            <span>Glisser le doigt pour piloter, FIRE pour tirer</span>
+                            <span>Glissez un doigt pour piloter et maintenez TIR avec l’autre</span>
                         </div>
                         <div class="control-item">
                             <kbd>PHOTO / 🔊</kbd>
@@ -139,10 +139,10 @@
                     <p>Détruisez les vagues d'envahisseurs extraterrestres avant qu'ils n'atteignent la Terre !</p>
                     <ul>
                         <li>💥 <strong>Détruire les ennemis</strong> pour gagner des points.</li>
-                        <li>🛡️ <strong>Évitez les tirs ennemis</strong> (1 touch = -10% de vie).</li>
+                        <li>🛡️ <strong>Évitez les tirs ennemis</strong> pour préserver votre blindage.</li>
                         <li>⚡ <strong>Utilisez votre pouvoir spécial</strong> (SHIFT) quand la barre est pleine.</li>
-                        <li>💰 <strong>Gagnez des crédits</strong> pour acheter des améliorations entre les niveaux.</li>
-                        <li>👑 <strong>Battez les boss</strong> pour débloquer de nouveaux pilotes.</li>
+                        <li>💰 <strong>Gagnez des crédits</strong> pendant la mission.</li>
+                        <li>👑 <strong>Battez les boss</strong> aux vagues 3, 6 et 9.</li>
                     </ul>
                 </div>
                 <div class="howto-section">
@@ -181,7 +181,7 @@
     <!-- Écran de jeu -->
     <div id="game-screen" class="hidden">
         <canvas id="bg-canvas" tabindex="-1"></canvas>
-        <canvas id="game-canvas" tabindex="1"></canvas>
+        <canvas id="game-canvas" tabindex="0" aria-label="Zone de combat"></canvas>
         
         <!-- HUD -->
         <div id="hud">
@@ -228,6 +228,7 @@
                 <div class="hud-panel wave-panel">
                     <div class="hud-label">VAGUE</div>
                     <div class="hud-value" id="wave-value">1/10</div>
+                    <small id="wave-objective" aria-label="Cibles détruites">0/18</small>
                 </div>
                 <div class="hud-panel time-panel">
                     <div class="hud-label">TEMPS</div>
@@ -238,11 +239,11 @@
         
         <!-- Commandes tactiles / téléphone -->
         <div id="mobile-game-controls" aria-label="Commandes tactiles">
-            <button id="mobile-pause" type="button">Ⅱ</button>
-            <button id="mobile-special" type="button">⚡ SPM</button>
+            <button id="mobile-pause" type="button" aria-label="Mettre en pause">Ⅱ</button>
+            <button id="mobile-special" type="button" aria-label="Pouvoir spécial">⚡ SPM</button>
             <button id="mobile-fullscreen" type="button" aria-label="Plein écran">⛶</button>
             <button id="mobile-audio" type="button" aria-label="Activer ou couper le son">🔊</button>
-            <button id="mobile-fire" type="button">● FIRE</button>
+            <button id="mobile-fire" type="button" aria-label="Tirer">● TIR</button>
         </div>
 
         <!-- Notifications -->
@@ -330,10 +331,10 @@
     </div>
 
     <!-- Écran de pause -->
-    <div id="pause-screen" class="hidden">
+    <div id="pause-screen" class="hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
         <div class="pause-overlay"></div>
         <div class="pause-container">
-            <h1>⏸️ PAUSE</h1>
+            <h1 id="pause-title">⏸️ PAUSE</h1>
             <div class="pause-actions">
                 <button id="btn-resume" class="menu-btn primary">▶ REPRENDRE</button>
                 <button id="btn-settings" class="menu-btn secondary">⚙️ PARAMÈTRES</button>
@@ -364,7 +365,7 @@
 
     <!-- Scripts -->
     <script src="/static/games/space_invaders_pro/js/pilots.js?v=20261210-geoffrey-pilot"></script>
-    <script src="/static/games/space_invaders_pro/js/engine.js?v=20261210-geoffrey-pilot"></script>
+    <script src="/static/games/space_invaders_pro/js/engine.js?v=20261211-arcade"></script>
     <script src="/static/games/space_invaders_pro/js/game.js?v=20261005-profix1"></script>
     <script src="/static/games/space_invaders_pro/js/ui.js?v=20261005-profix1"></script>
     <script>
