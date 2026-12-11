@@ -85,7 +85,9 @@
     #touch { display:none; }
     @media (pointer:coarse) {
       #touch { display:block; pointer-events:none; }
-      #touch button { pointer-events:auto; position:absolute; width:64px; height:64px; border-radius:50%; border:1px solid var(--cyan); background:rgba(8,14,22,.55); color:var(--cyan); font-size:18px; }
+      #touch button { pointer-events:auto; position:absolute; width:64px; height:64px; border-radius:50%; border:1px solid #7ee7ff99; background:radial-gradient(circle at 35% 25%,#214152dd,#08111ddd 74%); color:#d5f8ff; font-size:18px; box-shadow:inset 0 1px #ffffff20,0 5px 16px #0008,0 0 14px #39c9ef25; touch-action:none; user-select:none; -webkit-user-select:none; transition:transform .12s ease,filter .12s ease,box-shadow .12s ease; }
+      #touch button:active { transform:scale(.92); filter:brightness(1.35); box-shadow:inset 0 0 12px #7ee7ff55,0 2px 8px #0009; }
+      #touch button:focus-visible { outline:2px solid #fff; outline-offset:3px; }
       #btn-left { left:18px; bottom:90px; } #btn-right { left:98px; bottom:90px; }
       #btn-fwd { left:58px; bottom:158px; } #btn-back { left:58px; bottom:22px; }
       #btn-fire { right:28px; bottom:70px; width:84px; height:84px; }
@@ -101,7 +103,7 @@
       <div class="panel">BATTLE OF TANKS<br>SCORE <span id="score">0</span> · VAGUE <span id="wave">1</span> · KILLS <span id="kills">0</span><span id="armor-label">BLINDAGE 130 / 130</span><div id="hpbar" role="progressbar" aria-label="Blindage" aria-valuemin="0" aria-valuemax="130" aria-valuenow="130"><div id="hpfill"></div></div></div>
       <div class="panel" id="status">PRET</div>
     </div>
-    <div id="help">Z/W avancer · S reculer · Q/A–D tourner le châssis · souris tourelle · clic / ESPACE tirer · P pause</div>
+  <div id="help">Z/W avancer · S reculer · Q/A–D tourner le châssis · souris ou E/R tourelle · clic / ESPACE tirer · P pause · blindage restauré à chaque vague</div>
   </div>
   <div id="intro">
     <div class="copper c1"></div><div class="copper c2"></div><div class="copper c3"></div>
@@ -255,6 +257,7 @@
     el.addEventListener("pointerdown", down);
     el.addEventListener("pointerup", up);
     el.addEventListener("pointerleave", up);
+    el.addEventListener("pointercancel", up);
   }
 
   function startGame() {
