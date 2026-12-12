@@ -228,6 +228,15 @@ export default function Admin() {
         <div className="mb-8">
           <div style={{ ...label, color: "rgba(255,34,34,0.5)", marginBottom: "8px" }}>// PANNEAU ADMINISTRATEUR KITT</div>
           <h1 className="text-3xl font-black text-white" style={{ fontFamily: "Orbitron, monospace" }}>MODÉRATION</h1>
+          <a
+            id="admin-pi-sentinel"
+            href="https://kyronext-sentinel.tail7daf46.ts.net/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4 inline-flex items-center gap-2 rounded border border-emerald-500/60 bg-emerald-950 px-4 py-3 text-base font-semibold text-emerald-100 hover:bg-emerald-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-300"
+          >
+            Pi Sentinel · Tableau privé ↗
+          </a>
         </div>
 
         {loading && <p style={{ fontFamily: "Space Mono, monospace", fontSize: "0.6rem", color: "rgba(192,192,192,0.5)" }}>Chargement...</p>}
