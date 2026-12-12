@@ -12,7 +12,30 @@ const captions=[
  [5.55,'Le hayon se referme. Le K‑4000 repart.'],
  [6.8,'KARR : « '+line+' »']
 ];
-let image;
+let image, voice, voiceTried=false;
+function enabled(){
+ return K.storage.settings.voiceMode!=='visual' && !K.audio.muted && K.storage.settings.volume>0;
+}
+function resetVoice(){
+ if(voice){voice.pause();voice=null;}
+ voiceTried=false;
+}
+function tickVoice(t,reduced){
+ if(!enabled()){
+  if(voice&&!voice.paused)voice.pause();
+  return;
+ }
+ if(!voiceTried && t>=(reduced?.65:6.8)){
+  voiceTried=true;
+  voice=new Audio('audio/karr/rescue-fr.wav');
+  voice.volume=Math.min(1,K.storage.settings.volume*.08);
+  const started=voice.play();if(started?.catch)started.catch(()=>{});
+ }
+ if(voice&&!voice.paused)voice.volume=Math.min(1,K.storage.settings.volume*.08);
+}
+function voiceState(){
+ return voice?{playing:!voice.paused && !voice.ended,duration:voice.duration}:null;
+}
 function load(){
  if(!image){image=new Image();image.src='assets/kr95-cameo.jpg';}
 }
@@ -108,5 +131,5 @@ function draw(ctx,L,time,reduced){
  K.util.text(ctx,'SAUVETAGE  /  KR95',260,4,{size:24,weight:800,align:'center',color:'#ffe5a7',shadow:true});
  ctx.restore();
 }
-K.rescue={draw,caption,load,duration:9.1,line};
+K.rescue={draw,caption,load,duration:12.25,line,resetVoice,tickVoice,voiceState};
 })(window.KADIJA);

@@ -78,12 +78,12 @@
     document.getElementById('rescue-ui').hidden=!active;
   }
   function finishRescue(){
-    showRescue(false);G.state='over';G.t=0;G.menuIndex=0;
+    K.rescue.resetVoice();showRescue(false);G.state='over';G.t=0;G.menuIndex=0;
   }
   function enterRescue(){
     G.state='rescue';G.t=0;G.menuIndex=0;
     rescueReduced=!!(K.storage.settings.reducedFlash||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-    K.rescue.load();showRescue(true);
+    K.rescue.load();K.rescue.resetVoice();showRescue(true);
     document.getElementById('rescue-caption').textContent=K.rescue.caption(0);
   }
 
@@ -796,7 +796,8 @@
       const cap=K.rescue.caption(rescueReduced?(G.t<.6?4.65:7.35):G.t);
       const el=document.getElementById('rescue-caption');
       if(el.textContent!==cap)el.textContent=cap;
-      if(edge.back||(edge.confirm&&!K.input.pointer.just)||G.t>=(rescueReduced?3.7:K.rescue.duration))finishRescue();
+      K.rescue.tickVoice(G.t,rescueReduced);
+      if(edge.back||(edge.confirm&&!K.input.pointer.just)||G.t>=(rescueReduced?6.0:K.rescue.duration))finishRescue();
       return;
     }
     if (G.state === 'boot') {
@@ -1445,7 +1446,7 @@
     inspect: function () {
       return {state:G.state,phase:G.phase,mode:G.mode,round:G.round,ammo:G.ammo,score:G.score,env:G.env,
         actors:G.actors.map(function (actor) { return {kind:actor.kind,state:actor.state,occluded:actor.occluded,...K.rules.hitbox(actor,K.view.unit)}; }),
-        rescue:G.state==='rescue'?{time:G.t,reduced:rescueReduced,caption:document.getElementById('rescue-caption').textContent}:null,
+        rescue:G.state==='rescue'?{time:G.t,reduced:rescueReduced,caption:document.getElementById('rescue-caption').textContent,voice:K.rescue.voiceState()}:null,
         pointer:{x:K.input.pointer.x,y:K.input.pointer.y,type:K.input.pointer.type}};
     },
     selftest: selftest,
@@ -1463,6 +1464,7 @@
       setDrone(true);
     },
     requestClose: function () {
+      K.rescue.resetVoice();showRescue(false);
       setDrone(false);
       G.state = 'title';
       try {

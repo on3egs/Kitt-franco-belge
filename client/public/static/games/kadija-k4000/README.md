@@ -2,7 +2,7 @@
 
 Jeu de tir arcade hors ligne. Le joueur est installé dans le cockpit de KARR et vise, à travers le pare-brise, Michael Knight et KITT. Les règles reprennent la structure de Duck Hunt (NES, 1984) : dix apparitions, trois tirs, quota de réussite, bonus de vitesse et de précision. Les graphismes, les sons et les textes sont originaux. Aucun asset Nintendo ni le thème de Knight Rider ne sont inclus.
 
-Version 1.3.0. Dossier autonome : `C:\Games\kadija-k4000`.
+Version 1.3.1. Dossier autonome : `C:\Games\kadija-k4000`.
 
 Sur le site, le jeu est aussi servi dans l’arcade : [https://kitt-franco-belge.be/static/games/kadija-k4000/](https://kitt-franco-belge.be/static/games/kadija-k4000/) et la page [https://kitt-franco-belge.be/jeux/](https://kitt-franco-belge.be/jeux/). Sur le K-4000, le bouton KADIJA ouvre la copie locale.
 
@@ -71,4 +71,4 @@ Le menu passe en attract après environ 28 s d’inactivité, l’écran titre a
 
 ## Fin de partie
 
-Franck (KR95) vient récupérer Michael dans son K‑4000 rouge après une défaite. Le bouton **Passer**, Échap ou Entrée ramène à **Rejouer**. Le réglage de mouvements réduits présente deux tableaux fixes. La réplique de KARR est sous-titrée ; les enregistrements historiques de Guy Chapelier restent inchangés.
+Franck (KR95) vient récupérer Michael dans son K‑4000 rouge après une défaite. Le bouton **Passer**, Échap ou Entrée ramène à **Rejouer**. Le réglage de mouvements réduits présente deux tableaux fixes. La réplique de KARR est sous-titrée et lue par une voix française de synthèse hors ligne, distincte de Guy Chapelier. Le mode visuel et le mode muet gardent uniquement le sous-titre.
