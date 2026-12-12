@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ExternalLink, Gamepad2, LoaderCircle, Maximize2, Play, RotateCcw, Search, ShieldCheck, Star, Volume2, VolumeX, X } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal, flushSync } from "react-dom";
+import { ArrowLeft, ExternalLink, Gamepad2, LoaderCircle, Play, RotateCcw, Search, ShieldCheck, Star, Volume2, VolumeX, X } from "lucide-react";
 import { speakSiteAnnouncement, stopSiteSpeech } from "../utils/siteSpeech";
 import "./arcade.css";
 import "./arcade-enhancements.css";
@@ -204,8 +205,11 @@ export default function Arcade() {
   const [launched, setLaunched] = useState(false);
   const [reload, setReload] = useState(0);
   const [slowLoad, setSlowLoad] = useState(false);
-  const [cssFullscreen, setCssFullscreen] = useState(false);
-  const playSectionRef = useRef<HTMLElement>(null);
+  const arcadeRef = useRef<HTMLElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const launcher = useRef<{ element: HTMLElement; x: number; y: number } | null>(null);
+  const nativeShell = useRef<Element | null>(null);
+  const closing = useRef(false);
   const frameShellRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const clean = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -231,57 +235,93 @@ export default function Arcade() {
     try { localStorage.setItem("kitt-arcade-favorites-v1", JSON.stringify(next)); } catch { /* favoris facultatifs */ }
   };
 
-  const choose = (game: Game) => {
-    setSelected(game);
-    setLaunched(true);
+  const closeGame = useCallback(() => {
+    if (closing.current || !frameShellRef.current) return;
+    closing.current = true;
+    const shell = frameShellRef.current;
+    const fullscreen = document.fullscreenElement;
+    // Leave only fullscreen owned by this stage (including a game's own frame).
+    if (fullscreen && (fullscreen === shell || shell.contains(fullscreen))) {
+      void document.exitFullscreen?.().catch(() => { /* browser already exited */ });
+    }
+    nativeShell.current = null;
+    setLaunched(false);
     setFrameLoaded(false);
-    setSlowLoad(false);
-    setReload(value => value + 1);
+    const trigger = launcher.current;
+    launcher.current = null;
+    if (trigger) requestAnimationFrame(() => {
+      if (frameShellRef.current) return;
+      window.scrollTo({ left: trigger.x, top: trigger.y, behavior: "instant" });
+      if (trigger.element.isConnected) trigger.element.focus({ preventScroll: true });
+    });
+  }, []);
+
+  const choose = (game: Game, trigger: HTMLElement) => {
+    launcher.current = { element: trigger, x: window.scrollX, y: window.scrollY };
+    closing.current = false;
+    nativeShell.current = null;
+    // Commit the portal before solving native fullscreen inside this same click.
+    flushSync(() => {
+      setSelected(game);
+      setLaunched(true);
+      setFrameLoaded(false);
+      setSlowLoad(false);
+      setReload(value => value + 1);
+    });
+    const shell = frameShellRef.current;
+    if (shell?.requestFullscreen && document.fullscreenEnabled !== false) {
+      try {
+        void shell.requestFullscreen().catch(() => { /* CSS player remains available */ });
+      } catch { /* Older browsers can reject synchronously. */ }
+    }
+    closeRef.current?.focus({ preventScroll: true });
     const next = { ...plays, [game.id]: (plays[game.id] || 0) + 1 };
     setPlays(next);
     try { localStorage.setItem("kitt-arcade-plays", JSON.stringify(next)); } catch { /* stockage facultatif */ }
     if (sound) speakSiteAnnouncement(`${game.name}. Jeu sélectionné. Chargement du jeu.`, { replacePending: true, rate: 0.82, pitch: 0.78 });
-    window.setTimeout(() => playSectionRef.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" }), 80);
   };
 
-  const fullscreen = async () => {
-    const shell = frameShellRef.current;
-    if (!shell) return;
-    if (document.fullscreenElement === shell) {
-      try { await document.exitFullscreen(); } catch { /* le navigateur peut déjà quitter le plein écran */ }
-      return;
-    }
-    if (cssFullscreen) { setCssFullscreen(false); return; }
-    try {
-      if (!shell.requestFullscreen) throw new Error("Le plein écran natif n’est pas disponible.");
-      await shell.requestFullscreen();
-    } catch {
-      setCssFullscreen(true);
-    }
-  };
-
-  useEffect(() => {
-    const syncFullscreen = () => {
-      if (document.fullscreenElement !== frameShellRef.current) setCssFullscreen(false);
-    };
-    document.addEventListener("fullscreenchange", syncFullscreen);
-    return () => document.removeEventListener("fullscreenchange", syncFullscreen);
-  }, []);
-  useEffect(() => {
-    document.body.classList.toggle("arcade-css-fullscreen-active", cssFullscreen);
-    return () => document.body.classList.remove("arcade-css-fullscreen-active");
-  }, [cssFullscreen]);
-
-  useEffect(() => {
-    const closeBlockMode = (event: MessageEvent) => {
-      if (event.origin === "https://kitt.kitt-franco-belge.be" && event.source === frameRef.current?.contentWindow && event.data?.type === "kitt:blockmode:stop") {
-        setLaunched(false); setFrameLoaded(false); document.getElementById("collection")?.scrollIntoView({ behavior: "smooth" });
+  useLayoutEffect(() => {
+    if (!launched) return;
+    // The portal is outside the site root: screen readers and Tab cannot reach the catalog behind it.
+    const app = arcadeRef.current?.closest<HTMLElement>("#root") || arcadeRef.current;
+    const previousInert = app?.inert;
+    if (app) app.inert = true;
+    document.documentElement.classList.add("arcade-player-open");
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented) {
+        event.preventDefault();
+        closeGame();
       }
+    };
+    const syncFullscreen = () => {
+      const current = document.fullscreenElement;
+      const shell = frameShellRef.current;
+      if (shell && current === shell) nativeShell.current = shell;
+      else if (!current && nativeShell.current === shell && shell) closeGame();
+    };
+    document.addEventListener("keydown", escape);
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    return () => {
+      document.removeEventListener("keydown", escape);
+      document.removeEventListener("fullscreenchange", syncFullscreen);
+      document.documentElement.classList.remove("arcade-player-open");
+      if (app) app.inert = Boolean(previousInert);
+    };
+  }, [launched, closeGame]);
+
+  useEffect(() => {
+    if (!launched || selected.id !== "kitt-block-mode") return;
+    const closeBlockMode = (event: MessageEvent) => {
+      if (event.origin === "https://kitt.kitt-franco-belge.be" &&
+          event.source === frameRef.current?.contentWindow &&
+          event.data?.type === "kitt:blockmode:stop") closeGame();
     };
     window.addEventListener("message", closeBlockMode);
     return () => window.removeEventListener("message", closeBlockMode);
-  }, []);
-  return <main className="arcade-page">
+  }, [launched, selected.id, closeGame]);
+
+  return <main className="arcade-page" ref={arcadeRef}>
     <section className="arcade-hero">
       <div className="arcade-scan" aria-hidden="true" />
       <a className="arcade-back" href="/"><ArrowLeft size={16} /> Retour au site</a>
@@ -303,26 +343,33 @@ export default function Arcade() {
       <div className="kitt-pack-options"><div><a className="kitt-pack-download" href="/downloads/Manix_Arcade_Hors_Ligne_1.0.zip" download>Classics et Midnight Runner · 11 jeux ↓</a><a href="/downloads/Manix_Arcade_Hors_Ligne_1.0.sha256">Vérifier Classics (SHA-256)</a></div><div><a className="kitt-pack-download" href="/downloads/Manix_Arcade_Neon_et_Missions_1.0.zip" download>Neon et Missions · 20 jeux ↓</a><a href="/downloads/Manix_Arcade_Neon_et_Missions_1.0.sha256">Vérifier Neon et Missions (SHA-256)</a></div><div><a className="kitt-pack-download" href="/downloads/Manix_Arcade_Circuits_et_Survie_1.0.zip" download>Circuits et Survie · 6 jeux ↓</a><a href="/downloads/Manix_Arcade_Circuits_et_Survie_1.0.sha256">Vérifier Circuits et Survie (SHA-256)</a></div></div>
     </aside>
 
-    {launched && <section ref={playSectionRef} className="arcade-play-section" aria-label="Jeu sélectionné">
-      <div className="arcade-stage-head">
-        <div><span className="arcade-kicker">MISSION SÉLECTIONNÉE · {selected.group === "agx" ? "COLLECTION AGX" : "CRÉATION DU SITE"}</span><h2>{selected.name}</h2></div>
-        <div className="arcade-stage-actions">
-          <button type="button" onClick={() => { setLaunched(false); setFrameLoaded(false); document.getElementById("collection")?.scrollIntoView({ behavior: "smooth" }); }} title="Fermer le jeu et libérer ses ressources"><X size={17} /><span>Fermer</span></button>
-          <a href="https://www.paypal.com/donate/?hosted_button_id=EHFTL4Y6975TU" target="_blank" rel="noopener noreferrer" className="kitt-project-donate" aria-label="Faire un don sur PayPal (nouvel onglet)">♡ Faire un don</a>
-          <a href={selected.src} target="_blank" rel="noreferrer" title="Ouvrir le jeu dans un nouvel onglet"><ExternalLink size={17} /><span>Nouvel onglet</span></a>
-          <button type="button" onClick={fullscreen} title="Passer le jeu en plein écran"><Maximize2 size={17} /><span>Plein écran</span></button>
+    {launched && createPortal(
+      <div ref={frameShellRef} className="arcade-player" role="dialog" aria-modal="true" aria-labelledby="arcade-player-title">
+        <header className="arcade-player-bar">
+          <button type="button" ref={closeRef} className="arcade-player-close" onClick={closeGame} aria-label="Fermer le jeu et revenir à la collection">
+            <X size={18} aria-hidden="true" /><span>Fermer</span>
+          </button>
+          <h2 id="arcade-player-title">{selected.name}</h2>
+          <button type="button" onClick={() => { if (sound) stopSiteSpeech(); setSound(value => !value); }} aria-label="Annonces vocales" aria-pressed={sound}>
+            {sound ? <Volume2 size={17} /> : <VolumeX size={17} />}
+          </button>
+          <a href={selected.src} target="_blank" rel="noopener noreferrer" title="Ouvrir le jeu dans un nouvel onglet" aria-label="Ouvrir le jeu dans un nouvel onglet">
+            <ExternalLink size={17} />
+          </a>
+        </header>
+        <div className="arcade-player-content">
+          <iframe ref={frameRef} key={`${selected.id}-${reload}`} className="arcade-frame"
+            src={selected.src} title={selected.name} allow="fullscreen; gamepad; autoplay" allowFullScreen
+            onLoad={() => { setFrameLoaded(true); setSlowLoad(false); }} />
+          {!frameLoaded && <div className="arcade-loading" role="status">
+            <LoaderCircle size={28} aria-hidden="true" />
+            <strong>{slowLoad ? "Le chargement prend plus de temps" : "Préparation de la mission."}</strong>
+            <span>{slowLoad ? "Essaie le nouvel onglet ou relance le chargement." : "Le jeu se prépare dans ton navigateur."}</span>
+            {slowLoad && <button type="button" onClick={() => { setReload(value => value + 1); setSlowLoad(false); }}><RotateCcw size={14} /> Réessayer</button>}
+          </div>}
         </div>
-      </div>
-      <div ref={frameShellRef} className={cssFullscreen ? "arcade-frame-shell is-css-fullscreen" : "arcade-frame-shell"}>
-        <button type="button" className="arcade-fullscreen-exit" onClick={fullscreen} title="Quitter le plein écran"><X size={17} /><span>Quitter le plein écran</span></button>
-        <iframe ref={frameRef} key={`${selected.id}-${reload}`} className="arcade-frame" src={selected.src} title={selected.name} allow="fullscreen; gamepad; autoplay" allowFullScreen onLoad={() => { setFrameLoaded(true); setSlowLoad(false); frameRef.current?.focus(); }} />
-        {!frameLoaded && <div className="arcade-loading"><LoaderCircle size={28} /><strong>{slowLoad ? "Le chargement prend plus de temps" : "Préparation de la mission…"}</strong><span>{slowLoad ? "Essaie le nouvel onglet ou relance le chargement." : "Le jeu se prépare dans ton navigateur."}</span>{slowLoad && <button type="button" onClick={() => { setReload(value => value + 1); setSlowLoad(false); }}><RotateCcw size={14} /> Réessayer</button>}</div>}
-        <div className="arcade-stage-bottom"><span><i className={frameLoaded ? "is-ready" : ""} />{frameLoaded ? "INTERFACE CHARGÉE" : "CHARGEMENT DU JEU"}</span><span>{selected.mode.toUpperCase()}</span></div>
-      </div>
-      <div className="arcade-controls"><Gamepad2 size={17} /><span>{selected.controls}</span><button type="button" onClick={() => { if (sound) { stopSiteSpeech(); setSound(false); } else setSound(true); }} title={sound ? "Désactiver l’annonce vocale" : "Activer l’annonce vocale"}>{sound ? <Volume2 size={16} /> : <VolumeX size={16} />}<span>Voix {sound ? "active" : "désactivée"}</span></button></div>
-      <p className="arcade-play-help">Clique dans le jeu pour lui donner le clavier. Utilise « Nouvel onglet » si un jeu manque de place. Les records sont propres à ce navigateur ; le Hall of Fame les rassemble sur cet appareil.</p>
-    </section>}
-
+      </div>, document.body
+    )}
 
     <section id="collection" className="arcade-library" aria-label="Collection de jeux">
       <div className="arcade-library-title">
@@ -351,10 +398,14 @@ export default function Arcade() {
             <p>{game.description}</p>
             <div className="arcade-card-footer">
               <span>{game.mode} · {plays[game.id] || 0} lancement{(plays[game.id] || 0) > 1 ? "s" : ""}</span>
-              <button type="button" onClick={() => choose(game)}><Play size={15} fill="currentColor" />Jouer</button>
+              <button type="button" onClick={event => choose(game, event.currentTarget)}><Play size={15} fill="currentColor" />Jouer</button>
             </div>
             <div className="kitt-card-links">{game.id === "stunt" && <a href="/kyronext-grand-tour-windows/">Version Windows ↗</a>}<a href="https://www.paypal.com/donate/?hosted_button_id=EHFTL4Y6975TU" target="_blank" rel="noopener noreferrer" className="kitt-project-donate" aria-label="Faire un don sur PayPal (nouvel onglet)">♡ Faire un don</a></div>
-            {COLLECTION_LINKS[game.id] && <details className="kitt-collection-links" open={query.trim() ? true : undefined}><summary>Voir les 10 jeux de cette collection</summary><ul>{COLLECTION_LINKS[game.id].map(item => <li key={item.href}><a href={item.href}>{item.name} ↗</a></li>)}</ul></details>}
+            {COLLECTION_LINKS[game.id] && <details className="kitt-collection-links" open={query.trim() ? true : undefined}><summary>Voir les 10 jeux de cette collection</summary><ul>{COLLECTION_LINKS[game.id].map(item => <li key={item.href}><a href={item.href} onClick={event => {
+              if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.defaultPrevented) return;
+              event.preventDefault();
+              choose({ ...game, src: item.href, name: item.name }, event.currentTarget);
+            }}>{item.name} ↗</a></li>)}</ul></details>}
           </div>
         </article>)}
         {!visibleGames.length && <div className="arcade-no-results"><Search size={28} /><h3>{favoritesOnly && !favorites.length ? "Choisis tes favoris" : "Aucun jeu trouvé"}</h3><p>{favoritesOnly && !favorites.length ? "Utilise l’étoile sur une carte pour créer ta propre collection." : "Essaie un autre mot ou retire les filtres."}</p><button type="button" onClick={() => { setQuery(""); setGenre("Tout"); setFilter("all"); setFavoritesOnly(false); }}>Afficher toute la collection</button></div>}

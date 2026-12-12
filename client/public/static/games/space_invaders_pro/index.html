@@ -2,11 +2,11 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>SPACE INVADERS PRO — KYRONEXT ARCADE</title>
-    <link rel="stylesheet" href="/static/games/space_invaders_pro/css/style.css?v=20261211-arcade">
+    <link rel="stylesheet" href="/static/games/space_invaders_pro/css/style.css?v=20261212-iphone-controls">
     <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/site-assets/project-donate.css">
 <script defer src="/site-assets/project-donate.js"></script>
@@ -126,7 +126,7 @@
                         </div>
                         <div class="control-item">
                             <kbd>TÉLÉPHONE</kbd>
-                            <span>Glissez un doigt pour piloter et maintenez TIR avec l’autre</span>
+                            <span>Glissez ou maintenez ◀ / ▶ pour piloter. Maintenez TIR avec l’autre doigt.</span>
                         </div>
                         <div class="control-item">
                             <kbd>PHOTO / 🔊</kbd>
@@ -238,11 +238,17 @@
         </div>
         
         <!-- Commandes tactiles / téléphone -->
-        <div id="mobile-game-controls" aria-label="Commandes tactiles">
+        <div id="mobile-game-controls" role="group" aria-label="Commandes tactiles">
+            <div class="touch-utilities" role="group" aria-label="Options de jeu">
             <button id="mobile-pause" type="button" aria-label="Mettre en pause">Ⅱ</button>
             <button id="mobile-special" type="button" aria-label="Pouvoir spécial">⚡ SPM</button>
             <button id="mobile-fullscreen" type="button" aria-label="Plein écran">⛶</button>
             <button id="mobile-audio" type="button" aria-label="Activer ou couper le son">🔊</button>
+            </div>
+            <div class="touch-move" role="group" aria-label="Déplacer le vaisseau">
+                <button id="mobile-left" type="button" aria-label="Aller à gauche"><span aria-hidden="true">◀</span></button>
+                <button id="mobile-right" type="button" aria-label="Aller à droite"><span aria-hidden="true">▶</span></button>
+            </div>
             <button id="mobile-fire" type="button" aria-label="Tirer">● TIR</button>
         </div>
 
@@ -366,7 +372,7 @@
     <!-- Scripts -->
     <script src="/static/games/space_invaders_pro/js/pilots.js?v=20261212-jo-flag"></script>
     <script src="/static/games/space_invaders_pro/js/holo-art.js?v=20261212-holo"></script>
-    <script src="/static/games/space_invaders_pro/js/engine.js?v=20261212-nebula-relay"></script>
+    <script src="/static/games/space_invaders_pro/js/engine.js?v=20261212-iphone-controls"></script>
     <script src="/static/games/space_invaders_pro/js/game.js?v=20261005-profix1"></script>
     <script src="/static/games/space_invaders_pro/js/ui.js?v=20261005-profix1"></script>
     <script>

@@ -14,8 +14,28 @@ body {
     background: #000;
     color: #fff;
     overflow: hidden;
-    user-select: none;
 }
+
+/* Réservé au jeu actif : jamais aux menus, champs ou fiches pilotes. */
+body.race-mobile-controls #game-canvas,
+body.race-mobile-controls #mobile-race-controls [data-drive],
+body.race-mobile-controls #mobile-turbo-bar {
+    -webkit-touch-callout:none;
+    -webkit-user-select:none;
+    user-select:none;
+    touch-action:none;
+}
+html.stunt-screen-fill body {width:100%;height:100vh;height:100dvh;}
+html.stunt-screen-fill #game-canvas {width:100%;height:100vh;height:100dvh;}
+#btn-race-fullscreen-exit {
+    position:fixed; z-index:3100; min-width:44px; min-height:44px; padding:4px 8px;
+    top:calc(max(10px, env(safe-area-inset-top)) + 48px);
+    right:max(10px, env(safe-area-inset-right));
+    border:1px solid #d88a46; border-radius:8px; background:#160b0f; color:#ffdd99;
+    font:700 20px/1 system-ui,sans-serif; cursor:pointer; touch-action:manipulation;
+}
+#btn-race-fullscreen-exit[hidden] {display:none;}
+#btn-race-fullscreen-exit:focus-visible {outline:3px solid #ffdd99;outline-offset:3px;}
 
 #game-canvas {
     display: block;
@@ -385,7 +405,7 @@ h1 {
         background:linear-gradient(145deg,rgba(85,8,24,.96),rgba(7,8,14,.98));
         color:#ffd8a0; font:900 14px 'Courier New',monospace;
         box-shadow:0 0 18px rgba(255,32,66,.35), inset 0 1px #fff5;
-        pointer-events:auto; touch-action:none; -webkit-user-select:none; user-select:none;
+        pointer-events:auto; touch-action:none;
         transition:transform .08s ease,box-shadow .08s ease,background .08s ease;
     }
     .mobile-drive-btn:active, .mobile-drive-btn.pressed { transform:translateY(3px); background:linear-gradient(145deg,rgba(145,8,32,.98),rgba(12,8,18,.98)); box-shadow:0 0 28px #ff3153aa, inset 0 0 8px #ff315344; }

@@ -436,7 +436,11 @@ function setupDriverSelection() {
     const search = document.getElementById('driver-search');
     const filters = document.querySelector('.driver-filter-row');
     if (back) back.addEventListener('click', () => { stopDriverStoryAudio(); backToMenu(); });
-    if (start) start.addEventListener('click', () => { stopDriverStoryAudio(); showDriverLaunchPresentation(pendingRaceLevel); });
+    if (start) start.addEventListener('click', event => {
+        if(event.isTrusted) requestStandaloneFullscreen();
+        stopDriverStoryAudio();
+        showDriverLaunchPresentation(pendingRaceLevel);
+    });
     if (grid) grid.addEventListener('click', event => {
         const card = event.target.closest('[data-driver]');
         if (card && grid.contains(card)) selectDriver(card.dataset.driver);
@@ -848,6 +852,7 @@ window.addEventListener('DOMContentLoaded', init);
 
 function init() {
     setupStandaloneFullscreen();
+    setupRaceGestureGuards();
     if (new URLSearchParams(location.search).get('mode')==='2d' || !window.THREE || !window.CANNON || !checkWebGL()) {initFallback2D();return;}
     console.log('🚗 KITT STUNT RACING v7 - Initialisation');
     console.log('%cBy Manix - KITT FRANCO BELGE', 'color:#ff0000');
@@ -1124,30 +1129,100 @@ function onWindowResize() {
     }
 }
 
-function setupStandaloneFullscreen() {
-    const button = document.getElementById('btn-standalone-fullscreen');
-    const root = document.documentElement;
-    const request = root.requestFullscreen || root.webkitRequestFullscreen;
-    if (!button || window !== window.top || !request) return;
-    const isFullscreen = () => Boolean(document.fullscreenElement || document.webkitFullscreenElement);
-    const synchronize = () => {
-        const active = isFullscreen();
-        button.textContent = active ? 'Quitter le plein écran' : '⛶ PLEIN ÉCRAN';
-        button.setAttribute('aria-pressed', String(active));
+
+const stuntFullscreenRoot = () => document.documentElement;
+const nativeStuntFullscreen = () => Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+let stuntFullscreenRequest = 0;
+function syncStandaloneFullscreen() {
+    const active=nativeStuntFullscreen()||stuntFullscreenRoot().classList.contains('stunt-screen-fill');
+    const button=document.getElementById('btn-standalone-fullscreen');
+    const exit=document.getElementById('btn-race-fullscreen-exit');
+    if(button){
+        button.textContent=active?'Quitter le plein écran':'⛶ PLEIN ÉCRAN';
+        button.setAttribute('aria-pressed',String(active));
+    }
+    if(exit)exit.hidden=!active;
+}
+function requestStandaloneFullscreen() {
+    // When embedded, the Arcade owns the outer fullscreen controls.
+    if(window!==window.top||nativeStuntFullscreen()||stuntFullscreenRoot().classList.contains('stunt-screen-fill'))return;
+    const root=stuntFullscreenRoot(), request=root.requestFullscreen||root.webkitRequestFullscreen;
+    const token=++stuntFullscreenRequest;
+    const fill=()=>{
+        if(token!==stuntFullscreenRequest||nativeStuntFullscreen())return;
+        root.classList.add('stunt-screen-fill');
+        const status=document.getElementById('fullscreen-status');
+        if(status) status.textContent='Adapté à la zone visible du navigateur.';
+        syncStandaloneFullscreen();
     };
-    button.hidden = false;
-    synchronize();
-    document.addEventListener('fullscreenchange', synchronize);
-    document.addEventListener('webkitfullscreenchange', synchronize);
-    button.addEventListener('click', async () => {
-        const exit = document.exitFullscreen || document.webkitExitFullscreen;
-        try {
-            if (isFullscreen()) await exit?.call(document);
-            else await request.call(root);
-        } catch {
-            document.getElementById('fullscreen-status').textContent = 'Le navigateur n’a pas activé le plein écran.';
-        }
-    });
+    if(!request||document.fullscreenEnabled===false){fill();return;}
+    try{
+        const result=request.call(root);
+        if(result?.catch)result.catch(fill);
+        else window.setTimeout(fill,350);
+    }catch{fill();}
+}
+function exitStandaloneFullscreen() {
+    ++stuntFullscreenRequest;
+    const root=stuntFullscreenRoot();
+    root.classList.remove('stunt-screen-fill');
+    const status=document.getElementById('fullscreen-status');
+    if(status)status.textContent='';
+    if(nativeStuntFullscreen()){
+        const exit=document.exitFullscreen||document.webkitExitFullscreen;
+        try{exit?.call(document)?.catch?.(()=>{});}catch{}
+    }
+    syncStandaloneFullscreen();
+}
+function setupStandaloneFullscreen() {
+    if(window!==window.top)return;
+    const button=document.getElementById('btn-standalone-fullscreen');
+    if(button){
+        button.hidden=false;
+        button.addEventListener('click',()=>nativeStuntFullscreen()||stuntFullscreenRoot().classList.contains('stunt-screen-fill')
+            ?exitStandaloneFullscreen():requestStandaloneFullscreen());
+    }
+    document.getElementById('btn-race-fullscreen-exit')?.addEventListener('click',exitStandaloneFullscreen);
+    for(const ev of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ev,syncStandaloneFullscreen);
+    document.addEventListener('keydown',event=>{
+        if(event.key!=='Escape'||!stuntFullscreenRoot().classList.contains('stunt-screen-fill'))return;
+        event.preventDefault();event.stopPropagation();exitStandaloneFullscreen();
+    },true);
+    syncStandaloneFullscreen();
+}
+
+const stuntDriveTarget = '#game-canvas, #mobile-race-controls [data-drive], #mobile-turbo-bar';
+function stuntDriveActive(){return state==='racing'&&!paused;}
+function setupRaceGestureGuards(){
+    const guard=event=>{if(stuntDriveActive()&&event.target.closest?.(stuntDriveTarget))event.preventDefault();};
+    for(const type of ['contextmenu','selectstart','dragstart'])document.addEventListener(type,guard,true);
+}
+function bindRacePointerControl(control,onActive) {
+    if(!control)return;
+    const pointers=new Set();
+    function sync(){
+        const active=pointers.size>0;
+        control.classList.toggle('pressed',active);
+        onActive(active);
+    }
+    const release=event=>{
+        if(!pointers.delete(event.pointerId))return;
+        if(event.cancelable)event.preventDefault();
+        sync();
+    };
+    control.addEventListener('pointerdown',event=>{
+        if(!stuntDriveActive()||event.button!==0)return;
+        if(event.cancelable)event.preventDefault();
+        const wasActive=pointers.size>0;
+        pointers.add(event.pointerId);
+        if(!wasActive)sync();
+        try{control.setPointerCapture?.(event.pointerId);}catch{}
+    },{passive:false});
+    for(const type of ['pointerup','pointercancel','lostpointercapture'])control.addEventListener(type,release,{passive:false});
+    control.addEventListener('pointerleave',event=>{
+        if(!control.hasPointerCapture?.(event.pointerId))release(event);
+    },{passive:false});
+    control.addEventListener('drive-reset',()=>{pointers.clear();sync();});
 }
 
 // ============================================
@@ -3337,26 +3412,14 @@ function setupMobileControls() {
     const panel = document.getElementById('mobile-race-controls');
     if (!panel || panel.dataset.bound) return;
     panel.dataset.bound = '1';
-    panel.querySelectorAll('[data-drive]').forEach(button => {
-        const key = button.dataset.drive;
-        const pointers = new Set();
-        button.addEventListener('drive-reset',()=>pointers.clear());
-        const release = (event) => {
-            event.preventDefault();
-            pointers.delete(event.pointerId);
-            mobileInput[key] = pointers.size > 0;
-            button.classList.toggle('pressed',mobileInput[key]);
-        };
-        button.addEventListener('pointerdown', (event) => {
-            event.preventDefault();
-            pointers.add(event.pointerId);
-            mobileInput[key] = true;
-            button.classList.add('pressed');
-            button.setPointerCapture?.(event.pointerId);
-        }, { passive:false });
-        button.addEventListener('pointerup', release, { passive:false });
-        button.addEventListener('pointercancel', release, { passive:false });
-        button.addEventListener('lostpointercapture', release, { passive:false });
+    panel.querySelectorAll('[data-drive]').forEach(button=>{
+        bindRacePointerControl(button,active=>{mobileInput[button.dataset.drive]=active;});
+    });
+    const turbo=document.getElementById('mobile-turbo-bar');
+    bindRacePointerControl(turbo,active=>{if(active)activateTurbo();});
+    turbo?.addEventListener('click',event=>{if(event.detail===0)activateTurbo();});
+    turbo?.addEventListener('keydown',event=>{
+        if(event.code==='Enter'||event.code==='Space'){event.preventDefault();if(!event.repeat)activateTurbo();}
     });
     const modeButton = document.getElementById('mobile-control-mode');
     if (modeButton) modeButton.addEventListener('click', enableMobileGyro, { passive:false });
@@ -3380,18 +3443,6 @@ function setupMobileControls() {
             }
         }
     }, { passive:true });
-}
-
-// Sur téléphone, la barre Turbo remplace la touche Espace.
-const mobileTurboBar = document.getElementById('mobile-turbo-bar');
-if (mobileTurboBar) {
-    mobileTurboBar.addEventListener('click', () => activateTurbo(), { passive:true });
-    mobileTurboBar.addEventListener('keydown', (event) => {
-        if (event.code === 'Enter' || event.code === 'Space') {
-            event.preventDefault();
-            if (!event.repeat) activateTurbo();
-        }
-    });
 }
 
 async function enableMobileGyro(event) {
@@ -5154,7 +5205,7 @@ function damageFlash() {
 function clearDriveInputs() {
     keys = {};
     Object.keys(mobileInput).forEach(key => { mobileInput[key] = false; });
-    document.querySelectorAll('[data-drive]').forEach(button => {
+    document.querySelectorAll('#mobile-race-controls [data-drive], #mobile-turbo-bar').forEach(button => {
         button.classList.remove('pressed');
         button.dispatchEvent(new Event('drive-reset'));
     });
