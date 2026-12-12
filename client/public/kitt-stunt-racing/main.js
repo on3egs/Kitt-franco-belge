@@ -920,6 +920,7 @@ function markShared(mat) {
 window.addEventListener('DOMContentLoaded', init);
 
 function init() {
+    window.FlagRoadEvents?.mount();
     setupStandaloneFullscreen();
     setupRaceGestureGuards();
     if (new URLSearchParams(location.search).get('mode')==='2d' || !window.THREE || !window.CANNON || !checkWebGL()) {initFallback2D();return;}
@@ -3919,6 +3920,7 @@ function beginRace(level) {
         ? requestedLevel
         : currentLevel;
     setLevel(nextLevel);
+    window.FlagRoadEvents?.select(scene,trackLine,CONFIG.trackWidth,nextLevel,tutorialPractice||careerRunActive);
     resetCarDamage();
     resetChassisDamage();
     applyDriverVehicle(selectedDriverId);
@@ -4623,6 +4625,11 @@ function animate() {
     updateKarrCombat(dt);
     if (state === 'racing') updateProjectiles(dt);
 
+    window.FlagRoadEvents?.tick({
+        dt,time:clock.elapsedTime,state,body:carBody,
+        pause:()=>{if(state!=='racing')return false;pauseGame(false);document.getElementById('pause-menu').classList.add('hidden');return true;},
+        resume:()=>{if(state==='paused')resumeGame();}
+    });
     RacerWorld.update?.(clock.elapsedTime,currentLevel);
     updateScannerVisual(dt);
     updateSPM(dt);

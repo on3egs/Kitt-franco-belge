@@ -74,6 +74,7 @@ function initFallback2D() {
         if(gesture?.isTrusted)requestStandaloneFullscreen();
         fallback.active = true;
         fallback.level = Math.max(1, Math.min(10, Number(level) || 1));
+        window.FlagRoadEvents?.fallbackReset(fallback.level);
         fallback.lane = 0;
         fallback.speed = 0;
         fallback.distance = 0;
@@ -270,6 +271,12 @@ function initFallback2D() {
             if (fallback.elapsed >= 60 || fallback.lives <= 0) endRace(fallback.lives > 0);
         }
         draw(now);
+        window.FlagRoadEvents?.fallbackDraw(ctx,window.innerWidth,window.innerHeight,now/1000,state);
+        window.FlagRoadEvents?.fallbackTick({
+            dt,state,speed:fallback.speed,elapsed:fallback.elapsed,
+            pause:()=>{if(state!=='racing')return false;pauseRace(false);pauseMenu.classList.add('hidden');fallback.touchKeys.clear();return true;},
+            resume:()=>{if(state==='paused')pauseRace(false);}
+        });
         requestAnimationFrame(frame);
     }
 
