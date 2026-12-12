@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 export const PROFILES={
   MICHAEL:{name:'Michael Knight',tag:'Pilote de la Fondation FLAG',shirt:0x161b23,pants:0x344b68,hair:0x39271e,accent:0xea3948},
+  JO:{name:'Jo',tag:'Pilote KITT',portrait:'https://kitt-franco-belge.be/site-assets/pilots/jo.jpg',shirt:0xe9ebeb,pants:0x263346,hair:0x282320,accent:0xb18457},
   LILOU:{name:'Lilou',tag:'Tenue rose · lunettes · profil privé',shirt:0xe43c87,pants:0xd52e78,hair:0x38251f,accent:0xff91c4},
   ALEXIA:{name:'Alexia',tag:'T-shirt sombre · pantalon clair · profil privé',shirt:0x17191e,pants:0xe2d4b3,hair:0x493226,accent:0xa7b6c8},
   BONNIE:{name:'Bonnie Barstow',tag:'Ingénieure en chef de FLAG',shirt:0x8b3947,pants:0x292b38,hair:0x8b6039,accent:0xe9b881},
@@ -34,6 +35,13 @@ export function avatar(profile='MICHAEL',label=''){
     }else box(head,.3,.12,.03,-.05,.13,-.24,hair);
   }
   for(const x of [-.13,.13]){box(head,.095,.062,.025,x,.035,-.241,white);box(head,.038,.058,.028,x,.035,-.258,dark)}box(head,.12,.025,.025,0,-.15,-.241,accent);
+  if(profile==='JO'){
+    const glasses=material(0x171b22,{roughness:.36}),beard=material(p.hair);
+    for(const x of [-.137,.137])box(head,.207,.135,.043,x,.051,-.292,glasses);
+    box(head,.095,.028,.04,0,.066,-.292,glasses);
+    box(head,.445,.11,.08,0,-.213,-.238,beard);
+    for(const x of [-.194,.194])box(head,.111,.16,.07,x,-.124,-.233,beard);
+  }
   if(profile==='LILOU'){
     // Lunettes carrées rose vif : deux verres et une monture voxel posée devant les yeux.
     const lens=material(0xffb0d2,{transparent:true,opacity:.34,roughness:.28,depthWrite:false}),frame=material(0xd82976,{roughness:.38,metalness:.12});

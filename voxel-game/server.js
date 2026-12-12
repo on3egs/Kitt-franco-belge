@@ -46,7 +46,7 @@ async function createGameServer(options={}){
       leave(s);rooms.set(id,r);s.join(id);s.data.room=id;
       const anonymous=!s.data.profile&&p?.anonymous===true;
       const name=s.data.profile?{LILOU:'Lilou',ALEXIA:'Alexia'}[s.data.profile]:anonymous?'':String(p?.name||'Pilote').replace(/[\u0000-\u001f<>]/g,'').slice(0,20)||'Pilote';
-      const freeProfiles=['ANONYMOUS','PILOT_FEMME','PILOT_MASC'],profile=s.data.profile||(!anonymous?'MICHAEL':freeProfiles.includes(p?.profile)?p.profile:'ANONYMOUS');
+      const freeProfiles=['ANONYMOUS','PILOT_FEMME','PILOT_MASC'],profile=s.data.profile||(!anonymous?(p?.profile==='JO'?'JO':'MICHAEL'):freeProfiles.includes(p?.profile)?p.profile:'ANONYMOUS');
       const slot=r.players.size,player={id:s.id,name,profile,anonymous,x:slot%2===0?-1:1,y:8,z:12+Math.floor(slot/2)*2,yaw:0,driving:false,fly:false};r.players.set(s.id,player);s.data.lastState=Date.now();reply(done,{ok:true,room:id,players:[...r.players.values()],blocks:[...r.blocks]});s.to(id).emit('player:joined',player);broadcastList();
     });
     s.on('room:leave',()=>leave(s));

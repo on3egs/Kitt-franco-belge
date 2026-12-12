@@ -196,6 +196,24 @@ const PILOTS = [
         }
     },
     {
+        id: 'jo',
+        name: 'Jo',
+        call: 'Jo',
+        portrait: '/site-assets/pilots/jo.jpg',
+        ship: '/static/games/space_invaders_pro/assets/ships/manix.png',
+        shipColor: '#ff202a',
+        secondaryColor: '#ff7755',
+        specialAbility: 'Turbo Boost',
+        specialDescription: 'Vitesse x2.5 pendant 5 secondes',
+        specialDuration: 5000,
+        specialCooldown: 15000,
+        fireRate: 250,
+        baseHealth: 100,
+        unlocked: true,
+        price: 0,
+        stats: { speed: 9, damage: 9, defense: 8, energy: 8 }
+    },
+    {
         id: 'virginie',
         name: 'Virginie',
         call: 'Virginie',
