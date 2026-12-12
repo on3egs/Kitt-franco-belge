@@ -342,12 +342,12 @@ export default function Arcade() {
       <div className="arcade-promo-copy">
         <p className="arcade-promo-label">BY MANIX · BANDE-ANNONCE</p>
         <h2 id="arcade-promo-title">Signal 1982</h2>
-        <p id="arcade-promo-description">51 secondes dans l’arcade KITT Franco-Belge : Stunt Racing, Space Invaders Pro, Kadija K-4000, Monde en blocs et quatre étapes de Battle of Tanks. Captures des jeux, musique originale dans l’esprit des trackers Amiga, sans narration.</p>
-        <a className="arcade-promo-download" href="/media/kitt-franco-belge-signal-1982.mp4" download>Télécharger la vidéo (MP4 · 2 Mo) ↓</a>
+        <p id="arcade-promo-description">Le logo KYRONEXT en 3D ouvre 47 secondes de jeu : un looping de Stunt Racing, Space Invaders Pro, Kadija K-4000, les camions de Monde en blocs et quatre étapes de Battle of Tanks. Musique originale inspirée des trackers Amiga, sans narration.</p>
+        <a className="arcade-promo-download" href="/media/kitt-franco-belge-signal-1982-v2.mp4" download>Télécharger la vidéo (MP4 · 7 Mo) ↓</a>
       </div>
-      <video className="arcade-promo-player" width={1080} height={1350} controls playsInline preload="none" poster="/media/kitt-franco-belge-signal-1982.webp" aria-label="Bande-annonce Signal 1982" aria-describedby="arcade-promo-description">
-        <source src="/media/kitt-franco-belge-signal-1982.mp4" type="video/mp4" />
-        <p>Ton navigateur ne lit pas la vidéo. <a href="/media/kitt-franco-belge-signal-1982.mp4">Ouvrir le fichier MP4</a>.</p>
+      <video className="arcade-promo-player" width={1080} height={1350} controls playsInline preload="none" poster="/media/kitt-franco-belge-signal-1982-v2.webp" aria-label="Bande-annonce Signal 1982" aria-describedby="arcade-promo-description">
+        <source src="/media/kitt-franco-belge-signal-1982-v2.mp4" type="video/mp4" />
+        <p>Ton navigateur ne lit pas la vidéo. <a href="/media/kitt-franco-belge-signal-1982-v2.mp4">Ouvrir le fichier MP4</a>.</p>
       </video>
     </section>
 
