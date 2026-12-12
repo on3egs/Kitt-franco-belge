@@ -73,6 +73,20 @@
     ctx: null
   };
 
+  let rescueReduced=false;
+  function showRescue(active) {
+    document.getElementById('rescue-ui').hidden=!active;
+  }
+  function finishRescue(){
+    showRescue(false);G.state='over';G.t=0;G.menuIndex=0;
+  }
+  function enterRescue(){
+    G.state='rescue';G.t=0;G.menuIndex=0;
+    rescueReduced=!!(K.storage.settings.reducedFlash||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    K.rescue.load();showRescue(true);
+    document.getElementById('rescue-caption').textContent=K.rescue.caption(0);
+  }
+
   function emptySlots() {
     return [null, null, null, null, null, null, null, null, null, null];
   }
@@ -201,6 +215,7 @@
   function goAfterName() {
     if (G.endReason === 'milestone') { G.state = 'milestone'; G.t = 0; return; }
     if (G.endReason === 'quit') { G.state = 'menu'; G.t = 0; setDrone(true); return; }
+    if(G.endReason==='fail'){enterRescue();return;}
     G.state = 'over';
     G.t = 0;
   }
@@ -232,6 +247,7 @@
   }
 
   function startMode(id, asDemo) {
+    showRescue(false);
     G.demo = !!asDemo;
     G.demoT = 0;
     G.mode = id;
@@ -775,6 +791,14 @@
 
   function updateFlow(dt) {
     const edge = K.input.edge;
+    if(G.state==='rescue'){
+      G.t+=dt;
+      const cap=K.rescue.caption(rescueReduced?(G.t<.6?4.65:7.35):G.t);
+      const el=document.getElementById('rescue-caption');
+      if(el.textContent!==cap)el.textContent=cap;
+      if(edge.back||(edge.confirm&&!K.input.pointer.just)||G.t>=(rescueReduced?3.7:K.rescue.duration))finishRescue();
+      return;
+    }
     if (G.state === 'boot') {
       G.t += dt;
       if (!G.didStartup && G.t > 0.35) { G.didStartup = true; K.audio.startup(); }
@@ -848,7 +872,8 @@
       else if (edge.confirm) {
         const pointer = K.input.pointer;
         const inside = pointer.x >= 0 && pointer.x <= K.view.w && pointer.y >= 0 && pointer.y <= K.view.windBottom - 6;
-        if (!pointer.just || inside) fireAt(pointer.x, pointer.y);
+        if (inside) fireAt(pointer.x, pointer.y);
+        else if(!pointer.just)fireAt(U.clamp(pointer.x,0,K.view.w),U.clamp(pointer.y,0,K.view.windBottom-6));
       }
       updatePlay(dt);
       return;
@@ -1252,6 +1277,7 @@
       quality: K.storage.settings.quality === 'high' ? 'high' : (K.storage.settings.quality === 'low' ? 'low' : 'med'),
       nvg: G.mode === 'E'
     };
+    if(G.state==='rescue'){K.rescue.draw(ctx,view,G.t,rescueReduced);drawCockpit(ctx);return;}
     if (frame.scene) {
       ctx.save();
       ctx.beginPath();
@@ -1288,6 +1314,8 @@
   function onResize() {
     const ground = K.view.ground;
     G.actors.forEach(function (actor) { actor.y = ground; });
+    K.input.pointer.x = U.clamp(K.input.pointer.x,0,K.view.w);
+    K.input.pointer.y = U.clamp(K.input.pointer.y,0,K.view.windBottom-6);
     if (G.protector) G.protector.y = ground;
     if (G.taunt) G.taunt.y = ground;
     if (G.env) applyEnv(true);
@@ -1402,7 +1430,8 @@
     G.pendingLife = true;
     G.score = 0;
     finishBeat();
-    check(G.state === 'over' || G.state === 'name', 'survie: dernière vie');
+    check(G.state === 'rescue' || G.state === 'name', 'survie: dernière vie');
+    if(G.state==='rescue')finishRescue();
     lines.push('FAILS ' + fails);
     lines.push('FPS_SAMPLE ' + (G.fps || 0));
     return lines.join('\n');
@@ -1413,8 +1442,15 @@
     step: step,
     draw: draw,
     onResize: onResize,
+    inspect: function () {
+      return {state:G.state,phase:G.phase,mode:G.mode,round:G.round,ammo:G.ammo,score:G.score,env:G.env,
+        actors:G.actors.map(function (actor) { return {kind:actor.kind,state:actor.state,occluded:actor.occluded,...K.rules.hitbox(actor,K.view.unit)}; }),
+        rescue:G.state==='rescue'?{time:G.t,reduced:rescueReduced,caption:document.getElementById('rescue-caption').textContent}:null,
+        pointer:{x:K.input.pointer.x,y:K.input.pointer.y,type:K.input.pointer.type}};
+    },
     selftest: selftest,
     startMode: startMode,
+    skipRescue: function () { if(G.state==='rescue')finishRescue(); },
     requestPause: function () {
       if (G.demo) { exitDemo(); return; }
       if (G.state === 'play') { G.state = 'pause'; G.menuIndex = 0; }

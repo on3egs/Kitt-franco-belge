@@ -8,6 +8,20 @@
   let canvas = null;
   let captureText = false;
   let textCmd = '';
+  let aiming = null;
+  const keys = {ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',
+    a:'left',q:'left',d:'right',w:'up',z:'up',s:'down'};
+
+  function direction(event) {
+    return keys[event.key && event.key.length===1 ? event.key.toLowerCase() : event.key] || keys[event.code];
+  }
+
+  function cancelInputs() {
+    Object.keys(held).forEach(function (name) { held[name] = false; });
+    aiming = null;
+    pointer.just = false;
+    Object.keys(edge).forEach(function (name) { edge[name] = false; });
+  }
 
   function logical(event) {
     const view = K.view;
@@ -24,20 +38,24 @@
 
   function onKeyDown(event) {
     const code = event.code;
+    if (event.ctrlKey || event.metaKey || event.altKey || event.target?.closest?.('input,textarea,select') || ((code==='Enter'||code==='Space')&&event.target?.closest?.('button'))) return;
+    if (event.isTrusted && K.audio) K.audio.unlock();
     if (event.repeat && (code === 'Enter' || code === 'Space' || code === 'Escape')) {
       event.preventDefault();
       return;
     }
     held[code] = true;
     if (captureText) {
-      if (code === 'Backspace') textCmd = 'back';
-      else if (event.key && event.key.length === 1) textCmd = event.key;
+      if (code === 'Backspace') { textCmd = 'back'; event.preventDefault(); return; }
+      if (event.key && event.key.length === 1 && code !== 'Space') { textCmd = event.key; return; }
     }
-    if (code === 'ArrowUp' || code === 'KeyW') setEdge('up');
-    if (code === 'ArrowDown' || code === 'KeyS') setEdge('down');
-    if (code === 'ArrowLeft' || code === 'KeyA') setEdge('left');
-    if (code === 'ArrowRight' || code === 'KeyD') setEdge('right');
-    if (code === 'Enter' || code === 'Space') setEdge('confirm');
+    const moving = direction(event);
+    if (moving) {
+      held[moving] = true;
+      if (!event.repeat) setEdge(moving);
+      event.preventDefault();
+    }
+    if (code === 'Enter' || code === 'Space') { setEdge('confirm'); }
     if (code === 'Escape') setEdge('back');
     if (code === 'KeyM') setEdge('mute');
     if (code === 'F3') setEdge('fps');
@@ -45,45 +63,74 @@
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter'].indexOf(code) >= 0) event.preventDefault();
   }
 
-  function onKeyUp(event) { held[event.code] = false; }
+  function onKeyUp(event) {
+    held[event.code] = false;
+    const moving = direction(event);
+    if (moving) held[moving] = false;
+  }
+
+  function placePointer(event) {
+    const point = logical(event);
+    pointer.x = point.x; pointer.y = point.y;
+    pointer.type = event.pointerType || 'mouse';
+  }
+
+  function triggerPointer() {
+    pointer.just = true; edge.confirm = true;
+  }
 
   function onPointerDown(event) {
-    if (!canvas) return;
-    const point = logical(event);
-    pointer.x = point.x;
-    pointer.y = point.y;
-    pointer.just = true;
-    pointer.type = event.pointerType || 'mouse';
-    edge.confirm = true;
-    try { canvas.setPointerCapture(event.pointerId); } catch (err) { /* ignore */ }
+    if (!canvas || event.isPrimary === false || event.button !== 0) return;
+    placePointer(event);
+    if (event.isTrusted && K.audio) K.audio.unlock();
+    if (pointer.type === 'touch' || pointer.type === 'pen') {
+      aiming = { id:event.pointerId, x:event.clientX, y:event.clientY, moved:false, since:performance.now() };
+      try { canvas.setPointerCapture(event.pointerId); } catch (err) { /* platform fallback */ }
+    } else triggerPointer();
     event.preventDefault();
   }
 
   function onPointerMove(event) {
-    if (!canvas) return;
-    if (event.pointerType === 'touch' && event.buttons === 0) return;
-    const point = logical(event);
-    pointer.x = point.x;
-    pointer.y = point.y;
-    pointer.type = event.pointerType || 'mouse';
+    if (!canvas || event.isPrimary === false) return;
+    if (event.pointerType === 'touch' || event.pointerType === 'pen') {
+      if (!aiming || aiming.id !== event.pointerId) return;
+      if (Math.hypot(event.clientX-aiming.x,event.clientY-aiming.y)>9) aiming.moved=true;
+    }
+    placePointer(event);
+  }
+
+  function onPointerEnd(event) {
+    if (!aiming || aiming.id !== event.pointerId) return;
+    const was = aiming;
+    aiming = null;
+    if (event.type !== 'pointerup') return;
+    placePointer(event);
+    if (!was.moved && Math.hypot(event.clientX-was.x,event.clientY-was.y)<=9 && performance.now()-was.since<=550) triggerPointer();
+    event.preventDefault();
   }
 
   function attach(target) {
     canvas = target;
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
-    canvas.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('blur', cancelInputs);
+    document.addEventListener('visibilitychange', function () { if(document.hidden)cancelInputs(); });
+    canvas.addEventListener('pointerdown', onPointerDown, {passive:false});
     canvas.addEventListener('pointermove', onPointerMove);
+    canvas.addEventListener('pointerup', onPointerEnd, {passive:false});
+    canvas.addEventListener('pointercancel', onPointerEnd);
+    canvas.addEventListener('lostpointercapture', onPointerEnd);
     canvas.addEventListener('contextmenu', function (event) { event.preventDefault(); });
+    canvas.addEventListener('dragstart', function (event) { event.preventDefault(); });
   }
 
   function axis() {
     let x = 0;
     let y = 0;
-    if (held.ArrowLeft || held.KeyA) x -= 1;
-    if (held.ArrowRight || held.KeyD) x += 1;
-    if (held.ArrowUp || held.KeyW) y -= 1;
-    if (held.ArrowDown || held.KeyS) y += 1;
+    if (held.left) x -= 1;
+    if (held.right) x += 1;
+    if (held.up) y -= 1;
+    if (held.down) y += 1;
     let pads = [];
     try { pads = navigator.getGamepads ? navigator.getGamepads() : []; } catch (err) { pads = []; }
     for (let i = 0; i < pads.length; i++) {

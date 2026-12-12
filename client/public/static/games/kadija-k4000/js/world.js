@@ -200,7 +200,9 @@
   function drawRoad(ctx, env, L) {
     if (env.name !== 'ROUTE') return;
     ctx.fillStyle = '#3a3e44';
-    ctx.fillRect(0, L.ground - 18, L.w, 28);
+    ctx.fillRect(0, L.ground - 21, L.w, 32);
+    ctx.fillStyle='#24282b';ctx.fillRect(0,L.ground+10,L.w,3);
+    ctx.fillStyle='#c1a977';ctx.fillRect(0,L.ground-20,L.w,1);ctx.fillRect(0,L.ground+8,L.w,1);
     ctx.strokeStyle = env.accent;
     ctx.lineWidth = 3;
     ctx.setLineDash([18, 16]);
@@ -233,14 +235,52 @@
     ctx.stroke();
   }
 
+  function drawDepth(ctx, frame, env) {
+    const L=frame.layout, w=L.w, h=L.horizon, g=L.ground, t=frame.time;
+    const night=frame.env==='night', desert=frame.env==='desert', forest=frame.env==='forest';
+    ctx.save();
+    // Atmospheric silhouette, below the sky and above the existing landscape. No hitboxes changed.
+    ctx.fillStyle=night?'#24334b':desert?'#885744':forest?'#30484b':'#60726a';
+    ctx.beginPath();ctx.moveTo(0,h+8);
+    for(let i=0;i<=24;i++){
+      const x=w*i/24, peak=(.5+.5*Math.sin(i*.65))*20+(i%3)*9;
+      ctx.lineTo(x,h-peak);
+    }
+    ctx.lineTo(w,h+20);ctx.lineTo(0,h+20);ctx.fill();
+    const mist=ctx.createLinearGradient(0,h-34,0,h+47);
+    mist.addColorStop(0,'#0000');mist.addColorStop(.58,night?'#819bc72b':desert?'#ffd89c55':'#f4e3b03c');mist.addColorStop(1,'#0000');
+    ctx.fillStyle=mist;ctx.fillRect(0,h-34,w,81);
+    ctx.globalAlpha=.17;ctx.strokeStyle=night?'#bdd3f2':desert?'#ffd496':'#ddce92';
+    ctx.beginPath();
+    for(let i=0;i<34;i++){
+      const d=(i*17%35)/35, x=(i*73%101)/101*w, y=h+20+d*(g-h-10);
+      ctx.moveTo(x,y);ctx.lineTo(Math.min(w,x+6+d*26),y);
+    }
+    ctx.stroke();ctx.globalAlpha=1;
+    if(night||frame.env==='road'){
+      ctx.fillStyle=night?'#121b2c':'#515d60';
+      for(let i=0;i<9;i++){
+        const x=w*(.07+i*.11), y=h+22+(i%3)*7;
+        ctx.fillRect(x,y-20,2,20);ctx.fillRect(x-1,y-20,8,2);
+        ctx.fillStyle=night?'#ffcd76':'#fff0aa';ctx.fillRect(x+5,y-20,3,2);
+        ctx.fillStyle=night?'#121b2c':'#515d60';
+      }
+    }
+    if(frame.quality!=='low'&&!K.storage.settings.reducedFlash&&(forest||desert)){
+      ctx.globalAlpha=.22;ctx.fillStyle=forest?'#e7e594':'#ffd699';
+      for(let i=0;i<12;i++){
+        const x=((i*127+t*(4+i%3))%w+w)%w, y=h-30+(i*29%84);
+        ctx.fillRect(x,y,forest?2:9,1);
+      }
+    }
+    ctx.restore();
+  }
+
   function drawBack(ctx, frame) {
     const env = K.config.envs[frame.env];
     const L = frame.layout;
     const scene = frame.scene;
     drawSky(ctx, env, scene, L, frame.time);
-    scene.trees.forEach(function (tree) { drawTree(ctx, tree, L.ground, env); });
-    drawFlagBase(ctx, env, L);
-    drawRoad(ctx, env, L);
     const field = ctx.createLinearGradient(0, L.horizon, 0, L.windBottom);
     field.addColorStop(0, env.hill);
     field.addColorStop(0.35, env.grassDark);
@@ -249,6 +289,10 @@
     ctx.fillRect(0, L.horizon + 8, L.w, L.windBottom - L.horizon);
     ctx.fillStyle = env.soil;
     ctx.fillRect(0, L.ground - 4, L.w, L.windBottom - L.ground + 8);
+    drawDepth(ctx,frame,env);
+    scene.trees.forEach(function (tree) { drawTree(ctx, tree, L.ground, env); });
+    drawFlagBase(ctx, env, L);
+    drawRoad(ctx, env, L);
     scene.bushes.forEach(function (bush) {
       if (!bush.front) drawBush(ctx, bush, L.ground, env);
     });
@@ -326,6 +370,9 @@
     ctx.lineTo(L.w, L.windBottom);
     ctx.fill();
     ctx.fillRect(0, 0, L.w, 16);
+    ctx.strokeStyle='#837052';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(46,4);ctx.lineTo(22,L.windBottom-12);
+    ctx.moveTo(L.w-46,4);ctx.lineTo(L.w-22,L.windBottom-12);ctx.stroke();
     ctx.fillStyle = '#12141c';
     ctx.fillRect(0, L.windBottom - 18, L.w, 18);
     ctx.fillStyle = '#05060a';

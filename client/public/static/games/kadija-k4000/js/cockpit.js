@@ -64,6 +64,46 @@
     }
   }
 
+  function portrait(ctx, model, y, h, w, t) {
+    const margin=18,gap=10,side=w*.24,mid=w-margin*2-side*2-gap*2,bx=margin+side+gap,rx=bx+mid+gap;
+    const panelH=Math.min(h*.60,260),center=y+panelH*.52;
+    const type={mono:true,align:'center',color:'#f9cd73',weight:700};
+    panel(ctx,margin,y,side,panelH,'');
+    panel(ctx,bx,y,mid,panelH,'');
+    panel(ctx,rx,y,side,panelH,'');
+    U.text(ctx,'MUNITIONS',margin+side/2,y+22,{...type,size:19});
+    U.text(ctx,'KARR',bx+mid/2,y+24,{...type,size:27});
+    U.text(ctx,'RADAR',rx+side/2,y+22,{...type,size:19});
+    const ammo=model.ammo==null?3:model.ammo;
+    for(let i=0;i<3;i++){
+      const sx=margin+side*.15+i*side*.24;
+      ctx.fillStyle=i<ammo?'#f8ae43':'#4a3322';
+      ctx.fillRect(sx,center-18,side*.18,36);
+    }
+    U.text(ctx,'TIRS '+ammo,margin+side/2,center+49,{...type,size:19});
+    U.text(ctx,model.mode==='D'?'VIES '+model.lives:'MANCHE '+String(model.round).padStart(2,'0'),margin+side/2,y+panelH-22,{...type,size:13});
+    const realVoice=model.speaking?(model.voiceEnergy||.35):.12;
+    const rail=mid*.65/11;
+    for(let i=0;i<11;i++){
+      const x=bx+mid*.175+i*rail, level=.28+.64*Math.abs(Math.sin(t*(model.speaking?12:2)+i*.55))*realVoice;
+      const len=Math.max(9,(panelH*.34)*level);
+      ctx.fillStyle=model.speaking?(i%2?'#ff922d':'#ffd268'):'#714921';
+      ctx.fillRect(x,center-len,rail*.62,len*2);
+    }
+    U.text(ctx,model.speaking?'EN PAROLE':'EN VEILLE',bx+mid/2,y+panelH-26,{...type,size:16});
+    const rcx=rx+side/2,rr=Math.min(side*.29,panelH*.21);
+    ctx.strokeStyle='#4aa47d';ctx.lineWidth=1.5;ctx.beginPath();
+    [1,.62,.27].forEach(k=>{ctx.moveTo(rcx+rr*k,center);ctx.arc(rcx,center,rr*k,0,Math.PI*2);});
+    ctx.moveTo(rcx,center);ctx.lineTo(rcx+Math.cos(t*1.6)*rr,center+Math.sin(t*1.6)*rr);ctx.stroke();
+    (model.blips||[]).forEach(b=>{ctx.fillStyle=b.kind==='kitt'?'#ff6e65':'#f9cd73';ctx.fillRect(rcx+Math.cos(b.a)*rr*b.d-2,center+Math.sin(b.a)*rr*b.d*.72-2,4,4);});
+    U.text(ctx,model.locked?'VERROUILLÉ':'RECHERCHE',rcx,y+panelH-21,{...type,size:13});
+    // A slim yoke outline under the instruments, reminiscent of the classic wedge dashboards.
+    const bottom=y+panelH+Math.min(31,h*.08);
+    ctx.strokeStyle='#66513c';ctx.lineWidth=2;ctx.beginPath();
+    ctx.moveTo(w*.18,bottom);ctx.lineTo(w*.33,bottom+22);ctx.lineTo(w*.67,bottom+22);ctx.lineTo(w*.82,bottom);
+    ctx.stroke();
+  }
+
   function draw(ctx, model) {
     const L = model.layout;
     const y0 = L.windBottom;
@@ -73,9 +113,10 @@
     const t = model.time || 0;
 
     const shell = ctx.createLinearGradient(0, y0, 0, L.h);
-    shell.addColorStop(0, '#3a3228');
+    shell.addColorStop(0, '#6d533b');
     shell.addColorStop(0.04, '#1c1814');
-    shell.addColorStop(0.5, '#101218');
+    shell.addColorStop(0.23, '#171d25');
+    shell.addColorStop(0.5, '#10141b');
     shell.addColorStop(1, '#05060a');
     ctx.fillStyle = shell;
     ctx.fillRect(0, y0, w, h);
@@ -113,6 +154,10 @@
     if (boot < 0.15) return;
 
     const rowY = y0 + 54;
+    if(w<L.h){
+      portrait(ctx,model,rowY,h-65,w,t);
+      return;
+    }
     const rowH = h - 74;
     const colW = (w - 36) / 6;
 
@@ -168,9 +213,9 @@
     }
 
     if (boot > 0.5) {
-      const cx = w * 0.5;
+      const cx = w * 0.455;
       const cy = rowY + rowH * 0.58;
-      const radius = Math.min(colW * 0.72, rowH * 0.42);
+      const radius = Math.min(colW * 0.61, rowH * 0.42,w*.086);
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(model.wheel || 0);
@@ -211,8 +256,8 @@
     }
 
     if (boot > 0.62) {
-      const x = w * 0.5 + colW * 0.55;
-      const pw = colW * 1.05;
+      const x = w * 0.522;
+      const pw = w * 0.148;
       panel(ctx, x, rowY, pw, rowH, 'MODULE VOCAL');
       screen(ctx, x + 8, rowY + 24, pw - 16, rowH - 64);
       const mid = rowY + 24 + (rowH - 64) / 2;
@@ -235,8 +280,8 @@
     }
 
     if (boot > 0.75) {
-      const x = w - 14 - colW * 2.15;
-      const pw = colW * 1.15;
+      const x = w * 0.677;
+      const pw = w * 0.151;
       panel(ctx, x, rowY, pw, rowH, 'RADAR');
       const rcx = x + pw * 0.5;
       const rcy = rowY + rowH * 0.48;
@@ -287,8 +332,8 @@
     }
 
     if (boot > 0.88) {
-      const x = w - 14 - colW * 0.98;
-      const pw = colW * 0.9;
+      const x = w * 0.835;
+      const pw = w * .151;
       panel(ctx, x, rowY, pw, rowH, 'CONDUITE');
       const ammo = model.ammo == null ? 3 : model.ammo;
       for (let i = 0; i < 3; i++) {

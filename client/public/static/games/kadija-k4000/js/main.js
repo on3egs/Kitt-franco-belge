@@ -61,8 +61,10 @@
       else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
       return;
     }
-    if (root.requestFullscreen) root.requestFullscreen();
-    else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
+    try {
+      const request=root.requestFullscreen ? root.requestFullscreen() : root.webkitRequestFullscreen?.();
+      if(request?.catch)request.catch(function () {});
+    } catch (err) { /* CSS shell remains viewport-sized if native fullscreen is unavailable. */ }
   }
 
   K.relayout = resize;
@@ -94,8 +96,10 @@
     toggleFullscreen();
   });
 
+  document.getElementById('rescue-skip').addEventListener('click',function () { K.game.skipRescue(); });
   window.addEventListener('resize', resize);
   window.addEventListener('message', function (event) {
+    if(window.parent===window||event.source!==window.parent)return;
     const data = event.data;
     if (!data || data.type !== 'kadija-k4000') return;
     if (data.action === 'close') K.game.requestClose();
