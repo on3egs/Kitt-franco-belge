@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Battle of Tanks 3D — KYRONEXT</title>
   <style>
     :root { --cyan:#7ee7ff; --amber:#ffd15a; --bg:#05070b; --gold:#ffcc55; }
@@ -92,6 +92,42 @@
       #btn-fwd { left:58px; bottom:158px; } #btn-back { left:58px; bottom:22px; }
       #btn-fire { right:28px; bottom:70px; width:84px; height:84px; }
     }
+
+    #c,#touch button { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+    #intro .stage { justify-content:safe center; overflow:auto; overscroll-behavior:contain; padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px)); }
+    #team-picker { flex:none; width:min(580px,96%); margin:4px 0 8px; padding:7px; border:1px solid #7bc7d96b; border-radius:12px; background:#0b1528ed; box-shadow:inset 0 1px #8cd0e656,0 12px 30px #0008; }
+    #team-picker legend { padding:0 6px; color:#b5edff; font-weight:700; font-size:11px; letter-spacing:.11em; }
+    .team-options { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+    #intro .pilot-pick { display:grid; grid-template-columns:39px minmax(0,1fr); align-items:center; gap:5px; width:100%; min-width:0; min-height:48px; margin:0; padding:4px; border:1px solid #46657c; border-radius:8px; background:#101f33; color:#e4f4ff; text-align:left; font:700 12px/1.1 inherit; letter-spacing:0; }
+    #intro .pilot-pick[aria-pressed="true"] { border-color:#ffbf62; color:#ffe0a2; box-shadow:inset 0 0 16px #a3673e52; }
+    #intro .pilot-pick:focus-visible,#btn-pause:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+    .pilot-pick img { width:100%; height:38px; object-fit:cover; object-position:50% 28%; border-radius:5px; }
+    .pilot-pick small { display:block; font-size:9px; color:#b7d3e4; margin-top:3px; }
+    #team-dossier { margin:6px 0 0; min-height:2.55em; color:#bce4f6; font-size:11px; line-height:1.35; }
+    .crew-hud { display:flex; align-items:center; gap:7px; margin:2px 0 4px; color:#a6eafc; font-size:11px; }
+    #hud-pilot-photo { width:29px; height:29px; border:1px solid #82d2e6a3; border-radius:5px; object-fit:cover; object-position:50% 28%; }
+    #btn-pause { pointer-events:none; visibility:hidden; position:fixed; z-index:12; left:calc(12px + env(safe-area-inset-left,0px)); bottom:calc(58px + env(safe-area-inset-bottom,0px)); color:#e8f7ff; border:1px solid #7ee7ff9a; border-radius:9px; background:#0b1425ec; min-width:44px; min-height:44px; font-size:18px; }
+    #hud.live #btn-pause { pointer-events:auto; visibility:visible; }
+    @media (pointer:coarse) {
+      #btn-pause { left:auto; right:calc(19px + env(safe-area-inset-right,0px)); bottom:calc(152px + env(safe-area-inset-bottom,0px)); }
+    }
+    @media (max-width:560px) {
+      #team-picker { padding:5px; }
+      #intro .pilot-pick { grid-template-columns:1fr; justify-items:center; text-align:center; }
+      .pilot-pick img { width:38px; height:38px; }
+      .pilot-pick small { display:none; }
+      #intro .css-tank { height:clamp(39px,12vh,76px); }
+      #intro .byk { margin-bottom:5px; }
+      #intro .presents { margin:4px 0; }
+      #intro .credit { font-size:11px; margin:4px 0; }
+    }
+    @media (pointer:coarse) and (max-height:490px) {
+      #touch button { width:46px; height:46px; }
+      #btn-left { left:12px; bottom:62px; } #btn-right { left:108px; bottom:62px; }
+      #btn-fwd { left:60px; bottom:108px; } #btn-back { left:60px; bottom:16px; }
+      #btn-fire { right:17px; bottom:48px; width:59px; height:59px; }
+      #btn-pause { right:20px; bottom:111px; }
+    }
   </style>
 <link rel="stylesheet" href="/site-assets/project-donate.css">
 <script defer src="/site-assets/project-donate.js"></script>
@@ -100,9 +136,10 @@
   <canvas id="c"></canvas>
   <div id="hud">
     <div class="row">
-      <div class="panel">BATTLE OF TANKS<br>SCORE <span id="score">0</span> · VAGUE <span id="wave">1</span> · KILLS <span id="kills">0</span><span id="armor-label">BLINDAGE 130 / 130</span><div id="hpbar" role="progressbar" aria-label="Blindage" aria-valuemin="0" aria-valuemax="130" aria-valuenow="130"><div id="hpfill"></div></div></div>
+      <div class="panel">BATTLE OF TANKS<div class="crew-hud"><img id="hud-pilot-photo" alt=""><span id="hud-pilot-name"></span></div>SCORE <span id="score">0</span> · VAGUE <span id="wave">1</span> · KILLS <span id="kills">0</span><span id="armor-label">BLINDAGE 130 / 130</span><div id="hpbar" role="progressbar" aria-label="Blindage" aria-valuemin="0" aria-valuemax="130" aria-valuenow="130"><div id="hpfill"></div></div></div>
       <div class="panel" id="status">PRET</div>
     </div>
+  <button id="btn-pause" type="button" aria-label="Mettre en pause">Ⅱ</button>
   <div id="help">Z/W avancer · S reculer · Q/A–D tourner le châssis · souris ou E/R tourelle · clic / ESPACE tirer · P pause · blindage restauré à chaque vague</div>
   </div>
   <div id="intro">
@@ -117,6 +154,11 @@
       <h2>BATTLE OF TANKS</h2>
       <p class="credit">By Manix of KITT Franco-Belge</p>
       <p class="byk">K-4000 · MODE BATAILLE</p>
+      <fieldset id="team-picker">
+        <legend>ÉQUIPE DE DÉPLOIEMENT · CHOISIR LE PILOTE</legend>
+        <div class="team-options" id="team-options"></div>
+        <p id="team-dossier" aria-live="polite"></p>
+      </fieldset>
       <div>
         <button id="intro-go" type="button">ENGAGER LE COMBAT</button>
         <button id="intro-skip" class="skip" type="button">PASSER L’INTRO</button>
@@ -159,7 +201,17 @@
   let W = 0, H = 0, running = false, paused = false, over = false, pointerLocked = false;
   let audioCtx = null, masterGain = null;
   let score = 0, wave = 1, kills = 0, time = 0, last = 0, shake = 0;
-  const player = tank(0, 0, 0, "#7a9a52", true);
+  const CREW = Object.freeze([
+    { id:"manix", name:"Manix", alias:"Étalon", role:"Commandement", portrait:"/static/kitt-stunt-racing/assets/portrait-manix-uniform.jpg", paint:"#6b9b74", trim:"#9ffed1" },
+    { id:"jo", name:"Jo", alias:"Vesper", role:"Fiction arcade : détective du crépuscule, veste bleue, répartie sèche et un faible pour les missions qui commencent au néon.", portrait:"/site-assets/pilots/jo.jpg", paint:"#496fa8", trim:"#ff915a" },
+    { id:"cedric", name:"Cédric", alias:"Quartz", role:"Reconnaissance", portrait:"/static/kitt-stunt-racing/assets/portrait-cedric-uniform.jpg", paint:"#496d8c", trim:"#aaf1ff" },
+    { id:"virginie", name:"Virginie", alias:"Ambre", role:"Soutien d’escouade", portrait:"/static/kitt-stunt-racing/assets/portrait-virginie-uniform.jpg", paint:"#836342", trim:"#ffd289" }
+  ]);
+  let pilot=CREW[0];
+  try{pilot=CREW.find(p=>p.id===localStorage.getItem("kx-tanks-pilot"))||pilot}catch{}
+  const player = tank(0, 0, 0, pilot.paint, true);
+  const reduced=matchMedia("(prefers-reduced-motion: reduce)");
+  const compact=matchMedia("(pointer:coarse), (max-width:640px)");
   const enemies = [];
   const shots = [];
   const debris = [];
@@ -205,6 +257,28 @@
   }
   addEventListener("resize", resize);
   resize();
+  function choosePilot(next){
+    pilot=next;
+    try{localStorage.setItem("kx-tanks-pilot",next.id)}catch{}
+    document.getElementById("team-dossier").textContent=next.name+" · "+next.alias+" — "+next.role;
+    document.getElementById("hud-pilot-photo").src=next.portrait;
+    document.getElementById("hud-pilot-name").textContent=next.name+" · "+next.alias;
+    for(const button of document.querySelectorAll(".pilot-pick"))button.setAttribute("aria-pressed",String(button.dataset.pilot===next.id));
+  }
+  for(const entry of CREW){
+    const button=document.createElement("button"),photo=document.createElement("img"),label=document.createElement("span"),tag=document.createElement("small");
+    button.type="button";button.className="pilot-pick";button.dataset.pilot=entry.id;photo.src=entry.portrait;photo.alt="";photo.decoding="async";
+    label.textContent=entry.name;tag.textContent=entry.alias;label.append(tag);button.append(photo,label);
+    button.addEventListener("click",()=>choosePilot(entry));document.getElementById("team-options").append(button);
+  }
+  choosePilot(pilot);
+  document.getElementById("btn-pause").addEventListener("click",()=>{
+    if(!running||over)return;paused=!paused;
+    if(paused&&document.pointerLockElement===canvas)document.exitPointerLock();
+    for(const k in keys)keys[k]=false;
+    updateHud();
+  });
+  for(const target of [canvas,document.getElementById("touch")])target.addEventListener("contextmenu",e=>e.preventDefault());
 
   addEventListener("keydown", (e) => {
     keys[e.code] = true;
@@ -266,7 +340,7 @@
     document.getElementById("intro").classList.add("gone");
     running = true; over = false; paused = false;
     score = 0; wave = 1; kills = 0; time = 0; shake = 0;
-    Object.assign(player, tank(0, 0, 0, "#7a9a52", true));
+    Object.assign(player, tank(0, 0, 0, pilot.paint, true), {trim:pilot.trim,variant:"pilot"});
     player.hp = PLAYER_ARMOR; player.maxHp = PLAYER_ARMOR;
     enemies.length = 0; shots.length = 0; debris.length = 0; flashes.length = 0; dust.length = 0; smoke.length = 0;
     camEye = [0, 8.4, 16]; camTgt = [0, 1.15, 0];
@@ -292,7 +366,9 @@
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2 + wave * 0.4;
       const r = 24 + (i % 3) * 6;
-      const e = tank(Math.sin(a) * r, Math.cos(a) * -r, a + Math.PI, i % 2 ? "#8a3a32" : "#6a3d28", false);
+      const palettes=[["#865449","#ff9c75","raider"],["#625379","#d4b5ff","spectre"],["#756647","#e8ba6e","bastion"]];
+      const [paint,trim,variant]=palettes[i%palettes.length];
+      const e = Object.assign(tank(Math.sin(a)*r,Math.cos(a)*-r,a+Math.PI,paint,false),{trim,variant});
       e.hp = 34 + wave * 4;
       e.maxHp = e.hp;
       enemies.push(e);
@@ -527,7 +603,7 @@
       vx: f[0] * 44, vy: 0, vz: f[2] * 44,
       life: 1.5, owner: t, color: t.isPlayer ? "#ffe07a" : "#ff7a5a"
     });
-    flashes.push({ x: origin[0], y: origin[1], z: origin[2], life: 0.08, yaw: yaw });
+    flashes.push({ x: origin[0], y: origin[1], z: origin[2], life: 0.12, yaw, owner:t });
     shake = Math.min(1, shake + (t.isPlayer ? 0.22 : 0.08));
     if (t.isPlayer) sfxShot();
   }
@@ -535,7 +611,7 @@
   function explode(x, y, z, color, big) {
     sfxBoom();
     shake = Math.min(1, shake + (big ? 0.5 : 0.32));
-    const n = big ? 18 : 12;
+    const n = reduced.matches ? 4 : compact.matches ? (big ? 10 : 7) : (big ? 18 : 12);
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;
       debris.push({
@@ -552,8 +628,8 @@
         life: 1 + Math.random() * 0.7
       });
     }
-    flashes.push({ x, y: y + 1, z, life: 0.16, yaw: 0, boom: true });
-    for (let i = 0; i < 6; i++) smoke.push({ x: x + (Math.random() - 0.5), y: 0.6, z: z + (Math.random() - 0.5), vy: 1.1, life: 1.2, s: 0.6 });
+    flashes.push({ x, y: y + 1, z, life: 0.28, yaw: 0, boom: true });
+    for (let i = 0; i < (reduced.matches?1:compact.matches?3:6); i++) smoke.push({ x: x + (Math.random() - 0.5), y: 0.6, z: z + (Math.random() - 0.5), vy: 1.1, life: 1.2, s: 0.6 });
   }
 
   function blocked(x, z, self) {
@@ -607,6 +683,7 @@
   function hitTank(t, dmg, sx, sy, sz) {
     if (!t.alive || (t.isPlayer && time < DEPLOYMENT_SHIELD_SECONDS)) return;
     t.hp -= dmg; t.hit = 0.12;
+    if(flashes.length<28)flashes.push({x:sx,y:sy,z:sz,yaw:t.yaw,life:.17,impact:true});
     sfxHit();
     if (t.hp <= 0) {
       t.alive = false; t.hp = 0;
@@ -737,18 +814,17 @@
     camEye = lerp(camEye, desiredEye, 0.14);
     camTgt = lerp(camTgt, desiredTgt, 0.18);
     camEye[1] = Math.max(4.2, camEye[1]);
-    camEye[0] += (Math.random() - 0.5) * shake * 0.28;
-    camEye[1] += (Math.random() - 0.5) * shake * 0.16;
+    if(!reduced.matches){camEye[0] += (Math.random() - 0.5) * shake * 0.24;camEye[1] += (Math.random() - 0.5) * shake * 0.13;}
     return { eye: camEye, target: camTgt };
   }
+  let lastBasis;
   function toCam(p, eye, target) {
-    const zaxis = norm(sub(eye, target));
-    let xaxis = cross(UP, zaxis);
-    if (len(xaxis) < 1e-4) xaxis = [1, 0, 0];
-    else xaxis = norm(xaxis);
-    const yaxis = cross(zaxis, xaxis);
-    const d = sub(p, eye);
-    return [dot(d, xaxis), dot(d, yaxis), dot(d, zaxis)];
+    if(!lastBasis||lastBasis.eye!==eye||lastBasis.target!==target){
+      const z=norm(sub(eye,target)), x0=cross(UP,z), x=len(x0)<1e-4?[1,0,0]:norm(x0);
+      lastBasis={eye,target,x,y:cross(z,x),z};
+    }
+    const d=sub(p,eye);
+    return [dot(d,lastBasis.x),dot(d,lastBasis.y),dot(d,lastBasis.z)];
   }
   function project(p, eye, target) {
     const c = toCam(p, eye, target);
@@ -795,46 +871,69 @@
     }
   }
 
-  function tankBoxes(t, faces, detailed) {
-    const col = t.hit > 0 ? "#f2e6c4" : t.color;
-    const tread = t.isPlayer ? "#23261f" : "#1a1612";
-    const yaw = t.yaw, ty = t.turret;
-    const x = t.x, z = t.z;
-    if (!t.alive) {
-      pushBox(faces, x, 0.22, z, 2.2, 0.28, 3.0, yaw, 0, "#3a3328");
-      return;
-    }
-    const r = yawRight(yaw);
-    pushBox(faces, x + r[0] * 1.16, 0.28, z + r[2] * 1.16, 0.44, 0.48, 3.5, yaw, 0, tread);
-    pushBox(faces, x - r[0] * 1.16, 0.28, z - r[2] * 1.16, 0.44, 0.48, 3.5, yaw, 0, tread);
-    if (detailed) {
-      for (const side of [-1, 1]) {
-        for (let w = -1; w <= 1; w++) {
-          const o = add(scl(r, side * 1.16), scl(yawFwd(yaw), w * 1.1));
-          pushBox(faces, x + o[0], 0.18, z + o[2], 0.36, 0.28, 0.36, yaw, 0, "#14140f");
-        }
-      }
-    }
-    pushBox(faces, x, 0.62, z, 2.2, 0.7, 3.25, yaw, 0, col);
-    pushBox(faces, x, 0.98, z, 1.65, 0.22, 2.2, yaw, 0, shade(col, 0.84));
-    pushBox(faces, x, 1.18, z, 1.4, 0.48, 1.5, yaw, ty, shade(col, 1.08));
-    pushBox(faces, x, 1.48, z, 0.5, 0.16, 0.5, yaw, ty, "#3d4a36");
-    const muzzleLocal = rotY([0, 0, -1.9], ty);
-    const muzzle = rotY(muzzleLocal, yaw);
-    pushBox(faces, x + muzzle[0], 1.2, z + muzzle[2], 0.18, 0.18, 2.15, yaw, ty, "#2a3228");
-    pushBox(faces, x + muzzle[0] * 1.38, 1.2, z + muzzle[2] * 1.38, 0.26, 0.26, 0.28, yaw, ty, "#1c1c18");
-    if (detailed) {
-      const ant = rotY([0.42, 0, 0.18], yaw);
-      pushBox(faces, x + ant[0], 1.9, z + ant[2], 0.06, 0.95, 0.06, yaw, 0, "#1c2418");
-    }
-  }
 
-  function shade(hex, k) {
-    const n = parseInt(hex.slice(1), 16);
-    const r = Math.max(0, Math.min(255, ((n >> 16) & 255) * k));
-    const g = Math.max(0, Math.min(255, ((n >> 8) & 255) * k));
-    const b = Math.max(0, Math.min(255, (n & 255) * k));
-    return "rgb(" + (r | 0) + "," + (g | 0) + "," + (b | 0) + ")";
+  // Beveled, extruded fantasy models. Nothing in this layer affects collision or damage.
+  const TANK_FLATS=[[-.70,-1],[.70,-1],[1,-.60],[1,.70],[.72,1],[-.72,1],[-1,.70],[-1,-.60]];
+  const TANK_STYLE={
+    pilot:[1.14,1.66,.68,1.00,.77,.77],
+    raider:[1.10,1.67,.67,.95,.66,.85],
+    spectre:[.96,1.68,.56,.98,.44,.94],
+    bastion:[1.27,1.63,.69,.88,1.01,.70]
+  };
+  function armorMesh(faces,t,cy,yaw,sx,sz,h,scaleTop,col,trim,localZ=0){
+    const lower=[],upper=[],offset=rotY([0,0,localZ],yaw),center=[t.x+offset[0],cy,t.z+offset[2]];
+    const half=h/2;
+    for(const [x,z] of TANK_FLATS){
+      lower.push(add(center,rotY([x*sx,-half,z*sz],yaw)));
+      upper.push(add(center,rotY([x*sx*scaleTop,half,z*sz*scaleTop],yaw)));
+    }
+    function addPanel(pts,color,edge){
+      const midpoint=scl(pts.reduce((tot,v)=>add(tot,v),[0,0,0]),1/pts.length);
+      let n=norm(cross(sub(pts[1],pts[0]),sub(pts[2],pts[0])));
+      if(dot(n,sub(midpoint,center))<0)n=scl(n,-1);
+      faces.push({pts,center:midpoint,n,color,edge});
+    }
+    for(let i=0;i<lower.length;i++){
+      const j=(i+1)%lower.length;
+      addPanel([lower[i],lower[j],upper[j],upper[i]],col,(i===0||i===2||i===6)?trim:null);
+    }
+    addPanel(upper,col,trim);
+  }
+  function tankBoxes(t,faces,detailed){
+    const x=t.x,z=t.z,yaw=t.yaw,ty=yaw+t.turret,trim=t.trim||'#93e5c4';
+    const [wide,long,shoulder,hullTop,tower,towerTop]=TANK_STYLE[t.variant||'pilot'];
+    if(!t.alive){pushBox(faces,x,.22,z,2.2,.28,3.0,yaw,0,'#2f3440');return;}
+    const dark='#121925',steel='#3b4658',gun='#222f40';
+    const box=(cx,cy,cz,sx,sy,sz,col,angle=yaw)=>{
+      const p=rotY([cx,0,cz],angle);pushBox(faces,x+p[0],cy,z+p[2],sx,sy,sz,angle,0,col);
+    };
+    for(const side of [-1,1]){
+      const lateral=side*wide;
+      box(lateral,.31,0,.52,.52,long*2.23,dark);
+      box(lateral,.56,0,.56,.16,long*2.12,steel);
+      const n=detailed?7:compact.matches?2:4;
+      for(let j=0;j<n;j++){
+        const along=(((j+.5)/n)*2-1)*long;
+        box(lateral,.575,along,.60,.09,.13,j%2?'#404e57':'#667282');
+        if(detailed)box(lateral+side*.21,.28,along,.12,.19,.30,'#677389');
+      }
+      box(lateral,.71,-long*.91,.15,.07,.17,trim);
+      box(lateral,.64,long*.97,.16,.12,.12,t.isPlayer?'#ff7850':'#b9596a');
+      if(detailed)box(lateral,.74,.92,.17,.08,.23,'#c7e6ea');
+    }
+    const hit=t.hit>0&&!reduced.matches,armor=hit?trim:t.color;
+    armorMesh(faces,t,.78,yaw,wide*.91,long,.62,hullTop*.89,armor,trim);
+    box(0,.66,long*.95,.68,.16,.27,dark);
+    if(detailed)for(let f=-1;f<=1;f++)box(f*.17,1.11,long*.54,.095,.044,.46,steel);
+    box(0,1.12,-.03,1.03,.22,1.08,dark);
+    armorMesh(faces,t,1.32+shoulder*.13,ty,tower,t.variant==='spectre'?.97:.82,shoulder*.59,towerTop,t.color,trim,-.02);
+    box(.27,1.61,.15,.46,.12,.39,steel,ty);
+    box(-.30,1.61,-.15,.22,.11,.44,trim,ty);
+    box(0,1.24,-1.47,.38,.31,1.91,gun,ty);
+    box(0,1.35,-1.48,.13,.08,1.53,'#56667a',ty);
+    box(0,1.24,-2.49,.45,.38,.28,steel,ty);
+    box(0,1.24,-2.65,.20,.14,.08,trim,ty);
+    if(detailed){box(.52,1.87,.37,.036,.66,.036,steel,ty);box(.52,2.20,.37,.07,.10,.07,trim,ty);}
   }
 
   function drawGround(eye, target) {
@@ -854,8 +953,10 @@
           proj.push(q); avg += q.z;
         }
         if (!ok) continue;
-        const checker = (((gx + MAP) / tile) + ((gz + MAP) / tile)) & 1;
-        quads.push({ proj, z: avg / 4, color: checker ? "#6e5f40" : "#5d5138" });
+        const terrain=["#3d4347","#43454b","#42484a","#4e4b46","#48505a"];
+        const road=gx===-4||gz===-4;
+        const tint=terrain[Math.abs((gx*53+gz*19+gx*gz*3) % 31)%terrain.length];
+        quads.push({ proj,z:avg/4,color:road?"#57616a":tint,road });
       }
     }
     quads.sort((a, b) => b.z - a.z);
@@ -867,13 +968,14 @@
       ctx.closePath();
       ctx.fillStyle = mixFog(q.color, fog);
       ctx.fill();
+      if(q.road){ctx.strokeStyle="rgba(210,205,172,.15)";ctx.lineWidth=1;ctx.stroke();}
     }
   }
   function mixFog(hex, fog) {
     const n = parseInt(hex.slice(1), 16);
-    const r = ((n >> 16) & 255) * (1 - fog) + 160 * fog;
-    const g = ((n >> 8) & 255) * (1 - fog) + 140 * fog;
-    const b = (n & 255) * (1 - fog) + 110 * fog;
+    const r = ((n >> 16) & 255) * (1 - fog) + 115 * fog;
+    const g = ((n >> 8) & 255) * (1 - fog) + 122 * fog;
+    const b = (n & 255) * (1 - fog) + 145 * fog;
     return "rgb(" + (r | 0) + "," + (g | 0) + "," + (b | 0) + ")";
   }
   function drawShadow(x, z, r, eye, target) {
@@ -895,11 +997,11 @@
   function draw() {
     const { eye, target } = cam();
     const sky = ctx.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, "#0c182b");
-    sky.addColorStop(0.42, "#385570");
-    sky.addColorStop(0.68, "#a17b62");
-    sky.addColorStop(0.82, "#d5a570");
-    sky.addColorStop(1, "#6d563e");
+    sky.addColorStop(0,"#0b1425");
+    sky.addColorStop(.37,"#314961");
+    sky.addColorStop(.63,"#9d716e");
+    sky.addColorStop(.83,"#b18061");
+    sky.addColorStop(1,"#575765");
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, H);
     const sun = ctx.createRadialGradient(W * .77, H * .27, 4, W * .77, H * .27, Math.max(90, H * .29));
@@ -925,21 +1027,26 @@
     for (const e of enemies) if (e.alive) drawShadow(e.x, e.z, 2.0, eye, target);
 
     const faces = [];
-    pushBox(faces, 0, 7, -70, 80, 12, 6, 0, 0, "#4a3a30");
+    // Industrial skyline: a broken silhouette, gantries and warm navigation lamps.
+    pushBox(faces,0,2.4,-70,80,4,6,0,0,"#303a4a");
+    for(let i=-3;i<=3;i++){
+      const tx=i*12,t2=9+(Math.abs(i*11)%4)*2;
+      pushBox(faces,tx,t2*.5,-71,7,t2,4.2,0,0,i%2?"#293744":"#324052");
+      pushBox(faces,tx,t2+.44,-71,5,.9,4.8,0,0,"#414e60");
+      if(i%2!==0)pushBox(faces,tx,t2+.8,-68.53,1.65,.30,.15,0,0,"#eeae70");
+    }
     pushBox(faces, -36, 5.5, -66, 24, 10, 8, 0.18, 0, "#3a322c");
     pushBox(faces, 34, 5, -67, 26, 9, 7, -0.12, 0, "#46382e");
-    for (const c of crates) pushBox(faces, c.x, c.h / 2, c.z, c.s, c.h, c.s, 0.15, 0, "#6b5136");
+    for (const c of crates){
+      pushBox(faces,c.x,c.h/2,c.z,c.s,c.h,c.s,.15,0,"#4f5c69");
+      if(!compact.matches||Math.hypot(player.x-c.x,player.z-c.z)<28)pushBox(faces,c.x,c.h-.13,c.z,c.s*1.04,.12,c.s*1.04,.15,0,"#957557");
+    }
     tankBoxes(player, faces, true);
     for (const e of enemies) tankBoxes(e, faces, false);
-    for (const s of shots) pushBox(faces, s.x, s.y, s.z, 0.1, 0.1, 1.2, Math.atan2(-s.vx, -s.vz), 0, s.color);
+
     for (const d of dust) pushBox(faces, d.x, d.y, d.z, d.s, d.s * 0.4, d.s, 0, 0, "#c4a878");
     for (const s of smoke) pushBox(faces, s.x, s.y, s.z, s.s, s.s, s.s, 0, 0, "#5a5248");
     for (const d of debris) pushBox(faces, d.x, d.y, d.z, d.sx, d.sy, d.sz, d.yaw, d.roll, d.color);
-    for (const f of flashes) {
-      const s = f.boom ? 2.0 : 0.65;
-      pushBox(faces, f.x, f.y, f.z, s, s * 0.55, s, f.yaw, 0, f.boom ? "#ffcc66" : "#fff3c0");
-    }
-
     const lit = norm([0.38, 0.88, 0.3]);
     const drawList = [];
     for (const face of faces) {
@@ -953,7 +1060,7 @@
       }
       if (proj.length < 3) continue;
       const ndl = Math.max(0.2, dot(face.n, lit));
-      drawList.push({ proj, z: avgZ / proj.length, color: shadeHex(face.color, ndl) });
+      drawList.push({proj,z:avgZ/proj.length,color:shadeHex(face.color,ndl),edge:face.edge});
     }
     drawList.sort((a, b) => b.z - a.z);
     ctx.lineWidth = 1;
@@ -964,10 +1071,13 @@
       ctx.closePath();
       ctx.fillStyle = f.color;
       ctx.fill();
-      ctx.strokeStyle = "rgba(0,0,0,.22)";
+      ctx.strokeStyle=f.edge||"rgba(1,8,18,.30)";
+      ctx.globalAlpha=f.edge?.56:1;
       ctx.stroke();
+      ctx.globalAlpha=1;
     }
 
+    drawCombatEffects(eye,target);
     const vig = ctx.createRadialGradient(W / 2, H / 2, H * 0.28, W / 2, H / 2, H * 0.8);
     vig.addColorStop(0, "rgba(0,0,0,0)");
     vig.addColorStop(1, "rgba(0,0,0,.38)");
@@ -981,6 +1091,38 @@
       ctx.beginPath(); ctx.moveTo(cx - 10, cy); ctx.lineTo(cx - 3, cy); ctx.moveTo(cx + 3, cy); ctx.lineTo(cx + 10, cy);
       ctx.moveTo(cx, cy - 8); ctx.lineTo(cx, cy - 3); ctx.stroke();
     }
+  }
+
+  function drawCombatEffects(eye,target){
+    ctx.save();ctx.lineCap="round";
+    for(const s of shots){
+      const p=project([s.x,s.y,s.z],eye,target),q=project([s.x-s.vx*.052,s.y,s.z-s.vz*.052],eye,target);
+      if(!p||!q)continue;
+      const far=Math.max(1,Math.min(4,48/p.z));
+      ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(p.x,p.y);
+      ctx.globalAlpha=reduced.matches?.18:.37;ctx.lineWidth=far*2.3;ctx.strokeStyle=s.color;ctx.stroke();
+      ctx.globalAlpha=.83;ctx.lineWidth=far*.72;ctx.strokeStyle="#fff0bc";ctx.stroke();
+    }
+    for(const f of flashes){
+      const p=project([f.x,f.y,f.z],eye,target);
+      if(!p||p.x<-80||p.x>W+80||p.y<-80||p.y>H+80)continue;
+      const lifetime=f.boom?.28:f.impact?.17:.12,age=1-Math.max(0,f.life/lifetime);
+      const r=Math.max(3,Math.min(58,(f.boom?510:f.impact?225:205)/p.z))*(f.boom?.43+age:.65+age*.30);
+      ctx.globalAlpha=(1-age)*(reduced.matches?.36:f.boom?.63:.80);
+      ctx.strokeStyle=f.boom?"#fdbc75":f.impact?"#ffc4a0":"#ffe6ae";
+      ctx.lineWidth=f.boom?2.2:1.55;
+      if(f.boom||f.impact){
+        ctx.beginPath();ctx.ellipse(p.x,p.y,r,r*.49,.18,0,Math.PI*2);ctx.stroke();
+        if(!reduced.matches&&!compact.matches){ctx.beginPath();ctx.ellipse(p.x,p.y,r*.73,r*.61,-.29,0,Math.PI*2);ctx.stroke();}
+      }else{
+        const dir=yawFwd(f.yaw),q=project([f.x+dir[0],f.y,f.z+dir[2]],eye,target);
+        const angle=q?Math.atan2(q.y-p.y,q.x-p.x):0;
+        ctx.save();ctx.translate(p.x,p.y);ctx.rotate(angle);
+        ctx.beginPath();ctx.moveTo(-r*.34,0);ctx.lineTo(r*.1,-r*.25);ctx.lineTo(r*.95,0);ctx.lineTo(r*.1,r*.25);ctx.closePath();
+        ctx.fillStyle="#ffbf68";ctx.fill();ctx.stroke();ctx.restore();
+      }
+    }
+    ctx.restore();
   }
 
   function shadeHex(col, k) {
