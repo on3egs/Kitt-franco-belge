@@ -211,6 +211,7 @@ const PILOTS = [
         baseHealth: 100,
         unlocked: true,
         price: 0,
+        story: "Dans l’univers du jeu, Jo enquête sur les balises qui s’éteignent aux confins du secteur. Clin d’œil à Nicky Larson : derrière ses lunettes noires, il garde sa répartie même quand la mission déraille.",
         stats: { speed: 9, damage: 9, defense: 8, energy: 8 }
     },
     {

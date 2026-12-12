@@ -50,3 +50,27 @@ body.quality-low .scanner i{animation:none;background:#ff4055}
 
 /* Médaillon du profil, en plus de la prévisualisation 3D. */
 .profile-stage{position:relative}.profile-portrait:not([hidden]){position:absolute;top:10px;right:10px;width:clamp(48px,24%,84px);aspect-ratio:1;object-fit:cover;object-position:center;border:2px solid var(--cyan);border-radius:11px;box-shadow:0 3px 14px #000b;pointer-events:none}
+
+/* Gameplay touch safety */
+#mobile,#mobile *,#world canvas{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
+#mobile button,#world canvas{touch-action:none}
+.game-fit-viewport #world{height:100vh;height:100dvh}
+@media (pointer:coarse) and (max-width:900px){
+ #mobile{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 54px);left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));align-items:end;gap:8px}
+ #mobile .touch-pad{grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,44px);gap:4px}
+ #mobile .touch-actions{grid-template-columns:repeat(2,minmax(49px,56px));gap:4px}
+ #mobile button{min-width:44px;min-height:44px;white-space:normal;overflow-wrap:anywhere;line-height:1.04;font-size:10px}
+ #mobile .touch-pad button{font-size:19px;color:#edfbff;background:#0b1b28e8}
+ #hud #hotbar{bottom:max(8px,env(safe-area-inset-bottom));max-width:calc(100% - 16px)}
+ #hud .hud-top{display:grid;grid-template-columns:minmax(0,1fr) auto;row-gap:4px;margin-top:env(safe-area-inset-top)}
+ #hud .hud-right{grid-column:2;grid-row:1}
+ #hud #hudActions{grid-row:2;grid-column:1/-1;display:grid;grid-template-columns:minmax(44px,.9fr) minmax(49px,1.35fr) minmax(44px,1fr) 44px 44px;gap:4px}
+ #hud #hudActions button{min-width:0;min-height:44px;padding:4px;line-height:1.05;font-size:10px;overflow-wrap:anywhere}
+ #hud #hudActions #fullscreenToggle{position:static;margin:0;font-size:0;letter-spacing:0;border-color:#64aabc;box-shadow:none}
+ #hud #hudActions #fullscreenToggle::after{content:attr(data-compact);font-size:20px;line-height:1}
+ #fullscreenToggle{right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));min-width:44px;min-height:44px}
+ #hud .quick-help{display:none}
+}
+@media (pointer:coarse) and (max-width:760px) and (min-height:551px){
+ #hud #mission{top:calc(115px + env(safe-area-inset-top))}
+}

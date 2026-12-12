@@ -34,7 +34,7 @@ const legacyKeys=read('kitt.keys.v2',{});if(legacyKeys.inventory==='i')legacyKey
 const LABELS={forward:'Avancer',back:'Reculer',left:'Pas à gauche',right:'Pas à droite',jump:'Saut / Turbo Boost',sprint:'Courir',crouch:'S’accroupir / descendre en vol',drive:'Utiliser / entrer-sortir de KITT',follow:'Appeler KITT',inventory:'Inventaire / craft',talk:'Parler à Michael',mode:'Changer de mode',eat:'Manger',fly:'Vol admin',teleport:'Retour FLAG admin',readDialogue:'Relire le dialogue',mute:'Activer / couper les sons',radio:'Allumer / couper la radio',attack:'Attaquer au scanner',weapon:'Changer d’arme',upgrade:'Améliorer KITT',scan:'Scanner d’enquête de KITT',dispatch:'Tableau des patrouilles FLAG'};
 const keyName=e=>e.key===' '?'Space':e.key.length===1?e.key.toLowerCase():e.key;
 const pretty=k=>({Space:'ESPACE',Shift:'MAJ',Home:'ORIGINE'}[k]||k.toUpperCase());
-const pressed=new Set(),touch=new Set();const down=a=>pressed.has(binds[a])||touch.has(a);
+const pressed=new Set(),touch=new Set(),moveTouches=new Map();let look=null;const down=a=>pressed.has(binds[a])||touch.has(a);
 function drawKeys(){const host=$('keyBindings');host.replaceChildren();for(const [action,label]of Object.entries(LABELS)){const b=document.createElement('button');b.className='binding'+(capture===action?' listening':'');b.dataset.binding=action;const l=document.createElement('span');l.textContent=label;const k=document.createElement('b');k.textContent=capture===action?'APPUYEZ…':pretty(binds[action]);b.append(l,k);b.onclick=()=>{capture=action;drawKeys();$('settingsMessage').textContent='Échap pour annuler la réaffectation.'};host.append(b)}}
 function setPreset(qwerty){binds={...DEFAULT,forward:qwerty?'w':'z',left:qwerty?'a':'q'};save('kitt.controls.v3',binds);capture=null;drawKeys();updateHints()}
 $('presetAzerty').onclick=()=>setPreset(false);$('presetQwerty').onclick=()=>setPreset(true);
@@ -170,7 +170,7 @@ $('refreshRooms').onclick=async()=>{try{await connected();socket.emit('room:list
 function sendPosition(){if(socket?.connected&&gameMode==='online')socket.volatile.emit('player:state',{x:player.x,y:player.y,z:player.z,yaw:driving?vehicle.yaw:player.yaw,driving})}
 
 let heldBreak=false,lastBreakAt=0,breakBusy=false;async function mine(){if(breakBusy)return;firstPersonArms.setWeapon('');firstPersonArms.trigger('mine');breakBusy=true;try{await breakBlock()}finally{breakBusy=false}}
-function clearInput(){pressed.clear();touch.clear();heldBreak=false}
+function clearInput(){pressed.clear();touch.clear();moveTouches.clear();look=null;heldBreak=false}
 function lockPointer(){if(coarse)return;awaitingPointer=document.pointerLockElement!==renderer.domElement;show('pointerPrompt',awaitingPointer);try{renderer.domElement.requestPointerLock?.()?.catch?.(()=>{if(!paused)show('pointerPrompt')})}catch{if(!paused)show('pointerPrompt')}}
 function start(){const first=!started;started=true;paused=false;show('menu',false);show('hud');show('mobile');show('resumeBtn',Boolean(read('kitt.session.v1',null)||read('kitt.room.v1',null)));clearInput();renderBar();updateHints();sound.unlock();if(!coarse)lockPointer();sound.play(first?'start':'click');if(first)say(greet('bienvenue à FLAG. Le bouton PATROUILLES donne accès aux interventions de Bonnie et d’April. Devon propose aussi le sauvetage de Bonnie.'));refreshGuestLocks()}
 async function solo(nextMode,resume=false){if(!await unlock())return;leaveNetwork();mode=nextMode;world.snapshot(read('kitt.world.v2',[]));refreshWorld();if(resume){const slot=read('kitt.session.v1',null);if(slot){Object.assign(player,slot.player);health=slot.health;hunger=slot.hunger}}else{resetPlayer();health=100;hunger=100}start()}
@@ -236,9 +236,31 @@ window.addEventListener('keydown',e=>{
   if(k===binds.mute){e.preventDefault();if(!e.repeat)toggleSound();return}if(paused||awaitingPointer)return;const arrows={ArrowUp:'forward',ArrowDown:'back',ArrowLeft:'left',ArrowRight:'right'},a=Object.keys(binds).find(a=>binds[a]===k)||arrows[k]||(k==='i'?'inventory':null);if(a){e.preventDefault();pressed.add(binds[a]||k);if(!e.repeat)command(a)}if(/^Digit[1-9]$/.test(e.code)){selected=Number(e.code.slice(-1))-1;renderBar()}
 });window.addEventListener('keyup',e=>{const k=keyName(e),aliases={ArrowUp:'forward',ArrowDown:'back',ArrowLeft:'left',ArrowRight:'right'};pressed.delete(k);if(aliases[k])pressed.delete(binds[aliases[k]])});window.addEventListener('blur',()=>{clearInput();narrator.cancel();if(started&&$('arcadePanel').classList.contains('hidden')&&!awaitingPointer&&performance.now()>arcadeResumeGraceUntil)pause()});document.addEventListener('visibilitychange',()=>{if(document.hidden){sound.ctx?.suspend();narrator.cancel();if(started)pause()}});
 document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement===renderer.domElement){awaitingPointer=false;show('pointerPrompt',false);clearInput()}else if(started&&!paused&&!coarse&&!awaitingPointer&&$('arcadePanel').classList.contains('hidden')&&performance.now()>arcadeResumeGraceUntil)pause()});
-renderer.domElement.onpointerdown=e=>{if(paused)return;if(e.pointerType==='touch'){look={id:e.pointerId,x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId);return}if(document.pointerLockElement!==renderer.domElement){lockPointer();return}if(e.button===0){heldBreak=true;mine()}else if(e.button===2)placeBlock()};document.addEventListener('pointerup',()=>heldBreak=false);renderer.domElement.oncontextmenu=e=>e.preventDefault();renderer.domElement.addEventListener('wheel',e=>{if(!paused&&!awaitingPointer){e.preventDefault();selected=(selected+(e.deltaY>0?1:8))%hot.length;renderBar()}},{passive:false});let look=null;
-function rotate(dx,dy){player.yaw-=dx*.00065*settings.sensitivity;player.pitch=THREE.MathUtils.clamp(player.pitch-dy*.00065*settings.sensitivity,-1.48,1.48)}document.addEventListener('mousemove',e=>{if(!paused&&document.pointerLockElement===renderer.domElement)rotate(e.movementX,e.movementY)});renderer.domElement.onpointermove=e=>{if(look?.id===e.pointerId){rotate((e.clientX-look.x)*2,(e.clientY-look.y)*2);look.x=e.clientX;look.y=e.clientY}};renderer.domElement.onpointerup=renderer.domElement.onpointercancel=()=>look=null;
-document.querySelectorAll('[data-action]').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);touch.add(b.dataset.action)};b.onpointerup=b.onpointercancel=()=>touch.delete(b.dataset.action)});document.querySelectorAll('[data-command]').forEach(b=>b.onclick=()=>command(b.dataset.command));
+renderer.domElement.onpointerdown=e=>{if(paused)return;if(e.pointerType==='touch'){if(look)return;look={id:e.pointerId,x:e.clientX,y:e.clientY};try{renderer.domElement.setPointerCapture(e.pointerId)}catch{};return}if(document.pointerLockElement!==renderer.domElement){lockPointer();return}if(e.button===0){heldBreak=true;mine()}else if(e.button===2)placeBlock()};document.addEventListener('pointerup',()=>heldBreak=false);renderer.domElement.oncontextmenu=e=>e.preventDefault();renderer.domElement.addEventListener('wheel',e=>{if(!paused&&!awaitingPointer){e.preventDefault();selected=(selected+(e.deltaY>0?1:8))%hot.length;renderBar()}},{passive:false});
+function rotate(dx,dy){player.yaw-=dx*.00065*settings.sensitivity;player.pitch=THREE.MathUtils.clamp(player.pitch-dy*.00065*settings.sensitivity,-1.48,1.48)}document.addEventListener('mousemove',e=>{if(!paused&&document.pointerLockElement===renderer.domElement)rotate(e.movementX,e.movementY)});renderer.domElement.onpointermove=e=>{if(look?.id===e.pointerId){rotate((e.clientX-look.x)*2,(e.clientY-look.y)*2);look.x=e.clientX;look.y=e.clientY}};const releaseLook=e=>{if(look?.id===e.pointerId)look=null};
+for(const type of ['pointerup','pointercancel'])document.addEventListener(type,releaseLook,{capture:true});renderer.domElement.addEventListener('lostpointercapture',releaseLook);
+const touchSurface=$('mobile');
+const denyNative=e=>{if(e.cancelable)e.preventDefault()};
+for(const surface of [touchSurface,renderer.domElement])for(const type of ['contextmenu','selectstart','dragstart'])surface.addEventListener(type,denyNative,{capture:true});
+function stopMove(event){
+ const action=moveTouches.get(event.pointerId);if(!action)return;
+ moveTouches.delete(event.pointerId);
+ if(![...moveTouches.values()].includes(action))touch.delete(action);
+}
+for(const type of ['pointerup','pointercancel'])document.addEventListener(type,stopMove,{capture:true});
+touchSurface.querySelectorAll('[data-action]').forEach(button=>{
+ const action=button.dataset.action;
+ for(const type of ['touchstart','touchmove'])button.addEventListener(type,denyNative,{passive:false});
+ button.addEventListener('pointerdown',event=>{
+  if(paused||awaitingPointer||(event.pointerType==='mouse'&&event.button!==0))return;
+  denyNative(event);moveTouches.set(event.pointerId,action);touch.add(action);
+  try{button.setPointerCapture(event.pointerId)}catch{}
+ });
+ button.addEventListener('lostpointercapture',stopMove);
+});
+window.addEventListener('blur',clearInput);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)clearInput()});
+touchSurface.querySelectorAll('[data-command]').forEach(b=>b.onclick=()=>command(b.dataset.command));
 function setTouchTools(open){document.body.classList.toggle('touch-tools-open',open);$('touchMore').setAttribute('aria-expanded',String(open));$('touchMore').textContent=open?'FERMER OUTILS':'OUTILS +'}
 $('touchMore').onclick=()=>setTouchTools(!document.body.classList.contains('touch-tools-open'));
 function updateHints(){$('controlHint').textContent=coarse?'Tactile : joystick pour marcher | UTILISER : parler ou monter | APPEL KITT : le faire venir | ARME X : scanner (24 m, 3 tirs par demon) | ARME C : matraque (2 coups a moins de 2,5 m).':`${pretty(binds.forward)} ${pretty(binds.left)} ${pretty(binds.back)} ${pretty(binds.right)} : marcher | ${pretty(binds.drive)} : parler / utiliser | ${pretty(binds.follow)} : appeler KITT | ${pretty(binds.jump)} : saut / Turbo Boost | ${pretty(binds.attack)} : scanner, portee 24 m (3 tirs par demon) | ${pretty(binds.weapon)} : matraque, 2 coups a moins de 2,5 m | ${pretty(binds.readDialogue)} : relire le dernier dialogue | clic gauche : casser, clic droit : poser.`}
