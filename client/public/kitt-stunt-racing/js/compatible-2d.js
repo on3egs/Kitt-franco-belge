@@ -13,8 +13,9 @@ function initFallback2D() {
         elapsed: 0, spawn: 0, score: 0, lives: 3, turbo: 100,
         obstacles: [], keys: new Set(), touchKeys: new Set(), turboKeyHeld: false, turboRequested: false, muted: true, lastTime: 0,
         best: Number(localStorage.getItem('kx-stunt-2d-best') || 0),
-        audio: null, hitFlash: 0
+        audio: null, hitFlash: 0, hitSide: 0, dentLeft: 0, dentRight: 0
     };
+    const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
     const menu = document.getElementById('main-menu');
     const hud = document.getElementById('hud');
     const pauseMenu = document.getElementById('pause-menu');
@@ -84,7 +85,7 @@ function initFallback2D() {
         fallback.lives = 3;
         fallback.turbo = 100;
         fallback.obstacles = [];
-        fallback.hitFlash = 0;
+        fallback.hitFlash = fallback.hitSide = fallback.dentLeft = fallback.dentRight = 0;
         state = 'racing';
         paused = false;
         setScreen('race');
@@ -127,13 +128,19 @@ function initFallback2D() {
 
     function drawCar(x, y, w, h, color = '#10141c', player = false) {
         ctx.save();
+        if(player && !motion.matches){
+            const pulse=Math.sin(fallback.hitFlash*12)*fallback.hitFlash;
+            x+=fallback.hitSide*pulse*5;
+            y+=pulse*2;
+        }
         ctx.translate(x, y);
         ctx.fillStyle = '#030508';
         ctx.fillRect(-w * 0.42, h * 0.28, w * 0.2, h * 0.32);
         ctx.fillRect(w * 0.22, h * 0.28, w * 0.2, h * 0.32);
         ctx.beginPath();
         ctx.moveTo(-w * 0.46, h * 0.48); ctx.lineTo(-w * 0.38, -h * 0.12);
-        ctx.lineTo(-w * 0.22, -h * 0.48); ctx.lineTo(w * 0.22, -h * 0.48);
+        ctx.lineTo(-w * 0.22, -h * 0.48+(player?fallback.dentLeft:0));
+        ctx.lineTo(w * 0.22, -h * 0.48+(player?fallback.dentRight:0));
         ctx.lineTo(w * 0.38, -h * 0.12); ctx.lineTo(w * 0.46, h * 0.48); ctx.closePath();
         ctx.fillStyle = color; ctx.fill();
         ctx.strokeStyle = player ? '#72849b' : '#cc2634'; ctx.lineWidth = Math.max(1, w * 0.025); ctx.stroke();
@@ -200,8 +207,15 @@ function initFallback2D() {
         }
         const carX = roadCenter(1, w) + fallback.lane * roadBottom * 0.26;
         drawCar(carX, h * 0.8, Math.min(118, w * 0.13), Math.min(150, h * 0.22), '#10141c', true);
-        if (fallback.hitFlash > 0) {
-            ctx.fillStyle = `rgba(255,25,38,${fallback.hitFlash * .2})`; ctx.fillRect(0, 0, w, h);
+        if(fallback.hitFlash>0 && !motion.matches){
+            ctx.save();ctx.globalAlpha=fallback.hitFlash*.86;ctx.strokeStyle='#ffcb74';
+            ctx.lineWidth=2;ctx.beginPath();
+            for(let i=0;i<4;i++){
+                const sparkX=carX+fallback.hitSide*(12+i*7);
+                const sparkY=h*.8-9+i*5+13*(1-fallback.hitFlash);
+                ctx.moveTo(sparkX,sparkY);ctx.lineTo(sparkX+fallback.hitSide*8,sparkY+4);
+            }
+            ctx.stroke();ctx.restore();
         }
         ctx.fillStyle = 'rgba(4,7,12,.86)'; ctx.fillRect(16, 16, 260, 62);
         ctx.strokeStyle = '#b52b39'; ctx.strokeRect(16, 16, 260, 62);
@@ -255,7 +269,14 @@ function initFallback2D() {
                             else beep(880,.13,'triangle');
                         }
                     }
-                    else { fallback.lives--; fallback.speed *= .35; fallback.hitFlash = 1; beep(110,.28,'sawtooth'); }
+                    else {
+                        const hit=RacerImpact.flatHit(fallback.speed);
+                        fallback.lives--;fallback.speed=hit.speed;fallback.hitFlash=1;
+                        fallback.hitSide=Math.sign(item.lane-fallback.lane)||1;
+                        const panel=fallback.hitSide<0?'dentLeft':'dentRight';
+                        fallback[panel]=Math.min(17,fallback[panel]+hit.dent);
+                        beep(160-55*hit.k,.16+hit.k*.09,'sawtooth');
+                    }
                 }
                 if (item.z > 1.12 && item.kind === 'car' && !item.hit) fallback.score += 10;
             }
@@ -290,6 +311,7 @@ function initFallback2D() {
         fallback.keys.add(e.code);
         if (e.code === 'Escape' && !e.repeat) pauseRace();
         if (e.code === 'KeyP' && !e.repeat) document.getElementById('btn-music')?.click();
+        if(e.code==='KeyR' && !e.repeat && state==='racing')fallback.dentLeft=fallback.dentRight=fallback.hitFlash=0;
         if (e.code === 'KeyR' && state === 'finished') startRace(fallback.level);
         if ((e.code === 'KeyX' || e.code === 'KeyF') && fallback.active) beep(1040,.12,'sawtooth');
     });

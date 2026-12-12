@@ -678,6 +678,7 @@ let auroraPlanes = [];
 let antennaLights = [];
 let neonPulseMats = [];
 let camShake = 0;
+const impactCamera={x:0,z:0,push:0,phase:0};
 let prevVelY = 0;
 let wasGrounded = false;
 let landingEffectCooldown = 0;
@@ -695,8 +696,10 @@ const brokenRails = new Set();
 let pendingRailHit = null, railImpactCooldown = 0, chassisHealth = 100;
 let rescueDelay = 0, offRoadCheck = 0, smokeTimer = 0, smokeTime = 0;
 let damageStatusEl = null, rescueOverlayEl = null;
-const railNormalScratch = new CANNON.Vec3(), railLocalScratch = new CANNON.Vec3();
-let lastImpactVisualAt = 0;
+const railNormalScratch=window.CANNON?new CANNON.Vec3():null;
+const railLocalScratch=window.CANNON?new CANNON.Vec3():null;
+const impactPointScratch=window.CANNON?new CANNON.Vec3():null;
+let lastImpactVisualAt = -Infinity, lastImpactFlashAt = -Infinity;
 let lastPartDamageAt = 0;
 
 // V7 — routage de la construction vers un groupe / une liste de corps par niveau
@@ -2958,7 +2961,7 @@ function updateRaceTraffic(dt) {
         if (!p) continue;
         const rightX = Math.cos(p.yaw), rightZ = -Math.sin(p.yaw);
         const yaw = p.yaw + (traffic.direction < 0 ? Math.PI : 0);
-        const wobble = traffic.hitTimer > 0 ? Math.sin(clock.elapsedTime * 34) * .11 : 0;
+        const wobble = spmMotionQuery.matches?0:Math.sin(traffic.hitTimer*33)*traffic.hitTimer*.16;
         traffic.mesh.position.set(p.x + rightX * traffic.lane, p.y + .04, p.z + rightZ * traffic.lane);
         traffic.mesh.rotation.set(0, yaw, wobble);
         for (const wheel of traffic.wheels) {
@@ -3002,14 +3005,11 @@ function updateRaceTraffic(dt) {
         const nz = distance > .001 ? dz / distance : -Math.sin(p.yaw);
         const tangentX = Math.sin(p.yaw) * traffic.direction;
         const tangentZ = Math.cos(p.yaw) * traffic.direction;
-        const relativeX = carBody.velocity.x - tangentX * traffic.speed;
-        const relativeZ = carBody.velocity.z - tangentZ * traffic.speed;
-        const closingSpeed = Math.hypot(relativeX, relativeZ);
-        const severity = clamp((closingSpeed - 3) / 22, .2, 1);
-        carBody.velocity.x *= 1 - severity * .26;
-        carBody.velocity.z *= 1 - severity * .26;
-        carBody.velocity.x += nx * (1.5 + severity * 4.5);
-        carBody.velocity.z += nz * (1.5 + severity * 4.5);
+        const hit=RacerImpact.trafficContact(carBody.velocity.x,carBody.velocity.z,
+            tangentX*traffic.speed,tangentZ*traffic.speed,nx,nz);
+        if(!hit)continue;
+        const severity=hit.k;
+        carBody.velocity.x=hit.x;carBody.velocity.z=hit.z;
         traffic.speed = Math.max(traffic.speed * .68, traffic.speed - 8 * severity);
         traffic.hitTimer = .75;
         traffic.hitCooldown = 1.0;
@@ -4168,7 +4168,9 @@ function showTrackRescue(show) {
 function rescueToTrack() {
     if (state !== 'racing') return;
     respawnCar();
-    showMessage('Retour au checkpoint');
+    resetCarDamage();
+    resetChassisDamage();
+    showMessage('Retour au checkpoint · carrosserie réparée');
 }
 function resetDestructibleRails() {
     pendingRailHit = null;
@@ -4184,7 +4186,8 @@ function resetChassisDamage() {
     chassisHealth = 100;
     smokeTime = smokeTimer = 0;
     offRoadCheck = rescueDelay = 0;
-    if (damageStatusEl) damageStatusEl.hidden = true;
+    camShake=0;impactCamera.x=impactCamera.z=impactCamera.push=impactCamera.phase=0;
+    if (damageStatusEl){damageStatusEl.hidden=true;damageStatusEl.classList.remove('critical');}
     showTrackRescue(false);
 }
 function queueRailImpact(event) {
@@ -4199,6 +4202,7 @@ function queueRailImpact(event) {
     const speed = Math.hypot(carBody.velocity.x,carBody.velocity.z);
     const point = c.bi === carBody ? c.ri : c.rj;
     pendingRailHit = { rail, normal, speed, turbo:turboActive,
+        vx:carBody.velocity.x,vz:carBody.velocity.z,
         x:carBody.position.x+point.x, y:carBody.position.y+point.y,z:carBody.position.z+point.z,
         nx:railNormalScratch.x,nz:railNormalScratch.z };
 }
@@ -4206,48 +4210,81 @@ function applyPendingRailImpact(dt) {
     railImpactCooldown=Math.max(0,railImpactCooldown-dt);
     const hit=pendingRailHit;pendingRailHit=null;
     if (!hit || hit.rail.broken || railImpactCooldown>0 || hit.rail.level!==currentLevel) return;
-    const {rail,normal,speed,turbo,x,y,z,nx,nz}=hit;
-    // A real high-speed turbo impact, not a shallow brush or a non-turbo wall scrape.
+    const {rail,normal,speed,turbo,x,y,z,nx,nz,vx,vz}=hit;
+    // A genuine turbo hit; ordinary or glancing contact remains solid.
     const breaks=turbo && speed>=32 && normal>=14;
-    const reduction=clamp(Math.round((normal-6)*.7+(breaks?6:0)),2,21);
-    chassisHealth=Math.max(35,chassisHealth-reduction);
+    const k=RacerImpact.severity(normal);
     railImpactCooldown=breaks?.38:.62;
-    if(damageStatusEl){damageStatusEl.textContent=`CARROSSERIE : ${chassisHealth} %`;damageStatusEl.hidden=false;damageStatusEl.classList.toggle('critical',chassisHealth<55);}
-    if (normal>=10) {
-        const part = carDamageParts.frontBumper;
-        if(part?.mesh && !part.detached){
-            railLocalScratch.set(nx,0,nz);
-            carBody.vectorToLocalFrame(railLocalScratch,railLocalScratch);
-            const dent=Math.min(.14,(100-chassisHealth)*.0028);
-            part.mesh.position.copy(part.position);
-            part.mesh.position.x+=Math.sign(railLocalScratch.x||rail.side)*dent;
-            part.mesh.position.y-=dent*.38;
-        }
-    }
-    smokeTime=breaks?1.1:normal>=12?.65:0;
+    applyChassisImpact(x,y,z,nx,nz,k,clamp((normal-6)*.68+(breaks?6:0),2,21));
+    triggerPremiumImpact(k,x,y,z,nx,nz,false);
     if(!breaks)return;
     rail.broken=true;rail.body.collisionFilterMask=0;brokenRails.add(rail);
     RacerWorld.railVisible(rail,false);
-    // Keep forward momentum after the physics step, but do not feed a runaway boost.
-    const kick=Math.min(7,normal*.30);
-    carBody.velocity.x-=nx*kick;carBody.velocity.z-=nz*kick;
-    camShake=Math.max(camShake,.45);
-    if(impactFlashEl)playOverlayFlash(impactFlashEl,175,'rgba(255,244,210,.34)','rgba(255,104,28,.16)');
-    for(let i=0;i<(LOW_POWER_MODE?2:4);i++){
-        const spread=(i-1.5)*.8;
-        spawnParticle(shared().sparkTex,x,y+.10,z,-nx*3+spread,1.3+i*.65,-nz*3-spread,.28+i*.045,.22,.52,.25);
-    }
+    const v=RacerImpact.railBreak(vx,vz,nx,nz);
+    carBody.velocity.x=v.x;carBody.velocity.z=v.z;
+    smokeTime=Math.max(smokeTime,1.08);
     showMessage('GLISSIÈRE CÉDÉE · R pour revenir sur la piste');
 }
+function applyChassisImpact(x,y,z,nx,nz,k,loss) {
+    if(!carBody || k<.07)return;
+    chassisHealth=RacerImpact.percent(chassisHealth,loss);
+    if(damageStatusEl){
+        damageStatusEl.textContent=`CARROSSERIE : ${chassisHealth} %`;
+        damageStatusEl.hidden=false;
+        damageStatusEl.classList.toggle('critical',chassisHealth<55);
+    }
+    if(k>.39)smokeTime=Math.max(smokeTime,.3+k*.64);
+    impactPointScratch.set(x,y,z);carBody.pointToLocalFrame(impactPointScratch,impactPointScratch);
+    railLocalScratch.set(nx,0,nz);carBody.vectorToLocalFrame(railLocalScratch,railLocalScratch);
+    const hitZ=impactPointScratch.z, hitX=impactPointScratch.x;
+    const directFront=Math.abs(hitZ)>1.30 || Math.abs(railLocalScratch.z)>.57;
+    const end=hitZ>.15 || (hitZ>=-.15 && railLocalScratch.z<0)?'frontBumper':'rearBumper';
+    const side=hitX<0 || (hitX===0&&railLocalScratch.x>0)?'mirrorLeft':'mirrorRight';
+    dentPart(directFront?end:side,k,hitX);
+    if(!directFront && k>.42)dentPart(end,k*.52,hitX);
+}
+function dentPart(name,k,side){
+    const part=carDamageParts[name];
+    if(!part?.mesh || part.detached)return;
+    const mirror=name.startsWith('mirror');
+    part.crush=RacerImpact.crush(part.crush||0,k,mirror?.13:.22);
+    part.crushSide=mirror?(name==='mirrorLeft'?-1:1):Math.sign(side);
+    part.wobble=Math.max(part.wobble||0,k*.105);
+    if(!part.restScale)part.restScale=part.mesh.scale.clone();
+    if(spmMotionQuery.matches)part.crushShown=part.crush;
+}
 function updateChassisEffects(dt) {
+    const reduced=spmMotionQuery.matches;
+    for(const name in carDamageParts){
+        const part=carDamageParts[name];
+        if(!part.crush || part.detached)continue;
+        const mesh=part.mesh;
+        const mirror=name.startsWith('mirror');
+        const end=name==='frontBumper'?1:-1;
+        const side=part.crushSide;
+        part.crushShown=(part.crushShown||0)+(part.crush-(part.crushShown||0))*(reduced?1:1-Math.exp(-30*dt));
+        part.wobble*=Math.exp(-13*dt);
+        part.wobbleAge=(part.wobbleAge||0)+dt;
+        const d=part.crushShown, wiggle=reduced?0:part.wobble*Math.sin(part.wobbleAge*42);
+        mesh.position.copy(part.position);
+        mesh.position.x-=side*d*(mirror?.88:.26);
+        mesh.position.y-=d*(mirror?.20:.38);
+        mesh.position.z+=mirror?-.20*d:-end*d;
+        mesh.quaternion.copy(part.quaternion);
+        mesh.rotateY(side*(mirror?.85:.30)*d+wiggle);
+        mesh.rotateZ(-side*.29*d+wiggle*.40);
+        mesh.scale.copy(part.restScale);
+        mesh.scale.z*=1-d*(mirror?.3:.85);
+    }
     smokeTime=Math.max(0,smokeTime-dt);
     smokeTimer-=dt;
-    if (smokeTime>0 && smokeTimer<=0 && carMesh) {
-        smokeTimer=LOW_POWER_MODE?.32:.23;
+    if(smokeTime>0 && smokeTimer<=0 && carMesh){
+        smokeTimer=reduced?.42:LOW_POWER_MODE?.30:.20;
         spawnParticle(shared().smokeTex,carMesh.position.x,carMesh.position.y+.9,carMesh.position.z,
             -carBody.velocity.x*.13,.7,-carBody.velocity.z*.13,.55,.44,1,.65);
     }
 }
+
 function outsideTrackLateral(p) {
     const limit=CONFIG.trackWidth*.5+3.1, limit2=limit*limit;
     for(let i=1;i<trackLine.length;i++){
@@ -4282,34 +4319,38 @@ function triggerTurboPremium() {
 }
 
 function triggerPremiumImpact(intensity, x, y, z, nx = 0, nz = 0, allowPartDamage = false) {
-    const k = clamp(intensity || .35, .15, 1);
-    const now = performance.now();
-    camShake = Math.max(camShake, .18 + k * .55);
-    // Un contact peut persister plusieurs frames. La physique et la secousse
-    // restent réactives, mais on limite les flashes et gerbes de
-    // particules à une cadence visuelle humaine, au lieu de les recréer à 60 Hz.
-    const emitVisualImpact = now - lastImpactVisualAt >= 160;
-    if (emitVisualImpact) lastImpactVisualAt = now;
-    if (emitVisualImpact && impactFlashEl && k > .35) {
-        playOverlayFlash(impactFlashEl, 180, 'rgba(255,244,210,.38)', 'rgba(255,90,25,.16)');
+    const k=clamp(intensity||.15,.12,1), reduced=spmMotionQuery.matches;
+    const now=performance.now();
+    const length=Math.hypot(nx,nz);
+    if(!reduced){
+        camShake=Math.max(camShake,.10+k*.41);
+        if(length>.001 && .26*k>=impactCamera.push*.85){
+            impactCamera.x=nx/length;impactCamera.z=nz/length;
+            impactCamera.push=Math.max(impactCamera.push,.26*k);
+        }
     }
-    if (window.KA?.sfx?.collision && now - lastCollisionSoundAt > 130) {
-        KA.sfx.collision(k);
-        lastCollisionSoundAt = now;
+    const emitVisualImpact=now-lastImpactVisualAt>=150;
+    if(emitVisualImpact)lastImpactVisualAt=now;
+    if(!reduced && impactFlashEl && k>.54 && now-lastImpactFlashAt>=460){
+        lastImpactFlashAt=now;
+        playOverlayFlash(impactFlashEl,165,'rgba(255,244,210,.16)','rgba(255,90,25,.09)');
     }
-    if (allowPartDamage && k >= .52 && now - lastPartDamageAt > 1400) {
-        detachCarPartAtImpact(x, y, z, nx, nz, k);
+    if(window.KA?.sfx?.collision && now-lastCollisionSoundAt>130){
+        KA.sfx.collision(k);lastCollisionSoundAt=now;
     }
-    if (!emitVisualImpact || !PARTICLES.pool.length) return;
-    const count = LOW_POWER_MODE ? Math.max(2, Math.round(2 + k * 2)) : Math.round(4 + k * 5);
-    const sp = shared();
-    spawnParticle(sp.impactFlashTex, x, y + .15, z, 0, .25, 0, .18, .45 + k * .45, 1.8, 1.1);
-    for (let i = 0; i < count; i++) {
-        const spread = (Math.random() - .5) * 5;
-        spawnParticle(sp.sparkTex, x, y + .1, z,
-            nx * (2 + k * 5) + spread, 1.5 + Math.random() * 4 * k,
-            nz * (2 + k * 5) + (Math.random() - .5) * 5,
-            .22 + Math.random() * .28, .18 + Math.random() * .18, .55, .35);
+    if(allowPartDamage){
+        applyChassisImpact(x,y,z,nx,nz,k,1+14*k*k);
+        if(k>.86 && chassisHealth<74 && now-lastPartDamageAt>1400)detachCarPartAtImpact(x,y,z,nx,nz,k);
+    }
+    if(!emitVisualImpact || !PARTICLES.pool.length)return;
+    const count=reduced?2:LOW_POWER_MODE?Math.round(2+k*3):Math.round(4+k*6);
+    const sp=shared(),ex=length>.001?nx/length:0,ez=length>.001?nz/length:0;
+    if(!reduced && k>.38)spawnParticle(sp.impactFlashTex,x,y+.10,z,0,.24,0,.13,.35+k*.35,1.05,.88);
+    for(let i=0;i<count;i++){
+        const spread=(Math.random()-.5)*(3+k*4);
+        const eject=2+k*6+Math.random()*1.8;
+        spawnParticle(sp.sparkTex,x,y+.06,z,ex*eject-ez*spread,1+Math.random()*3*k,ez*eject+ex*spread,
+            .18+Math.random()*.26,.12+Math.random()*.19,.40,.25);
     }
 }
 
@@ -4407,12 +4448,12 @@ function resetCarDamage() {
     }
     detachedCarParts = [];
     for (const part of Object.values(carDamageParts)) {
-        if (!part.detached) { part.mesh.position.copy(part.position); continue; }
         part.mesh.position.copy(part.position);
         part.mesh.quaternion.copy(part.quaternion);
-        if(part.scale)part.mesh.scale.copy(part.scale);else part.mesh.scale.set(1, 1, 1);
-        carMesh.add(part.mesh);
-        part.detached = false;
+        if(part.scale||part.restScale)part.mesh.scale.copy(part.scale||part.restScale);
+        if(part.detached)carMesh.add(part.mesh);
+        part.detached=false;
+        part.crush=part.crushShown=part.wobble=part.wobbleAge=0;
     }
 }
 
@@ -5063,24 +5104,23 @@ function updateRace(dt) {
         const sh = other.shapes[0];
         // murs lisses : seules les boîtes 0.25 × 2.2 de haut
         if (!(sh.halfExtents && sh.halfExtents.y === 2.2 && sh.halfExtents.x === 0.25)) continue;
-        const n = new CANNON.Vec3();
-        if (c.bi === carBody) c.ni.scale(-1, n); else n.copy(c.ni);
-        if (Math.abs(n.y) > 0.5) continue;
-        const vInto = carBody.velocity.dot(n);
-        if (vInto < 0) {
-            carBody.velocity.x -= n.x * vInto;
-            carBody.velocity.z -= n.z * vInto;
-            // petit rebond pour ne pas rester plaqué
-            carBody.velocity.x += n.x * 0.5;
-            carBody.velocity.z += n.z * 0.5;
-            // Choc notable : flash, étincelles poolées, secousse et son gradué.
-            if (vInto < -5) {
-                const hit = clamp(-vInto / 24, .12, .45);
-                // Une sortie de route doit rester récupérable : pas de pièce
-                // arrachée ni d'effet d'explosion sur un simple rail latéral.
-                triggerPremiumImpact(hit,
-                    carBody.position.x + n.x * 1.15, carBody.position.y + .18, carBody.position.z + n.z * 1.15,
-                    n.x, n.z, false);
+        const n=railNormalScratch;
+        if(c.bi===carBody)c.ni.scale(-1,n);else n.copy(c.ni);
+        if(Math.abs(n.y)>.5)continue;
+        const horizontal=Math.hypot(n.x,n.z);
+        if(horizontal<.001)continue;
+        const nx=n.x/horizontal,nz=n.z/horizontal;
+        const vInto=carBody.velocity.x*nx+carBody.velocity.z*nz;
+        if(vInto<0){
+            // Preserve the tangent; the little normal rebound never exceeds
+            // the already-present closing component on a glancing contact.
+            const correction=-vInto+Math.min(.5,-vInto*.15);
+            carBody.velocity.x+=nx*correction;carBody.velocity.z+=nz*correction;
+            if(vInto<-5){
+                const contact=c.bi===carBody?c.ri:c.rj;
+                triggerPremiumImpact(clamp(-vInto/24,.12,.45),
+                    carBody.position.x+contact.x,carBody.position.y+contact.y,carBody.position.z+contact.z,
+                    nx,nz,false);
             }
         }
     }
@@ -5369,17 +5409,21 @@ function updateChaseCamera(dt) {
     const compactLandscape = window.matchMedia('(orientation: landscape) and (max-width: 900px) and (max-height: 520px)').matches;
     const targetPos = pos.clone().addScaledVector(fwd, -8.7);
     targetPos.y += compactLandscape ? 3.85 : 3.55;
-    camera.position.lerp(targetPos, 1 - Math.exp(-5 * dt));
-
-    // V7 — secousse (atterrissages, chocs) : bruit qui s'amortit
-    if (camShake > 0.002) {
-        camera.position.x += (Math.random() - 0.5) * camShake;
-        camera.position.y += (Math.random() - 0.5) * camShake * 0.7;
-        camera.position.z += (Math.random() - 0.5) * camShake;
-        camShake *= Math.exp(-6 * dt);
-    } else {
-        camShake = 0;
+    // Directional damped kick targets the chase position; no per-frame random walk.
+    if(spmMotionQuery.matches){
+        camShake=0;impactCamera.push=impactCamera.phase=0;
+    }else if(camShake>.002 || impactCamera.push>.002){
+        impactCamera.phase+=Math.min(.06,dt)*36;
+        const pulse=Math.sin(impactCamera.phase)*camShake*.46;
+        targetPos.x+=fwd.z*pulse+impactCamera.x*impactCamera.push;
+        targetPos.z-=fwd.x*pulse-impactCamera.z*impactCamera.push;
+        targetPos.y+=Math.sin(impactCamera.phase*.72)*camShake*.24;
+        camShake*=Math.exp(-8*dt);
+        impactCamera.push*=Math.exp(-12*dt);
+    }else{
+        camShake=0;impactCamera.push=impactCamera.phase=0;
     }
+    camera.position.lerp(targetPos, 1 - Math.exp(-5 * dt));
 
     const lookAt = pos.clone().addScaledVector(fwd, 4.8);
     // En paysage mobile, garder la voiture dans la partie visible plutôt que
