@@ -936,21 +936,20 @@ body.spm-on .spm-toggle{
     animation:spm-button-pulse 1.15s ease-in-out infinite;
 }
 #spm-cinematic{
-    position:fixed;left:50%;top:50%;z-index:80;transform:translate(-50%,-50%);
-    width:min(640px,88vw);padding:22px 32px;text-align:center;pointer-events:none;
-    border:2px solid rgba(255,46,76,.95);border-left-width:6px;border-right-width:6px;
-    color:#fff;background:linear-gradient(90deg,transparent,rgba(30,0,10,.92) 12% 88%,transparent);
-    box-shadow:0 0 55px rgba(255,0,45,.35),inset 0 0 30px rgba(255,20,55,.18),0 0 80px rgba(255,0,45,.15);
-    animation:spm-cinematic-in 2.8s cubic-bezier(.2,.8,.2,1) both;
+    position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));z-index:80;transform:translateX(-50%);
+    box-sizing:border-box;width:min(460px,calc(100vw - 32px));padding:10px 16px;
+    text-align:center;pointer-events:none;border:1px solid #bd394a;border-inline-width:3px;
+    color:#fff;background:linear-gradient(180deg,rgba(42,8,15,.88),rgba(7,8,13,.86));
+    box-shadow:0 6px 24px rgba(0,0,0,.45);
+    animation:spm-cinematic-in .18s ease-out both;
 }
-#spm-cinematic span{display:block;font:900 clamp(22px,4.2vw,46px) 'Courier New',monospace;letter-spacing:clamp(2px,.8vw,10px);color:#ff4667;text-shadow:0 0 9px #fff,0 0 28px #ff2754,0 0 45px rgba(255,70,103,.4)}
-#spm-cinematic b{display:block;margin-top:10px;color:#d98a9c;font:700 clamp(9px,1.5vw,14px) 'Courier New',monospace;letter-spacing:4.2px;text-shadow:0 0 8px rgba(217,138,156,.35)}
-#spm-cinematic.spm-off span{color:#a8b5c4;text-shadow:0 0 14px #536477,0 0 25px rgba(83,100,119,.4)}
-body.spm-on #screen-vignette{box-shadow:inset 0 0 95px rgba(255,0,38,.26)}
-body.spm-on #speed-lines{filter:hue-rotate(-15deg) saturate(1.5);opacity:.8}
-@keyframes spm-button-pulse{50%{filter:brightness(1.45)}}
-@keyframes spm-cinematic-in{0%{opacity:0;transform:translate(-50%,-50%) scaleX(.1)}12%,72%{opacity:1;transform:translate(-50%,-50%) scaleX(1)}100%{opacity:0;transform:translate(-50%,-50%) scaleX(1.08)}}
-@media(max-width:600px){.spm-toggle{min-height:42px;font-size:10px}#spm-cinematic{padding:13px 10px}}
+#spm-cinematic span{display:block;font:800 clamp(12px,3.6vw,23px)/1.15 'Courier New',monospace;letter-spacing:clamp(.65px,.38vw,3px);color:#ff8793;white-space:normal;overflow-wrap:anywhere}
+#spm-cinematic b{display:block;margin-top:5px;color:#dab2b8;font:700 clamp(9px,2.4vw,12px)/1.2 'Courier New',monospace;letter-spacing:clamp(.4px,.24vw,1.6px)}
+#spm-cinematic.spm-off span{color:#bbc6d0}
+@keyframes spm-button-pulse{50%{filter:brightness(1.18)}}
+@keyframes spm-cinematic-in{from{opacity:0}to{opacity:1}}
+@media(max-height:520px) and (orientation:landscape){#spm-cinematic{padding:6px 10px;width:min(310px,calc(100vw - 32px))}}
+@media(max-width:600px){.spm-toggle{min-height:42px;font-size:10px}#spm-cinematic{bottom:max(126px,calc(env(safe-area-inset-bottom) + 102px))}}
 @media(prefers-reduced-motion:reduce){body.spm-on .spm-toggle,#spm-cinematic{animation:none}}
 
 /* Combat KITT/KARR : commandes tactiles compactes, sans surcharge du HUD. */
@@ -1317,3 +1316,28 @@ body.race-mobile-controls #btn-race-pause { display: block; }
     #btn-race-pause { right: max(58px, calc(env(safe-area-inset-right) + 54px)); }
     #btn-race-pause span { display: none; }
 }
+
+/* Tiny, composited turbo ribbons and nonblocking recovery instructions. */
+body.race-rail-turbo #hud:not(.hidden)::before {
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background:linear-gradient(100deg,#43deff55 0%,transparent 14%,transparent 85%,#ff6e4058 100%);
+}
+.race-chassis-status {
+  display:block; width:max-content; max-width:100%; margin-top:5px; padding:5px 8px;
+  border:1px solid #ffc47d99; border-radius:5px; background:#0b0d17;
+  color:#ffc47d; letter-spacing:.05em; font:700 11px/1.2 system-ui,sans-serif;
+}
+.race-chassis-status.critical { color:#ff909c; border-color:#ff6574; }
+.race-track-rescue {
+  position:fixed; z-index:25; left:50%; top:50%; transform:translate(-50%,-50%);
+  display:grid; justify-items:center; gap:8px; width:max-content; max-width:min(28rem,90vw); padding:14px 18px;
+  border:1px solid #ffbc70; border-radius:10px; text-align:center;
+  color:#fff1d2; background:#0d111ced; box-shadow:0 10px 24px #000a;
+  font:700 clamp(14px,4vw,18px)/1.25 system-ui,sans-serif;
+}
+.race-track-rescue button {
+  min-height:44px; padding:0 14px; border:1px solid #ffac5c; border-radius:7px;
+  color:#0e1018; background:#ffbe7b; font:700 14px system-ui,sans-serif; cursor:pointer; pointer-events:auto;
+}
+.race-track-rescue button:focus-visible { outline:2px solid #fff; outline-offset:3px; }
+.race-track-rescue[hidden],.race-chassis-status[hidden] { display:none; }

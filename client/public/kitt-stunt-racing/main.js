@@ -359,7 +359,58 @@ const GUY_PILOT = 'guy-chapelier';
 const raceVoiceCache = new Map();
 let lastCrashVoiceAt = 0;
 let lastCrashVoiceKind = '';
+// Voix préenregistrée du jeu : les variantes sont des répliques déjà publiées.
+const turboGuyClips=['turbo-guy.wav','turbo-precision-guy.wav','turbo-poursuite-guy.wav'];
+const turboGuyCache=new Map();
+let turboGuyBag=[],lastTurboGuyClip='',lastTurboGuyAt=-Infinity,activeTurboGuy=null;
+function nextTurboGuyClip(){
+    if(!turboGuyBag.length){
+        turboGuyBag=[...turboGuyClips];
+        for(let i=turboGuyBag.length-1;i>0;i--){
+            const j=Math.floor(Math.random()*(i+1));
+            [turboGuyBag[i],turboGuyBag[j]]=[turboGuyBag[j],turboGuyBag[i]];
+        }
+        if(turboGuyBag.at(-1)===lastTurboGuyClip){
+            [turboGuyBag[0],turboGuyBag[turboGuyBag.length-1]]=[turboGuyBag.at(-1),turboGuyBag[0]];
+        }
+    }
+    lastTurboGuyClip=turboGuyBag.pop();
+    return lastTurboGuyClip;
+}
+function stopManualTurboGuyVoice(){
+    const active=activeTurboGuy;
+    if(!active)return;
+    activeTurboGuy=null;
+    active.audio.onended=active.audio.onerror=null;
+    try{active.audio.pause();active.audio.currentTime=0;}catch{}
+    if(active.duck)window.KA?.setVoiceDucking(false);
+}
+function playManualTurboGuyVoice(duck=true){
+    const now=performance.now();
+    if(state!=='racing'||paused||activeTurboGuy||now-lastTurboGuyAt<7500||
+       Array.from(raceVoiceCache.values()).some(a=>!a.paused&&!a.ended))return;
+    const file=nextTurboGuyClip();
+    let audio=turboGuyCache.get(file);
+    try{
+        if(!audio){
+            audio=new Audio(new URL('audio/pilots/'+file,document.baseURI).href);
+            audio.preload='none';
+            turboGuyCache.set(file,audio);
+        }
+        audio.volume=.74;audio.currentTime=0;lastTurboGuyAt=now;
+        const active={audio,duck};
+        activeTurboGuy=active;
+        const done=()=>{if(activeTurboGuy===active)stopManualTurboGuyVoice();};
+        audio.onended=audio.onerror=done;
+        if(duck)window.KA?.setVoiceDucking(true);
+        audio.play().catch(done);
+    }catch{stopManualTurboGuyVoice();}
+}
 function playRaceVoice(kind) {
+    if(activeTurboGuy){
+        if(kind!=='start')return;
+        stopManualTurboGuyVoice();
+    }
     // Il n'existe qu'une annonce SPM masculine et une version Guy : toutes
     // les pilotes utilisent donc une voix disponible au lieu d'un 404 audio.
     const suffix = kind === 'spm'
@@ -640,6 +691,11 @@ let lastShootingStar = 0;
 let karrProximityState = 'normal'; // normal | warning | close
 let karrProximityCooldown = 0;
 let lastCollisionSoundAt = 0;
+const brokenRails = new Set();
+let pendingRailHit = null, railImpactCooldown = 0, chassisHealth = 100;
+let rescueDelay = 0, offRoadCheck = 0, smokeTimer = 0, smokeTime = 0;
+let damageStatusEl = null, rescueOverlayEl = null;
+const railNormalScratch = new CANNON.Vec3(), railLocalScratch = new CANNON.Vec3();
 let lastImpactVisualAt = 0;
 let lastPartDamageAt = 0;
 
@@ -1356,17 +1412,18 @@ function buildLevel(level, offsetX, opsOverride) {
         'DÉPART / ARRIVÉE',
         challengeTheme ? challengeTheme.label : '#ff0000');
 
-    const elevatedEight = !opsOverride && level === 7;
-    if (elevatedEight) {
-        const {points,crossing,checkpointIndices} = RacerTracks.coastalFigureEight(trackPath);
+    const stunt = !opsOverride && (level === 7?RacerTracks.coastalFigureEight(trackPath):RacerTracks.stuntCauseway(level,trackPath));
+    if (stunt) {
+        const {points,crossing,checkpointIndices} = stunt;
         const cpIndices = new Set(checkpointIndices);
         for (let i=1; i<points.length; i++) {
             const a = points[i-1], b = points[i], dx = b.x-a.x, dz = b.z-a.z;
             const x = (a.x+b.x)/2, z = (a.z+b.z)/2;
             // Enough deck overlap for the wheel rays, but no pylon through the lower road.
-            const supports = i%4===0 && Math.hypot(x-crossing.x,z-crossing.z)>25;
-            buildRoadPiece(x,(a.y+b.y)/2,z,Math.atan2(dx,dz),Math.hypot(dx,dz)+.45,b.y-a.y,supports);
-            trackLine.push({x:b.x,y:b.y,z:b.z});
+            const supports = i%4===0 && (!crossing || Math.hypot(x-crossing.x,z-crossing.z)>25);
+            const yaw=Math.atan2(dx,dz), bank=((a.bank||0)+(b.bank||0))/2;
+            buildRoadPiece(x,(a.y+b.y)/2,z,yaw,Math.hypot(dx,dz)+.45,b.y-a.y,supports,bank);
+            trackLine.push(bank?{x:b.x,y:b.y,z:b.z,normal:{x:-Math.cos(yaw)*Math.sin(bank),y:Math.cos(bank),z:Math.sin(yaw)*Math.sin(bank)}}:{x:b.x,y:b.y,z:b.z});
             Object.assign(trackPath,b);
             if (cpIndices.has(i)) addCheckpoint();
         }
@@ -1374,7 +1431,7 @@ function buildLevel(level, offsetX, opsOverride) {
     else if (level !== 4) RacerTracks.build(level,{straight:addStraight,curve:addCurve,checkpoint:addCheckpoint,loop:addLoop});
     else customLayoutFromOps(defaultCustomOps());
 
-    const closureLength = elevatedEight ? 0 : RacerTracks.closePath(trackPath,{x:offsetX,y:0,z:0},trackLine,buildRoadPiece);
+    const closureLength = stunt ? 0 : RacerTracks.closePath(trackPath,{x:offsetX,y:0,z:0},trackLine,buildRoadPiece);
     finishZone = {
         x: trackPath.x,
         y: trackPath.y,
@@ -1620,6 +1677,7 @@ function createSpmPickups(line, level) {
 }
 
 function setLevel(level) {
+    resetDestructibleRails();
     currentLevel = level;
     const d = LEVEL_DATA[level];
     // Toutes les pistes sont construites au démarrage, mais seule la piste
@@ -2064,7 +2122,7 @@ function addLaneConnector(lateralDistance, forwardDistance) {
     trackPath.z = end.z;
 }
 
-function buildRoadPiece(cx, cy, cz, yaw, len, dy, supports = true) {
+function buildRoadPiece(cx, cy, cz, yaw, len, dy, supports = true, bank = 0) {
     const pitch = Math.atan2(dy, len);           // pente le long de la section
     const segLen = Math.sqrt(len * len + dy * dy);
 
@@ -2074,6 +2132,7 @@ function buildRoadPiece(cx, cy, cz, yaw, len, dy, supports = true) {
     const qYaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
     const qPitch = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -pitch);
     group.quaternion.copy(qYaw).multiply(qPitch);
+    if(bank)group.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),bank));
     group.position.set(cx, cy, cz);
 
     group.name = 'ROAD_STATIC';
@@ -2102,6 +2161,7 @@ function buildRoadPiece(cx, cy, cz, yaw, len, dy, supports = true) {
     const qp = new CANNON.Quaternion();
     qp.setFromAxisAngle(new CANNON.Vec3(1, 0, 0), -pitch);
     const qt = qy.mult(qp);
+    if(bank){const roll=new CANNON.Quaternion();roll.setFromAxisAngle(new CANNON.Vec3(0,0,1),bank);qt.mult(roll,qt);}
 
     // Dalle de route
     const roadBody = new CANNON.Body({ mass: 0 });
@@ -2114,6 +2174,7 @@ function buildRoadPiece(cx, cy, cz, yaw, len, dy, supports = true) {
     // inatteignable — le châssis ne peut jamais l'escalader (contrairement
     // aux petites barrières dont le bord supérieur accrochait la caisse).
     const wallHalf = new CANNON.Vec3(0.25, 2.2, segLen / 2);
+    group.userData.crashRails = {};
     for (const side of [1, -1]) {
         const local = new CANNON.Vec3(side * (CONFIG.trackWidth / 2 + 0.35), CONFIG.trackHeight / 2 + 2.2, 0);
         const worldOff = new CANNON.Vec3();
@@ -2122,6 +2183,9 @@ function buildRoadPiece(cx, cy, cz, yaw, len, dy, supports = true) {
         wallBody.addShape(new CANNON.Box(wallHalf));
         wallBody.position.set(cx + worldOff.x, cy + worldOff.y, cz + worldOff.z);
         wallBody.quaternion.copy(qt);
+        const rail = { body: wallBody, mask: wallBody.collisionFilterMask, side, level: buildingLevel, broken: false };
+        group.userData.crashRails[side] = rail;
+        wallBody.kxCrashRail = rail;
         lvlAddBody(wallBody);
     }
 
@@ -2545,7 +2609,7 @@ function createCar() {
         turboFlames.push(flame);
     }
     turboFlame = turboFlames[0];
-    createSpmTransformParts(paint, trim);
+    createSpmTransformParts();
 
     carMesh.userData.driverParts = { body, roof, paint, trim, variantGroup: null };
 
@@ -2560,6 +2624,7 @@ function createCar() {
     carBody.linearDamping = 0.01;
     carBody.angularDamping = 0.5;
     carBody.allowSleep = false;
+    carBody.addEventListener('collide', queueRailImpact);
     world.addBody(carBody);
 
     vehicle = new CANNON.RaycastVehicle({
@@ -2852,13 +2917,19 @@ function updateRaceTraffic(dt) {
     if (raceTrafficProjectionTimer <= 0) {
         raceTrafficProjectionTimer = .18;
         let bestIndex = 0, bestDistanceSq = Infinity;
-        for (let i = 0; i < trackLine.length; i++) {
-            const dx = carBody.position.x - trackLine[i].x;
-            const dz = carBody.position.z - trackLine[i].z;
-            const d2 = dx*dx + dz*dz;
-            if (d2 < bestDistanceSq) { bestDistanceSq = d2; bestIndex = i; }
+        let bestFraction = 0;
+        const {x,y,z} = carBody.position;
+        for (let i = 0; i+1 < trackLine.length; i++) {
+            const a = trackLine[i], b = trackLine[i+1];
+            const sx=b.x-a.x, sy=b.y-a.y, sz=b.z-a.z;
+            const dx=x-a.x, dy=y-.85-a.y, dz=z-a.z;
+            const fraction=clamp((dx*sx+dy*sy+dz*sz)/(sx*sx+sy*sy+sz*sz || 1),0,1);
+            const d2=(dx-sx*fraction)**2+(dy-sy*fraction)**2+(dz-sz*fraction)**2;
+            if (d2 < bestDistanceSq) { bestDistanceSq = d2; bestIndex = i; bestFraction = fraction; }
         }
-        raceTrafficPlayerDistance = raceTrafficPathDistance[bestIndex] || 0;
+        const start=raceTrafficPathDistance[bestIndex] || 0;
+        const end=raceTrafficPathDistance[bestIndex+1] ?? start;
+        raceTrafficPlayerDistance = start+(end-start)*bestFraction;
     }
     for (const traffic of raceTraffic) {
         if (!traffic.mesh.visible) continue;
@@ -2942,7 +3013,7 @@ function setKarrStatus(text, danger = false) {
     if (danger) karrStatusEl.classList.remove('warning', 'close');
 }
 
-function resetKarr() {
+function resetKarr(resume = false) {
     if (!karrMesh || !trackLine || trackLine.length < 3) return;
     karrActive = true;
     karrHealth = CONFIG.karrHealth;
@@ -2954,8 +3025,12 @@ function resetKarr() {
     karrProximityCooldown = 0;
     // KARR démarre assez près pour être visible dès le lancement, sans
     // apparaître directement dans la voiture du joueur.
-    karrPathIndex = Math.min(2, Math.max(0,trackLine.length-2));
-    karrPathT = 0;
+    if (!resume) {
+        karrPathIndex = 0;
+        karrPathT = 0;
+        advanceKarr(14);
+    }
+    karrMesh.userData.pursuitSpeed=resume?0:9;
     karrMesh.visible = true;
     updateKarrPose();
     setKarrStatus('KARR // IA ACTIVE · 5 IMPACTS', false);
@@ -3081,13 +3156,26 @@ function updateKarrCombat(dt) {
     if (keys['KeyF']) firePlayerWeapon();
     if (!karrActive) {
         karrRespawnTimer -= dt;
-        if (karrRespawnTimer <= 0) resetKarr();
+        if (karrRespawnTimer <= 0) resetKarr(true);
         return;
     }
     const prefix=raceTrafficPathDistance,total=raceTrafficPathLength;
     const own=(prefix[karrPathIndex]||0)+((prefix[karrPathIndex+1]||0)-(prefix[karrPathIndex]||0))*karrPathT;
-    const relative=total>0?((own-raceTrafficPlayerDistance+total*1.5)%total)-total*.5:12;
-    const pursuitSpeed=Math.max(0,(carBody?.velocity.length()||0)+clamp((12-relative)*.42,-20,13));
+    const relative=total>0?((own-raceTrafficPlayerDistance+total*1.5)%total)-total*.5:0;
+    const a=trackLine[karrPathIndex],b=trackLine[karrPathIndex+1];
+    const c=trackLine[karrPathIndex+2]||trackLine[1];
+    const yaw0=a&&b?Math.atan2(b.x-a.x,b.z-a.z):0;
+    const yaw1=b&&c?Math.atan2(c.x-b.x,c.z-b.z):yaw0;
+    const hill=a&&b?Math.max(0,b.y-a.y)/Math.max(1,Math.hypot(b.x-a.x,b.z-a.z)):0;
+    const relativeDistance=karrMesh.position.distanceTo(carMesh.position);
+    // KARR has its own pace. Small, smooth variations never force a fixed gap.
+    const withinReach = 1-clamp((relativeDistance-38)/85,0,1);
+    const pace = -2.8*clamp((relative-10)/40,0,1)*withinReach
+        +1.4*clamp((-relative-10)/45,0,1)*withinReach;
+    const targetSpeed=CONFIG.karrSpeed - 5*clamp(Math.abs(wrapAngle(yaw1-yaw0))/.65,0,1)
+        - 4*clamp(hill/.20,0,1) + pace;
+    const previousSpeed=karrMesh.userData.pursuitSpeed;
+    const pursuitSpeed=previousSpeed+clamp(targetSpeed-previousSpeed,-5*dt,3*dt);
     karrMesh.userData.pursuitSpeed=pursuitSpeed;
     advanceKarr(pursuitSpeed*dt);
     karrShootTimer -= dt;
@@ -3125,43 +3213,67 @@ function updateKarrCombat(dt) {
 // ============================================
 // AUDIO — délégué à js/audio.js (window.KA)
 // ============================================
-function createSpmTransformParts(paint, trim) {
+const spmMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+const SPM_SHOWCASE_SECONDS = 2.45;
+
+function createSpmTransformParts() {
     spmParts = [];
-    const aero = new THREE.MeshPhysicalMaterial({
-        color: 0x07090d, metalness: .9, roughness: .12,
-        clearcoat: 1, clearcoatRoughness: .06
-    });
-    const edge = new THREE.MeshBasicMaterial({ color: 0xff1838 });
-    function part(geometry, material, closed, opened, closedRot, openedRot) {
-        const mesh = new THREE.Mesh(geometry, material);
-        mesh.castShadow = true;
+    // Only the moving panels are added. The original black Trans Am body and
+    // its scanner stay visible under the mechanical kit in every livery.
+    const skin = new THREE.MeshStandardMaterial({ color:0x10151c, metalness:.49, roughness:.44, flatShading:true });
+    const graphite = new THREE.MeshStandardMaterial({ color:0x0a0d13, metalness:.42, roughness:.48, flatShading:true });
+    const metal = new THREE.MeshStandardMaterial({ color:0x424b56, metalness:.61, roughness:.43, flatShading:true });
+    const port = new THREE.MeshBasicMaterial({ color:0xff2542 });
+    function wedge(rear, front, span, base, rearTop, frontTop) {
+        const points = [
+            -rear,base,-span, rear,base,-span, front,base,span, -front,base,span,
+            -rear,rearTop,-span, rear,rearTop,-span, front,frontTop,span, -front,frontTop,span
+        ];
+        const raw = new THREE.BufferGeometry();
+        raw.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+        raw.setIndex([0,1,2,0,2,3,4,6,5,4,7,6,0,4,5,0,5,1,1,5,6,1,6,2,2,6,7,2,7,3,3,7,4,3,4,0]);
+        const geo = raw.toNonIndexed();
+        geo.computeVertexNormals();
+        raw.dispose();
+        return geo;
+    }
+    const zero = [0,0,0];
+    function part(id, geometry, material, closed, opened, start, end, closedRot = zero, openedRot = zero) {
+        const mesh = new THREE.Mesh(geometry,material);
+        mesh.name = 'spm:' + id;
         mesh.position.fromArray(closed);
-        mesh.rotation.set.apply(mesh.rotation, closedRot || [0,0,0]);
+        mesh.visible = false;
+        // Mobile does not add a second shadow pass for 15 small panels.
+        mesh.castShadow = !LOW_POWER_MODE && (id === 'nose' || id === 'spoiler');
         carMesh.add(mesh);
-        spmParts.push({ mesh, closed, opened, closedRot:closedRot||[0,0,0], openedRot:openedRot||[0,0,0] });
-        return mesh;
+        spmParts.push({mesh,closed,opened,closedRot,openedRot,start,end,last:-1});
     }
-    // Nez télescopique et canards avant.
-    part(new THREE.BoxGeometry(2.28,.08,.62),aero,[0,-.17,2.03],[0,-.2,2.62],[0,0,0],[.08,0,0]);
-    part(new THREE.BoxGeometry(2.1,.025,.66),edge,[0,-.205,2.0],[0,-.24,2.7],[0,0,0],[.08,0,0]);
-    for (const sx of [-1,1]) {
-        part(new THREE.BoxGeometry(.52,.055,.92),aero,[sx*.92,-.12,1.5],[sx*1.28,-.08,1.78],[0,0,0],[0,sx*.18,sx*.05]);
-        part(new THREE.BoxGeometry(.16,.18,2.5),aero,[sx*1.04,-.15,-.15],[sx*1.28,-.1,-.12],[0,0,0],[0,0,sx*.08]);
-        part(new THREE.BoxGeometry(.035,.055,2.28),edge,[sx*1.1,-.08,-.1],[sx*1.37,-.01,-.1],[0,0,0],[0,0,sx*.08]);
-        // Stabilisateur arrière qui se déploie vers l'extérieur.
-        part(new THREE.BoxGeometry(.55,.06,.78),aero,[sx*.72,.68,-1.82],[sx*1.18,.92,-2.08],[0,0,0],[-.12,sx*.16,sx*.16]);
+    // First the long intake breaks its flush seam, then the nose extends.
+    part('nose',wedge(1.08,.67,.40,-.12,.11,-.03),skin,[0,-.055,2.14],[0,-.095,2.63],.12,.62);
+    part('splitter',wedge(.97,.72,.44,-.047,.015,.013),graphite,[0,-.17,2.09],[0,-.21,2.69],.15,.66);
+    part('inlet',new THREE.BoxGeometry(1.12,.057,.024),graphite,[0,-.114,2.45],[0,-.125,3.027],.16,.62);
+    part('scanner-repeater',new THREE.BoxGeometry(.91,.018,.024),port,[0,-.106,2.47],[0,-.105,3.045],.21,.66);
+    const sillGeo = wedge(.125,.22,1.14,-.095,.045,.086);
+    const canardGeo = wedge(.23,.31,.36,-.03,.026,.067);
+    const brakeGeo = wedge(.26,.26,.42,-.036,.051,.056);
+    const finGeo = wedge(.045,.047,.30,-.10,.25,.058);
+    const rodGeo = new THREE.BoxGeometry(.074,.57,.08);
+    for (const sign of [-1,1]) {
+        const side = sign < 0 ? 'l' : 'r';
+        part('sill-'+side,sillGeo,skin,[sign*.96,-.13,-.11],[sign*1.22,-.13,-.05],.03,.48);
+        part('canard-'+side,canardGeo,graphite,[sign*.87,-.09,1.53],[sign*1.21,-.075,1.92],.23,.7,zero,[.035,sign*.15,sign*.045]);
+        part('brake-'+side,brakeGeo,skin,[sign*.34,.68,-1.16],[sign*.47,.76,-1.36],.32,.82,zero,[-.54,0,sign*.08]);
+        part('fin-'+side,finGeo,skin,[sign*.75,.58,-1.82],[sign*1.10,.64,-2.08],.48,.91,[0,0,sign*.60],[.035,sign*.13,sign*.1]);
+        part('strut-'+side,rodGeo,metal,[sign*.70,.60,-2],[sign*.90,.79,-2.20],.45,.89,zero,[-.23,0,sign*.18]);
     }
-    // Double aérofrein dorsal et grand aileron relevable.
-    part(new THREE.BoxGeometry(.56,.045,.92),aero,[-.34,.89,-.68],[-.48,1.18,-.82],[0,0,0],[-.48,0,-.12]);
-    part(new THREE.BoxGeometry(.56,.045,.92),aero,[.34,.89,-.68],[.48,1.18,-.82],[0,0,0],[-.48,0,.12]);
-    part(new THREE.BoxGeometry(2.18,.08,.5),aero,[0,.69,-1.96],[0,1.22,-2.18],[0,0,0],[-.12,0,0]);
-    part(new THREE.BoxGeometry(2.02,.025,.54),edge,[0,.735,-1.96],[0,1.27,-2.18],[0,0,0],[-.12,0,0]);
+    part('spoiler',wedge(1.13,1.02,.29,-.06,.052,.082),skin,[0,.64,-1.99],[0,1.075,-2.27],.51,1,zero,[-.11,0,0]);
 }
+
 
 function toggleSPM(source = 'manual') {
     if (state !== 'racing') return;
     spmActive = !spmActive;
-    spmDemoTimer = 2.8;
+    spmDemoTimer = SPM_SHOWCASE_SECONDS;
     document.body.classList.toggle('spm-on', spmActive);
     if (spmIndicatorEl) {
         spmIndicatorEl.classList.remove('hidden','spm-off');
@@ -3171,8 +3283,7 @@ function toggleSPM(source = 'manual') {
         if (a) a.textContent = spmActive ? 'SUPER PURSUIT MODE' : 'PURSUIT MODE NORMAL';
         if (b) b.textContent = spmActive ? 'TRANSFORMATION 3D' : 'RÉTRACTION AÉRODYNAMIQUE';
     }
-    camShake = Math.max(camShake, .22);
-    showMessage(spmActive ? '◆ ACTIVATION DU S.P.M !' : '◇ SPM DÉSACTIVÉ');
+    if (!spmMotionQuery.matches) camShake = Math.max(camShake, .13);
     initAudio();
     if (source === 'pickup') {
         window.KA?.sfx?.pickup('spm');
@@ -3192,25 +3303,34 @@ function collectSpmPickup(pickup) {
 
 function updateSPM(dt) {
     const target = spmActive ? 1 : 0;
-    spmProgress += clamp(target-spmProgress,-dt*.72,dt*.72);
-    const t = spmProgress*spmProgress*(3-2*spmProgress);
-    for (const p of spmParts) {
-        p.mesh.visible = !carMesh.userData.legacyActive || spmProgress > .01;
-        p.mesh.position.set(
-            p.closed[0]+(p.opened[0]-p.closed[0])*t,
-            p.closed[1]+(p.opened[1]-p.closed[1])*t,
-            p.closed[2]+(p.opened[2]-p.closed[2])*t);
-        p.mesh.rotation.set(
-            p.closedRot[0]+(p.openedRot[0]-p.closedRot[0])*t,
-            p.closedRot[1]+(p.openedRot[1]-p.closedRot[1])*t,
-            p.closedRot[2]+(p.openedRot[2]-p.closedRot[2])*t);
+    const reduceMotion = spmMotionQuery.matches;
+    spmProgress = reduceMotion ? target : spmProgress + clamp(target-spmProgress,-dt*.72,dt*.72);
+    for (const part of spmParts) {
+        const phase = clamp((spmProgress-part.start)/(part.end-part.start),0,1);
+        if (phase === part.last) continue;
+        part.last = phase;
+        part.mesh.visible = phase > .012;
+        if (!part.mesh.visible) continue;
+        const t = phase * phase * (3 - 2 * phase);
+        const a = part.closed, b = part.opened, r = part.closedRot, end = part.openedRot;
+        part.mesh.position.set(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t);
+        part.mesh.rotation.set(r[0]+(end[0]-r[0])*t,r[1]+(end[1]-r[1])*t,r[2]+(end[2]-r[2])*t);
     }
-    if (scannerLight) scannerLight.intensity = (spmActive ? 1.65 : .9) + Math.sin(clock.elapsedTime*12)*.18;
     if (spmDemoTimer > 0) {
         spmDemoTimer -= dt;
-        if (spmDemoTimer <= 0 && spmIndicatorEl) spmIndicatorEl.classList.add('hidden');
+        if (spmIndicatorEl) {
+            if (spmDemoTimer <= 0) spmIndicatorEl.classList.add('hidden');
+            else if (spmActive) {
+                const phaseText = spmProgress < .24 ? '01 • BAS DE CAISSE' :
+                    spmProgress < .55 ? '02 • NEZ TÉLESCOPIQUE' :
+                    spmProgress < .98 ? '03 • AILERON ET AÉROFREINS' : '04 • S.P.M. VERROUILLÉ';
+                const caption = spmIndicatorEl.querySelector('b');
+                if (caption && caption.textContent !== phaseText) caption.textContent = phaseText;
+            }
+        }
     }
 }
+
 
 function initAudio() {
     if (window.KA) KA.ensure();
@@ -3278,6 +3398,7 @@ const Announcer = (function () {
 // Arrêt TOTAL de tout le son : WebAudio (véhicule + musique + contexte) et voix.
 // Utilisé à la sortie, en pause, quand l'onglet passe caché et au beforeunload.
 function stopAllAudio() {
+    stopManualTurboGuyVoice();
     if (window.KA) KA.stopAll();
     Announcer.stop();
     // Les annonces pilotes utilisent HTMLAudio, séparé de WebAudio :
@@ -3343,8 +3464,7 @@ function setupControls() {
             if (e.code === 'KeyF') e.preventDefault(); // tir maintenu, cadence limitée dans updateKarrCombat
             if (e.code === 'KeyX' && !e.repeat) activateScanner();
             if (e.code === 'KeyR' && !e.repeat) {
-                respawnCar();
-                showMessage('Retour au checkpoint');
+                rescueToTrack();
             }
             if (e.code === 'Escape' && !e.repeat) pauseGame();
         } else if (state === 'paused') {
@@ -3600,6 +3720,7 @@ function startCareerMission() {
 }
 
 function setupUI() {
+    initCrashUi();
     document.getElementById('btn-level1').addEventListener('click', () => startRace(1));
     document.getElementById('btn-level2').addEventListener('click', () => startRace(2));
     document.getElementById('btn-level3').addEventListener('click', () => startRace(3));
@@ -3673,6 +3794,8 @@ function exitEditorVisual() {
 }
 
 function backToMenu() {
+    resetDestructibleRails();
+    showTrackRescue(false);
     clearTimeout(kironextIntroTimer);clearTimeout(driverLaunchTimer);
     window.KE?.close();window.KS?.close();closeRacerTutorial();stopDriverStoryAudio();clearDriveInputs();
     for(const id of ['kironext-intro','driver-launch-intro']){const el=document.getElementById(id);el?.classList.add('hidden');el?.setAttribute('aria-hidden','true');}
@@ -3784,6 +3907,7 @@ function beginRace(level) {
         : currentLevel;
     setLevel(nextLevel);
     resetCarDamage();
+    resetChassisDamage();
     applyDriverVehicle(selectedDriverId);
     renderDriverHud();
 
@@ -4001,6 +4125,125 @@ function finishRace() {
     spawnConfetti();
 }
 
+function initCrashUi() {
+    const hud = document.getElementById('hud');
+    if (!hud || rescueOverlayEl) return;
+    damageStatusEl = document.createElement('span');
+    damageStatusEl.className = 'race-chassis-status';
+    damageStatusEl.hidden = true;
+    damageStatusEl.setAttribute('role','status');
+    hud.querySelector('.hud-left')?.append(damageStatusEl);
+    rescueOverlayEl = document.createElement('div');
+    rescueOverlayEl.className = 'race-track-rescue';
+    rescueOverlayEl.hidden = true;
+    const label = document.createElement('strong');
+    label.textContent = 'Appuie sur R pour remonter sur la piste';
+    const button = document.createElement('button');
+    button.type = 'button';button.textContent = 'Remonter sur la piste';
+    button.addEventListener('click',rescueToTrack);
+    rescueOverlayEl.append(label,button);
+    hud.append(rescueOverlayEl);
+}
+
+function showTrackRescue(show) {
+    if (!rescueOverlayEl || rescueOverlayEl.hidden === !show) return;
+    rescueOverlayEl.hidden = !show;
+    rescueDelay = 0;
+}
+function rescueToTrack() {
+    if (state !== 'racing') return;
+    respawnCar();
+    showMessage('Retour au checkpoint');
+}
+function resetDestructibleRails() {
+    pendingRailHit = null;
+    railImpactCooldown = 0;
+    for (const rail of brokenRails) {
+        rail.body.collisionFilterMask = rail.mask;
+        rail.broken = false;
+        RacerWorld.railVisible(rail,true);
+    }
+    brokenRails.clear();
+}
+function resetChassisDamage() {
+    chassisHealth = 100;
+    smokeTime = smokeTimer = 0;
+    offRoadCheck = rescueDelay = 0;
+    if (damageStatusEl) damageStatusEl.hidden = true;
+    showTrackRescue(false);
+}
+function queueRailImpact(event) {
+    const rail = event.body?.kxCrashRail;
+    const c = event.contact;
+    if (state !== 'racing' || !rail || rail.broken || rail.level !== currentLevel || !c || railImpactCooldown > 0) return;
+    if (c.bi === carBody) c.ni.scale(-1,railNormalScratch);
+    else railNormalScratch.copy(c.ni);
+    if (Math.abs(railNormalScratch.y) > .5) return;
+    const normal = -carBody.velocity.dot(railNormalScratch);
+    if (normal < 7 || (pendingRailHit && pendingRailHit.normal >= normal)) return;
+    const speed = Math.hypot(carBody.velocity.x,carBody.velocity.z);
+    const point = c.bi === carBody ? c.ri : c.rj;
+    pendingRailHit = { rail, normal, speed, turbo:turboActive,
+        x:carBody.position.x+point.x, y:carBody.position.y+point.y,z:carBody.position.z+point.z,
+        nx:railNormalScratch.x,nz:railNormalScratch.z };
+}
+function applyPendingRailImpact(dt) {
+    railImpactCooldown=Math.max(0,railImpactCooldown-dt);
+    const hit=pendingRailHit;pendingRailHit=null;
+    if (!hit || hit.rail.broken || railImpactCooldown>0 || hit.rail.level!==currentLevel) return;
+    const {rail,normal,speed,turbo,x,y,z,nx,nz}=hit;
+    // A real high-speed turbo impact, not a shallow brush or a non-turbo wall scrape.
+    const breaks=turbo && speed>=32 && normal>=14;
+    const reduction=clamp(Math.round((normal-6)*.7+(breaks?6:0)),2,21);
+    chassisHealth=Math.max(35,chassisHealth-reduction);
+    railImpactCooldown=breaks?.38:.62;
+    if(damageStatusEl){damageStatusEl.textContent=`CARROSSERIE : ${chassisHealth} %`;damageStatusEl.hidden=false;damageStatusEl.classList.toggle('critical',chassisHealth<55);}
+    if (normal>=10) {
+        const part = carDamageParts.frontBumper;
+        if(part?.mesh && !part.detached){
+            railLocalScratch.set(nx,0,nz);
+            carBody.vectorToLocalFrame(railLocalScratch,railLocalScratch);
+            const dent=Math.min(.14,(100-chassisHealth)*.0028);
+            part.mesh.position.copy(part.position);
+            part.mesh.position.x+=Math.sign(railLocalScratch.x||rail.side)*dent;
+            part.mesh.position.y-=dent*.38;
+        }
+    }
+    smokeTime=breaks?1.1:normal>=12?.65:0;
+    if(!breaks)return;
+    rail.broken=true;rail.body.collisionFilterMask=0;brokenRails.add(rail);
+    RacerWorld.railVisible(rail,false);
+    // Keep forward momentum after the physics step, but do not feed a runaway boost.
+    const kick=Math.min(7,normal*.30);
+    carBody.velocity.x-=nx*kick;carBody.velocity.z-=nz*kick;
+    camShake=Math.max(camShake,.45);
+    if(impactFlashEl)playOverlayFlash(impactFlashEl,175,'rgba(255,244,210,.34)','rgba(255,104,28,.16)');
+    for(let i=0;i<(LOW_POWER_MODE?2:4);i++){
+        const spread=(i-1.5)*.8;
+        spawnParticle(shared().sparkTex,x,y+.10,z,-nx*3+spread,1.3+i*.65,-nz*3-spread,.28+i*.045,.22,.52,.25);
+    }
+    showMessage('GLISSIÈRE CÉDÉE · R pour revenir sur la piste');
+}
+function updateChassisEffects(dt) {
+    smokeTime=Math.max(0,smokeTime-dt);
+    smokeTimer-=dt;
+    if (smokeTime>0 && smokeTimer<=0 && carMesh) {
+        smokeTimer=LOW_POWER_MODE?.32:.23;
+        spawnParticle(shared().smokeTex,carMesh.position.x,carMesh.position.y+.9,carMesh.position.z,
+            -carBody.velocity.x*.13,.7,-carBody.velocity.z*.13,.55,.44,1,.65);
+    }
+}
+function outsideTrackLateral(p) {
+    const limit=CONFIG.trackWidth*.5+3.1, limit2=limit*limit;
+    for(let i=1;i<trackLine.length;i++){
+        const a=trackLine[i-1],b=trackLine[i],dx=b.x-a.x,dz=b.z-a.z;
+        const f=clamp(((p.x-a.x)*dx+(p.z-a.z)*dz)/(dx*dx+dz*dz||1),0,1);
+        const x=p.x-a.x-dx*f,z=p.z-a.z-dz*f;
+        if(x*x+z*z<limit2)return false;
+    }
+    return true;
+}
+
 function setTurboPremiumVisual(active) {
     active = Boolean(active);
     if (lastTurboPremiumVisual === active) return;
@@ -4008,6 +4251,7 @@ function setTurboPremiumVisual(active) {
     if (speedLinesEl) speedLinesEl.classList.toggle('turbo', active);
     if (turboVignetteEl) turboVignetteEl.classList.toggle('active', active);
     if (gameCanvasEl) gameCanvasEl.classList.toggle('turbo-chromatic', active && !LOW_POWER_MODE);
+    document.body.classList.toggle('race-rail-turbo', active);
 }
 
 function triggerTurboPremium() {
@@ -4062,7 +4306,7 @@ function activateTurbo() {
     camShake = Math.max(camShake, 0.25);
     showMessage('⚡ TURBO !');
     playTurboSound();
-    playRaceVoice('turbo');
+    playManualTurboGuyVoice();
     triggerTurboPremium();
 }
 
@@ -4148,7 +4392,7 @@ function resetCarDamage() {
     }
     detachedCarParts = [];
     for (const part of Object.values(carDamageParts)) {
-        if (!part.detached) continue;
+        if (!part.detached) { part.mesh.position.copy(part.position); continue; }
         part.mesh.position.copy(part.position);
         part.mesh.quaternion.copy(part.quaternion);
         if(part.scale)part.mesh.scale.copy(part.scale);else part.mesh.scale.set(1, 1, 1);
@@ -4212,6 +4456,7 @@ function resetCarTo(p) {
 }
 
 function respawnCar() {
+    showTrackRescue(false);
     resetCarTo(respawnPoint);
     lastStuckX = respawnPoint.x;
     lastStuckZ = respawnPoint.z;
@@ -4527,6 +4772,8 @@ function updateRace(dt) {
         return;
     }
 
+    applyPendingRailImpact(dt);
+    updateChassisEffects(dt);
     syncCarVisual();
 
     // Vecteurs du véhicule
@@ -4729,7 +4976,7 @@ function updateRace(dt) {
 
     if (throttle > 0) {
         const ramp = Math.max(0.08, 1 - Math.max(0, speed) / maxV);
-        const F = -CONFIG.engineForce * forceMult * ramp * throttle;
+        const F = -CONFIG.engineForce * forceMult * (1-(100-chassisHealth)*.0026) * ramp * throttle;
         vehicle.applyEngineForce(F, 2);
         vehicle.applyEngineForce(F, 3);
         vehicle.setBrake(0, 2);
@@ -4792,7 +5039,7 @@ function updateRace(dt) {
         const c = world.contacts[ci];
         if (c.bi !== carBody && c.bj !== carBody) continue;
         const other = c.bi === carBody ? c.bj : c.bi;
-        if (!other.shapes || !other.shapes.length) continue;
+        if (other.kxCrashRail?.broken || !other.shapes || !other.shapes.length) continue;
         const sh = other.shapes[0];
         // murs lisses : seules les boîtes 0.25 × 2.2 de haut
         if (!(sh.halfExtents && sh.halfExtents.y === 2.2 && sh.halfExtents.x === 0.25)) continue;
@@ -4956,14 +5203,22 @@ function updateRace(dt) {
     } else {
         flipTimer = 0;
     }
-    if (carBody.position.y < -3.5 || flipTimer > 1.5 ||
-        !Number.isFinite(carBody.position.x) || !Number.isFinite(carBody.position.z)) {
-        respawnCar();
-        flipTimer = 0;
-        showMessage('Remise sur la piste');
-    } else {
-        stuckTimer = 0;
+    const fell=carBody.position.y < -3.5 || flipTimer > 1.5;
+    offRoadCheck-=dt;
+    if(fell)showTrackRescue(true);
+    else if(offRoadCheck<=0){
+        offRoadCheck=.16;
+        showTrackRescue(!inLoop && outsideTrackLateral(carBody.position));
     }
+    if (rescueOverlayEl && !rescueOverlayEl.hidden) {
+        rescueDelay+=dt;
+        if (rescueDelay>=8 || carBody.position.y < -90) {
+            respawnCar();flipTimer=0;showMessage('Remise sur la piste');
+        }
+        updateChaseCamera(dt);
+        return;
+    }
+    stuckTimer=0;
 
     // Anti-blocage par déplacement : si la voiture n'avance plus, retour checkpoint
     stuckCheckTimer += dt;
@@ -5076,9 +5331,9 @@ function updateChaseCamera(dt) {
 
     // Démonstration 3D courte façon showroom des années 1990 : travelling
     // orbital pendant le déploiement, puis retour souple à la poursuite.
-    if (spmDemoTimer > 0) {
-        const k = 1 - spmDemoTimer / 2.8;
-        const angle = -.95 + k * Math.PI * 1.55;
+    if (spmDemoTimer > 0 && !spmMotionQuery.matches && carBody?.velocity.length() < 15) {
+        const k = 1 - spmDemoTimer / SPM_SHOWCASE_SECONDS;
+        const angle = 2.85 - Math.sin(k * Math.PI) * 2.15;
         const local = new THREE.Vector3(Math.sin(angle) * 7.2, 2.65 + Math.sin(k*Math.PI)*1.15, Math.cos(angle) * 7.2);
         local.applyQuaternion(carMesh.quaternion);
         const cinematicPos = pos.clone().add(local);

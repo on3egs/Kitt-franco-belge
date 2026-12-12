@@ -11,7 +11,7 @@ function initFallback2D() {
     const fallback = {
         active: false, level: 1, lane: 0, speed: 0, distance: 0,
         elapsed: 0, spawn: 0, score: 0, lives: 3, turbo: 100,
-        obstacles: [], keys: new Set(), touchKeys: new Set(), turboKeyHeld: false, muted: true, lastTime: 0,
+        obstacles: [], keys: new Set(), touchKeys: new Set(), turboKeyHeld: false, turboRequested: false, muted: true, lastTime: 0,
         best: Number(localStorage.getItem('kx-stunt-2d-best') || 0),
         audio: null, hitFlash: 0
     };
@@ -54,7 +54,8 @@ function initFallback2D() {
     function setScreen(screen) {
         document.body.classList.toggle('race-mobile-controls', screen === 'race');
         if (screen !== 'race') {
-            fallback.keys.clear(); fallback.touchKeys.clear(); fallback.turboKeyHeld=false;
+            fallback.keys.clear(); fallback.touchKeys.clear(); fallback.turboKeyHeld=false; fallback.turboRequested=false;
+            stopManualTurboGuyVoice();
             document.querySelectorAll('#mobile-race-controls [data-drive], #mobile-turbo-bar').forEach(control=>control.dispatchEvent(new Event('drive-reset')));
         }
         menu.classList.toggle('hidden', screen !== 'menu');
@@ -216,7 +217,10 @@ function initFallback2D() {
             fallback.distance += (18 + fallback.speed) * dt;
             const accel = hasInput('ArrowUp') || hasInput('KeyW');
             const brake = hasInput('ArrowDown') || hasInput('KeyS');
-            const turbo = (hasInput('Space') || hasInput('ShiftLeft') || hasInput('ShiftRight')) && fallback.turbo > 0;
+            const turboRequested=hasInput('Space')||hasInput('ShiftLeft')||hasInput('ShiftRight');
+            const turbo=turboRequested&&fallback.turbo>0;
+            if(turbo&&!fallback.turboRequested&&!fallback.muted)playManualTurboGuyVoice(false);
+            fallback.turboRequested=turboRequested;
             fallback.speed += (accel ? 15 : -8) * dt;
             if (brake) fallback.speed -= 28 * dt;
             if (turbo) { fallback.speed += 24 * dt; fallback.turbo = Math.max(0, fallback.turbo - 25 * dt); }
@@ -303,6 +307,7 @@ function initFallback2D() {
     });
     document.getElementById('btn-music')?.addEventListener('click', e => {
         fallback.muted = !fallback.muted;
+        if(fallback.muted)stopManualTurboGuyVoice();
         const label = fallback.muted ? '♪ SONS : OFF' : '♪ SONS : ON';
         e.currentTarget.textContent = label;
         e.currentTarget.title = 'Sons arcade (P)';

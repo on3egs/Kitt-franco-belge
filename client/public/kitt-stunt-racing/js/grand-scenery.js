@@ -5,7 +5,7 @@ window.RacerWorld=(()=>{
     function random(seed){return()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}}
     let furnitureMaterial;
     function roadFurniture(group,width,height,length,accent){
-        const T=THREE, p=[], colors=[], idx=[], tint=new T.Color(), deck=height*.5, edge=width*.5;
+        const T=THREE, p=[], colors=[], idx=[], spans={}, tint=new T.Color(), deck=height*.5, edge=width*.5;
         const shades=[1,.83,1,.65,.85,.85];
         function prism(x,y,z,w,h,d,c){
             const l=x-w*.5,r=x+w*.5,b=y-h*.5,t=y+h*.5,f=z+d*.5,k=z-d*.5;
@@ -21,6 +21,7 @@ window.RacerWorld=(()=>{
         for(const side of [-1,1]){
             prism(side*(edge+.24),deck-.17,0,.62,.27,length,0x596067);
             prism(side*(edge+.29),deck-.05,0,.13,.025,length,0x252d34);
+            const railStart=idx.length;
             prism(side*(edge+.34),deck+.63,0,.19,.28,length,0x7d8e9b);
             prism(side*(edge+.32),deck+.78,0,.24,.055,length,0xa6b1b8);
             prism(side*(edge+.30),deck+.52,0,.24,.048,length,0x586e7b);
@@ -30,11 +31,12 @@ window.RacerWorld=(()=>{
                 prism(side*(edge+.45),deck+.31,z,.17,.75,.19,0x46525f);
                 prism(side*(edge+.20),deck+.71,z,.035,.086,.36,i%2===0?accent:0xe6b473);
             }
+            spans[side]=[railStart,idx.length];
         }
-        group.userData.roadside={p,colors,idx};
+        group.userData.roadside={p,colors,idx,spans};
     }
     function batchRoadFurniture(level){
-        const T=THREE,p=[],colors=[],idx=[],v=new T.Vector3();
+        const T=THREE,p=[],colors=[],idx=[],sections=[],v=new T.Vector3();
         for(const road of level.children){
             const data=road.userData.roadside;if(!data)continue;delete road.userData.roadside;
             const start=p.length/3;
@@ -43,14 +45,32 @@ window.RacerWorld=(()=>{
                 p.push(v.x,v.y,v.z);
             }
             for(const rgb of data.colors)colors.push(rgb);
+            const offset=idx.length;
             for(const j of data.idx)idx.push(start+j);
+            if(road.userData.crashRails)for(const side of [-1,1]){
+                const rail=road.userData.crashRails[side],span=data.spans[side];
+                if(rail&&span)sections.push([rail,offset+span[0],offset+span[1]]);
+            }
         }
         if(!p.length)return;
         furnitureMaterial ||= new T.MeshStandardMaterial({vertexColors:true,roughness:.82,metalness:.16});
         furnitureMaterial.userData.shared=true;
         const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));
         g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(idx);g.computeVertexNormals();
+        g.index.setUsage(T.DynamicDrawUsage);
+        for(const [rail,start,end] of sections){rail.index=g.index;rail.start=start;rail.end=end;}
         const mesh=new T.Mesh(g,furnitureMaterial);mesh.name='ROAD_SHOULDER_RAILS';level.add(mesh);
+    }
+    function railVisible(rail,visible){
+        if(!rail?.index)return;
+        const {index,start,end}=rail;
+        if(!visible&&!rail.original){
+            rail.original=index.array.slice(start,end);
+            index.array.fill(rail.original[0],start,end);
+        }else if(visible&&rail.original){
+            index.array.set(rail.original,start);rail.original=null;
+        }else return;
+        index.updateRange.offset=visible?0:start;index.updateRange.count=visible?-1:end-start;index.needsUpdate=true;
     }
     // A compact facade tile does the work of individually modelled window boxes.
     const facadeMaps=[];
@@ -258,5 +278,5 @@ window.RacerWorld=(()=>{
         return theme;
     }
     function update(t,level){for(const animate of worlds.get(level)?.motion||[])animate(t)}
-    return {environment,decorate,select,worlds,update,roadFurniture,batchRoadFurniture};
+    return {environment,decorate,select,worlds,update,roadFurniture,batchRoadFurniture,railVisible};
 })();

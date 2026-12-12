@@ -5,10 +5,10 @@ window.RacerTracks=(()=>{
         2:{country:"FR",destination:"France · Paris",name:'MIDNIGHT CITY',subtitle:'Métropole · néons · boulevard nocturne',accent:0x4ee7ff,secondary:0xff557f,fog:0x0b132b,kind:'city'},
         3:{country:"US",destination:"États-Unis · Arizona",name:'CANYON LOOP',subtitle:'Roches cuivrées · looping · belvédère',accent:0xff945b,secondary:0x63e5f0,fog:0x291b28,kind:'canyon'},
         4:{country:"NL",destination:"Atelier · Pays-Bas",name:'MON CIRCUIT',subtitle:'Ton tracé · raccord automatique · By Manix',accent:0x83f4bd,secondary:0x7baaff,fog:0x101f28,kind:'studio'},
-        5:{country:"NL",destination:"Pays-Bas · Moulins",name:'WINDMILL PARK',subtitle:'Moulins animés · canaux · tulipes',accent:0x71cdff,secondary:0xb9a2ff,fog:0x12192f,kind:'storm'},
+        5:{country:"NL",destination:"Pays-Bas · Moulins",name:'WINDMILL PARK',subtitle:'Digue suspendue · bosses jumelles · virages en S',accent:0x71cdff,secondary:0xb9a2ff,fog:0x12192f,kind:'storm'},
         6:{country:"JP",destination:"Japon · Kyoto",name:'NEON DISTRICT',subtitle:'Portiques lumineux · jardins · centre-ville',accent:0xee8aff,secondary:0x59f2db,fog:0x25142d,kind:'neon'},
         7:{country:"IT",destination:"Italie · Riviera",name:'COASTAL BRIDGE',subtitle:'Circuit aérien en huit · deux niveaux · trois rampes',accent:0x5fe5e0,secondary:0xffd18d,fog:0x142d3c,kind:'coast'},
-        8:{country:"DE",destination:"Allemagne · Ruhr",name:'IRON WORKS',subtitle:'Fonderie · grues · acier et cuivre',accent:0xffa258,secondary:0xffd98b,fog:0x281b26,kind:'industry'},
+        8:{country:"DE",destination:"Allemagne · Ruhr",name:'IRON WORKS',subtitle:'Viaduc de la fonderie · grande montée · virages inclinés',accent:0xffa258,secondary:0xffd98b,fog:0x281b26,kind:'industry'},
         9:{country:"FI",destination:"Finlande · Laponie",name:'AURORA LAPLAND',subtitle:'Neige · sapins · aurore boréale',accent:0x9bb8ff,secondary:0xc49bff,fog:0x101326,kind:'snow'},
         10:{country:"CH",destination:"Suisse · Alpes",name:'MANIX GRAND FINAL',subtitle:'Alpes · télécabine · grand duel',accent:0xffd88a,secondary:0xff516f,fog:0x221622,kind:'finale'}
     };
@@ -60,6 +60,32 @@ window.RacerTracks=(()=>{
         return {points,crossing,checkpointIndices:[21,58,101,142]};
     }
 
+    // Two closed profiles: low Dutch dikes with reverse bends, and a
+    // longer industrial descent with progressively banked turns.
+    function stuntCauseway(level,origin){
+        if(level!==5 && level!==8)return null;
+        const dutch=level===5,count=dutch?160:184,points=[];
+        for(let i=0;i<=count;i++){
+            const t=2*Math.PI*i/count,c=Math.cos(t),sin=Math.sin(t);
+            const width=dutch?128:146,reach=dutch?116:150;
+            const x=width*(1-c)+(dutch?17:8)*(1-Math.cos(3*t));
+            const z=reach*sin+(dutch?9:-12)*Math.sin(2*t)+(dutch?-4:8)*Math.sin(3*t);
+            const seam=Math.sin(t/2)**2;
+            const y=dutch?seam*5+6.1*sin*sin:seam*(4+11*(.5+.5*Math.sin(t+.5)));
+            points.push({x:origin.x+x,y:origin.y+y,z:origin.z+z,yaw:0,bank:0});
+        }
+        points[0]=points[count]={...origin,yaw:0,bank:0};
+        for(let i=1;i<count;i++){
+            const a=points[i-1],b=points[i],c=points[i+1];
+            const iy=Math.atan2(b.x-a.x,b.z-a.z),oy=Math.atan2(c.x-b.x,c.z-b.z);
+            const turn=Math.atan2(Math.sin(oy-iy),Math.cos(oy-iy));
+            const ease=Math.min(1,i/10,(count-i)/10);
+            b.yaw=Math.atan2(c.x-a.x,c.z-a.z);
+            b.bank=Math.max(-.075,Math.min(.075,-turn*(dutch?.72:1.55)))*ease;
+        }
+        return {points,checkpointIndices:[.2,.43,.65,.84].map(t=>Math.round(count*t))};
+    }
+
     function distance(line){let total=0;for(let i=1;i<line.length;i++)total+=Math.hypot(line[i].x-line[i-1].x,line[i].y-line[i-1].y,line[i].z-line[i-1].z);return total}
     function closePath(p,start,line,makeRoad){
         const gap=Math.hypot(p.x-start.x,p.z-start.z),heading=Math.atan2(Math.sin(p.yaw),Math.cos(p.yaw));
@@ -107,5 +133,5 @@ window.RacerTracks=(()=>{
         if(best){ops[best.a.index].len=+(best.a.len+best.da).toFixed(2);ops[best.b.index].len=+(best.b.len+best.db).toFixed(2)}
         return ops;
     }
-    return {themes,template,build,closePath,distance,balance,coastalFigureEight};
+    return {themes,template,build,closePath,distance,balance,coastalFigureEight,stuntCauseway};
 })();
