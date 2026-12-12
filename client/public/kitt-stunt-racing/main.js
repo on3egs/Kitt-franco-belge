@@ -736,11 +736,24 @@ function shared() {
     [[0,'#0000'],[.31,'#0000'],[.35,'#05080b27'],[.39,'#0000'],[.62,'#0000'],[.66,'#05080b27'],[.7,'#0000'],[1,'#0000']].forEach(([p,c])=>wear.addColorStop(p,c));
     rg.fillStyle=wear;rg.fillRect(0,0,256,512);
     // Warm white edge lines are wider than an aliased screen-space line.
-    rg.fillStyle='#ded9bf';rg.fillRect(12,0,4,512);rg.fillRect(240,0,4,512);
-    rg.fillStyle='#aba58c';
-    for(let lane=1;lane<=3;lane++){const x=lane*64-1;rg.fillRect(x,12,2,140);rg.fillRect(x,268,2,140);}
-    // Thin deck joints at the repeat boundaries, beneath the paint.
-    rg.fillStyle='#0c15204e';rg.fillRect(16,0,224,2);rg.fillRect(16,256,224,2);
+    // Pale continuous edges and a single segmented center line read at high speed.
+    rg.fillStyle='#ced3c4';rg.fillRect(13,0,3,512);rg.fillRect(240,0,3,512);
+    rg.fillStyle='#11233b60';rg.fillRect(17,0,5,512);rg.fillRect(234,0,5,512);
+    for(let i=0;i<8;i++){
+        const y=i*64;
+        rg.fillStyle=i%2?'#533e3e':'#8c8672';
+        rg.fillRect(2,y+2,8,60);rg.fillRect(246,y+2,8,60);
+    }
+    rg.fillStyle='#d5c090';
+    for(let start=14;start<512;start+=256){
+        rg.fillRect(126,start,3,147);
+        rg.fillStyle='#d6c69ba0';rg.fillRect(129,start,1,147);rg.fillStyle='#d5c090';
+    }
+    // Fine seams and two worn rubber bands are part of the one shared texture.
+    rg.fillStyle='#10192345';rg.fillRect(18,0,220,1);rg.fillRect(18,256,220,1);
+    const rubber=rg.createLinearGradient(0,0,256,0);
+    [[0,'#0000'],[.27,'#0000'],[.30,'#06101a37'],[.34,'#0000'],[.68,'#0000'],[.71,'#06101a33'],[.75,'#0000'],[1,'#0000']].forEach(([n,c])=>rubber.addColorStop(n,c));
+    rg.fillStyle=rubber;rg.fillRect(0,0,256,512);
     const roadTex = new THREE.CanvasTexture(rc);
     roadTex.wrapT = THREE.RepeatWrapping;
     roadTex.encoding=THREE.sRGBEncoding;

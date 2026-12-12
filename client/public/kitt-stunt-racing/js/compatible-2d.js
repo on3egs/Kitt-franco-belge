@@ -31,6 +31,11 @@ function initFallback2D() {
 
     function beep(freq, duration = 0.11, type = 'square', volume = 0.08, delay = 0, slideTo) {
         if (fallback.muted) return;
+        // A single audio graph for the compatible mode when supported; the simple fallback stays available.
+        if (window.KA?.simpleTone && window.KA.ensure(true)) {
+            window.KA.simpleTone(freq,duration,type,volume,delay,slideTo);
+            return;
+        }
         try {
             fallback.audio ||= new (window.AudioContext || window.webkitAudioContext)();
             const audio = fallback.audio;
@@ -56,6 +61,7 @@ function initFallback2D() {
         if (screen !== 'race') {
             fallback.keys.clear(); fallback.touchKeys.clear(); fallback.turboKeyHeld=false; fallback.turboRequested=false;
             stopManualTurboGuyVoice();
+            window.KA?.stopVehicle();
             document.querySelectorAll('#mobile-race-controls [data-drive], #mobile-turbo-bar').forEach(control=>control.dispatchEvent(new Event('drive-reset')));
         }
         menu.classList.toggle('hidden', screen !== 'menu');
@@ -226,6 +232,7 @@ function initFallback2D() {
             if (turbo) { fallback.speed += 24 * dt; fallback.turbo = Math.max(0, fallback.turbo - 25 * dt); }
             else fallback.turbo = Math.min(100, fallback.turbo + 9 * dt);
             fallback.speed = Math.max(0, Math.min(turbo ? 64 : 43, fallback.speed));
+            if(!fallback.muted&&window.KA?.ready())window.KA.setEngine(fallback.speed*3.6,accel?1:0,true,turbo);
             const left = hasInput('ArrowLeft') || hasInput('KeyA');
             const right = hasInput('ArrowRight') || hasInput('KeyD');
             fallback.lane = Math.max(-1.15, Math.min(1.15, fallback.lane + ((right ? 1 : 0) - (left ? 1 : 0)) * 2.4 * dt));
@@ -307,7 +314,9 @@ function initFallback2D() {
     });
     document.getElementById('btn-music')?.addEventListener('click', e => {
         fallback.muted = !fallback.muted;
-        if(fallback.muted)stopManualTurboGuyVoice();
+        if(fallback.muted){
+            stopManualTurboGuyVoice();window.KA?.stopAll();
+        }else window.KA?.resumeAll();
         const label = fallback.muted ? '♪ SONS : OFF' : '♪ SONS : ON';
         e.currentTarget.textContent = label;
         e.currentTarget.title = 'Sons arcade (P)';

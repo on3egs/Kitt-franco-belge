@@ -6,7 +6,7 @@ window.RacerWorld=(()=>{
     let furnitureMaterial;
     function roadFurniture(group,width,height,length,accent){
         const T=THREE, p=[], colors=[], idx=[], spans={}, tint=new T.Color(), deck=height*.5, edge=width*.5;
-        const shades=[1,.83,1,.65,.85,.85];
+        const shades=[.96,.79,1,.63,.87,.82];
         function prism(x,y,z,w,h,d,c){
             const l=x-w*.5,r=x+w*.5,b=y-h*.5,t=y+h*.5,f=z+d*.5,k=z-d*.5;
             const face=[
@@ -19,12 +19,12 @@ window.RacerWorld=(()=>{
         // Ribbed metallic W-beam, steel uprights and a concrete drainage/plinth strip.
         // Art only: its inner edge lines up with the pre-existing containment collider.
         for(const side of [-1,1]){
-            prism(side*(edge+.24),deck-.17,0,.62,.27,length,0x596067);
-            prism(side*(edge+.29),deck-.05,0,.13,.025,length,0x252d34);
+            prism(side*(edge+.24),deck-.17,0,.62,.27,length,0x69767e);
+            prism(side*(edge+.29),deck-.05,0,.13,.025,length,0x283039);
             const railStart=idx.length;
-            prism(side*(edge+.34),deck+.63,0,.19,.28,length,0x7d8e9b);
+            prism(side*(edge+.34),deck+.63,0,.19,.28,length,0x8b9ba8);
             prism(side*(edge+.32),deck+.78,0,.24,.055,length,0xa6b1b8);
-            prism(side*(edge+.30),deck+.52,0,.24,.048,length,0x586e7b);
+            prism(side*(edge+.30),deck+.52,0,.24,.048,length,0x536d7a);
             const n=Math.max(1,Math.min(12,Math.ceil(length/8)));
             for(let i=0;i<n;i++){
                 const z=-length*.5+(i+.5)*length/n;
@@ -53,7 +53,7 @@ window.RacerWorld=(()=>{
             }
         }
         if(!p.length)return;
-        furnitureMaterial ||= new T.MeshStandardMaterial({vertexColors:true,roughness:.82,metalness:.16});
+        furnitureMaterial ||= new T.MeshStandardMaterial({vertexColors:true,roughness:.76,metalness:.19});
         furnitureMaterial.userData.shared=true;
         const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));
         g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(idx);g.computeVertexNormals();
@@ -80,6 +80,9 @@ window.RacerWorld=(()=>{
         const x=c.getContext('2d'),rng=random(792+kind*55);
         const base=['#42516a','#503b44','#324854'][kind],lit=['#ddb985','#d1ab85','#8cd3cd'][kind];
         x.fillStyle=base;x.fillRect(0,0,128,256);
+        const glaze=x.createLinearGradient(0,0,128,0);
+        [[0,'#0000004a'],[.27,'#f3dbb51a'],[.64,'#94bfce08'],[1,'#0000005d']].forEach(([n,c])=>glaze.addColorStop(n,c));
+        x.fillStyle=glaze;x.fillRect(0,0,128,256);
         if(kind===1){
             // Warehouses: corrugated siding, clerestory and a loading bay, not skyscraper windows.
             for(let u=0;u<128;u+=8){
@@ -97,9 +100,9 @@ window.RacerWorld=(()=>{
                 x.fillStyle='#131c2a';x.fillRect(0,y-3,128,3);
                 x.fillStyle='#8291a044';x.fillRect(0,y-5,128,2);
                 for(let a=15;a<114;a+=30){
-                    x.fillStyle='#192532';x.fillRect(a-3,y+1,19,17);
+                    x.fillStyle='#192532';x.fillRect(a-3,y+1,19,17);x.fillStyle='#9aa9ad38';x.fillRect(a-4,y+1,1,16);
                     x.fillStyle=rng()>.57?lit:'#426076';x.fillRect(a,y+3,12,12);
-                    x.fillStyle='#10192588';x.fillRect(a+5,y+3,2,12);
+                    x.fillStyle='#10192588';x.fillRect(a+5,y+3,2,12);x.fillStyle='#b9ccdf45';x.fillRect(a,y+3,12,1);
                 }
             }
         }
@@ -108,14 +111,62 @@ window.RacerWorld=(()=>{
         const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=2;
         return facadeMaps[kind]=t;
     }
+    const skyProfiles={
+        belgium:['#091527','#375471','#b9826d','#151b29','#284252',.68],
+        city:['#050b1b','#263752','#986461','#141d30','#273348',.72],
+        canyon:['#2d213b','#9c5860','#e7aa7b','#33263b','#65505b',.64],
+        studio:['#071322','#32455f','#596d86','#152735','#335261',.68],
+        storm:['#090e1f','#293853','#697d89','#18232e','#304652',.70],
+        neon:['#100a26','#432750','#9a4e71','#23152c','#432645',.70],
+        coast:['#0d2940','#466e91','#edac79','#192d3d','#36556b',.66],
+        industry:['#1b1825','#73535c','#bb856f','#322532','#5a3f46',.70],
+        orbit:['#020613','#162447','#41537b','#101725','#22324f',.68],
+        snow:['#182a44','#59748f','#c4b4ac','#293a53','#536480',.64],
+        finale:['#070c20','#492e5f','#b16878','#251a36','#432b50',.72]
+    };
+    function paintSky(kind){
+        if(!backdrop||backdrop.kind===kind)return;
+        backdrop.kind=kind;
+        const {canvas:c,texture}=backdrop,x=c.getContext('2d'),w=c.width,h=c.height;
+        const profile=skyProfiles[kind]||skyProfiles.city,rng=random(4107),g=x.createLinearGradient(0,0,0,h);
+        [[0,profile[0]],[.44,profile[1]],[profile[5]-.09,profile[2]],[.87,profile[1]],[1,profile[0]]].forEach(([n,s])=>g.addColorStop(n,s));
+        x.fillStyle=g;x.fillRect(0,0,w,h);
+        // Texture-space silhouettes and stars: one existing sky draw, identical on low and desktop.
+        const night=['orbit','neon','city','finale','studio'].includes(kind);
+        if(night)for(let i=0;i<137;i++){
+            const px=rng()*w,py=rng()*h*.56,brightness=.18+rng()*.49;
+            x.fillStyle='rgba(200,218,248,'+brightness.toFixed(2)+')';
+            x.fillRect(px,py,i%17?1:1.75,i%17?1:1.75);
+        }
+        const py=h*(profile[5]-.24),px=w*(kind==='coast'?.69:.29),r=night?22:47;
+        const glow=x.createRadialGradient(px,py,0,px,py,r);
+        glow.addColorStop(0,night?'#dce4f7af':'#ffcda99b');glow.addColorStop(.28,night?'#bbcbe658':'#e7aa7e74');glow.addColorStop(1,'#0000');
+        x.fillStyle=glow;x.fillRect(px-r,py-r,r*2,r*2);
+        if(!['storm','industry'].includes(kind)){
+            x.fillStyle=night?'#ebd4c581':'#ffe1a7de';x.beginPath();x.arc(px,py,night?4:7,0,Math.PI*2);x.fill();
+        }
+        for(const [layer,clr] of [[0,profile[4]],[1,profile[3]]]){
+            const rows=['canyon','orbit','snow'].includes(kind)?31:19,y0=h*(profile[5]-.14+layer*.036);
+            x.fillStyle=clr;x.beginPath();x.moveTo(0,h);
+            for(let i=0;i<=w;i+=4){
+                const a=i/w*Math.PI*2,k=1.6+layer*.8;
+                const wave=Math.sin(a*3+layer)*.32+Math.cos(a*7+.9)*.26+Math.sin(a*19+k)*.10;
+                const ledge=['city','neon','industry','finale'].includes(kind)&&layer ? ((Math.floor(i/8)%8+8)%8)*.04:0;
+                x.lineTo(i,y0-rows*(wave+.25+ledge));
+            }
+            x.lineTo(w,h);x.closePath();x.fill();
+        }
+        const mist=x.createLinearGradient(0,h*.44,0,h*.68);
+        mist.addColorStop(0,'#0000');mist.addColorStop(.45,'#d7c6ba28');mist.addColorStop(1,'#0000');
+        x.fillStyle=mist;x.fillRect(0,h*.44,w,h*.24);
+        texture.needsUpdate=true;
+    }
     function environment(scene){
-        const T=THREE,c=document.createElement('canvas');c.width=8;c.height=512;
-        const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,512);
-        [[0,'#02040d'],[.45,'#091329'],[.77,'#242344'],[1,'#5b334a']].forEach(([n,s])=>g.addColorStop(n,s));x.fillStyle=g;x.fillRect(0,0,8,512);
-        const sky=new T.Mesh(new T.SphereGeometry(13000,20,12),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),side:T.BackSide,fog:false}));sky.position.x=1900;scene.add(sky);backdrop={canvas:c,texture:sky.material.map};
-        const starGeo=new T.BufferGeometry(),points=[],rng=random(4107);for(let i=0;i<1100;i++){const a=rng()*Math.PI*2,b=rng()*Math.PI*.42;points.push(1900+Math.sin(b)*Math.cos(a)*7000,Math.cos(b)*7000,Math.sin(b)*Math.sin(a)*7000)}
-        starGeo.setAttribute('position',new T.Float32BufferAttribute(points,3));scene.add(new T.Points(starGeo,new T.PointsMaterial({color:0xcbdcff,size:1.6,sizeAttenuation:false,transparent:true,opacity:.8,fog:false})));
-        const floor=new T.Mesh(new T.PlaneGeometry(16000,16000),new T.MeshBasicMaterial({color:0x0a0f1b}));floor.rotation.x=-Math.PI/2;floor.position.set(1900,-12,0);scene.add(floor);
+        const T=THREE,c=document.createElement('canvas');c.width=512;c.height=256;
+        const texture=new T.CanvasTexture(c);texture.encoding=T.sRGBEncoding;
+        const sky=new T.Mesh(new T.SphereGeometry(13000,20,12),new T.MeshBasicMaterial({map:texture,side:T.BackSide,fog:false,toneMapped:false}));
+        sky.position.x=1900;scene.add(sky);backdrop={canvas:c,texture,kind:null};paintSky('city');
+        const floor=new T.Mesh(new T.PlaneGeometry(16000,16000),new T.MeshBasicMaterial({color:0x101827}));floor.rotation.x=-Math.PI/2;floor.position.set(1900,-12,0);scene.add(floor);
         return {sky};
     }
     function decorate(level,parent,line,env){
@@ -136,6 +187,8 @@ window.RacerWorld=(()=>{
             for(let y=0;y<256;y+=64)for(let x=0;x<256;x+=64){
                 gx.fillStyle=earth()>.5?'#7382922c':'#080f2257';gx.fillRect(x+5,y+5,53,53);
                 gx.strokeStyle='#a1b4ac22';gx.strokeRect(x+5,y+5,53,53);
+                gx.fillStyle='#343e4c30';gx.fillRect(x+9,y+8,46,3);
+                gx.fillStyle='#c2a37d26';gx.fillRect(x+5,y+59,52,2);gx.fillRect(x+59,y+4,2,53);
             }
         }else{
             for(let i=0;i<42;i++){
@@ -146,6 +199,17 @@ window.RacerWorld=(()=>{
         }
         for(let i=0;i<850;i++){
             gx.fillStyle=earth()>.52?'#d1d6df15':'#08152327';gx.fillRect(earth()*256,earth()*256,1+earth()*2,1);
+        }
+        if(theme.kind==='coast'||theme.kind==='snow'){
+            gx.strokeStyle=theme.kind==='coast'?'#75acba2c':'#d9edfa50';gx.lineWidth=1;
+            for(let row=8;row<256;row+=16){
+                gx.beginPath();
+                for(let col=0;col<=256;col+=8){
+                    const y=row+Math.sin(col/256*Math.PI*4+row*.16)*3;
+                    if(col===0)gx.moveTo(col,y);else gx.lineTo(col,y);
+                }
+                gx.stroke();
+            }
         }
         const tex=new T.CanvasTexture(ground);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set((maxX-minX+400)/36,(maxZ-minZ+400)/36);tex.encoding=T.sRGBEncoding;
         const surface=new T.Mesh(new T.PlaneGeometry(maxX-minX+400,maxZ-minZ+400),new T.MeshBasicMaterial({map:tex}));surface.rotation.x=-Math.PI/2;surface.position.set((minX+maxX)/2,-2.025,(minZ+maxZ)/2);group.add(surface);
@@ -274,7 +338,7 @@ window.RacerWorld=(()=>{
         const theme=worlds.get(level)?.theme||RacerTracks.themes[level];if(scene.fog)scene.fog.color.setHex(theme.fog);
         const outdoor=['BE','NL','IT','CH','FI'].includes(theme.country);
         for(const light of scene.children){if(light.isAmbientLight)light.intensity=outdoor?.48:.36;if(light.isHemisphereLight)light.intensity=outdoor?.7:.5;if(light.isDirectionalLight){light.intensity=outdoor?1.05:.78;light.color.setHex(theme.country==='NL'||theme.country==='IT'?0xffdeb3:0xdce9ff)}}
-        if(backdrop){const x=backdrop.canvas.getContext('2d'),g=x.createLinearGradient(0,0,0,512),sky=theme.country==='NL'||theme.country==='IT'?['#18304b','#5b718a','#e5b7a1']:theme.country==='CH'||theme.country==='FI'?['#15273f','#48637c','#a4bdd0']:['#030812','#142039','#573149'];[[0,sky[0]],[.5,sky[1]],[1,sky[2]]].forEach(([n,c])=>g.addColorStop(n,c));x.fillStyle=g;x.fillRect(0,0,8,512);backdrop.texture.needsUpdate=true;}
+        paintSky(theme.kind);
         return theme;
     }
     function update(t,level){for(const animate of worlds.get(level)?.motion||[])animate(t)}

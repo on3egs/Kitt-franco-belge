@@ -29,6 +29,25 @@ window.KA = (function () {
     let hardStopped = false;   // arrêt total demandé (quitter/pause/visibilitychange)
 
     const MUSIC_KEY = 'kittStuntRacingMusic';
+    const gearAtKmh = [0, 52, 94, 135, 180, 226, 287];
+    const clamp01 = n=>Math.max(0,Math.min(1,Number(n)||0));
+
+    // Two bands of phased pulses. This is expressive synthesis, not a sampled or calibrated engine.
+    function exhaustWave(alternate) {
+        const a=[0,.92,.16,.34,.14,.12,.065,.044,.024];
+        const real=new Float32Array(a.length),imag=new Float32Array(a.length);
+        for(let i=1;i<a.length;i++){
+            const phase=alternate?(i%2?.28:-.24):0;
+            real[i]=a[i]*Math.cos(phase);imag[i]=a[i]*Math.sin(phase);
+        }
+        return ctx.createPeriodicWave(real,imag);
+    }
+    function engineRpm(speed, gear, load, boost){
+        if(speed<12) return 780+(Math.min(speed,12)/12)*980+(580*load)*(1-speed/12);
+        const lo=gearAtKmh[gear],hi=gearAtKmh[gear+1];
+        const fraction=gear===0?clamp01((speed-12)/(hi-12)):clamp01((speed-lo)/(hi-lo));
+        return Math.min(6500,(gear===0?1760:2300)+fraction*(gear===0?3790:3350)+(gear===0?210*Math.min(1,fraction*3):210)*load+(boost?310:0));
+    }
 
     // ---------- utilitaires ----------
     function makeNoise() {
@@ -39,7 +58,7 @@ window.KA = (function () {
         return buf;
     }
 
-    function ensure() {
+    function ensure(engineOnly = false) {
         if (ctx) { if (!hardStopped && ctx.state === 'suspended') ctx.resume(); return true; }
         try {
             ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -59,31 +78,28 @@ window.KA = (function () {
 
         noiseBuf = makeNoise();
 
-        // ---- Moteur : 2 scies désaccordées + sub carré + admission bruitée
-        const o1 = ctx.createOscillator(); o1.type = 'sawtooth';
-        const o2 = ctx.createOscillator(); o2.type = 'sawtooth'; o2.detune.value = 9;
-        const o3 = ctx.createOscillator(); o3.type = 'square';         // sub -1 octave
+        // Three continuous oscillators, a shared noise buffer and two simple filters.
+        const o1 = ctx.createOscillator(); o1.setPeriodicWave(exhaustWave(false));
+        const o2 = ctx.createOscillator(); o2.setPeriodicWave(exhaustWave(true)); o2.detune.value=2.2;
+        const o3 = ctx.createOscillator(); o3.type = 'triangle';
         const intake = ctx.createBufferSource(); intake.buffer = noiseBuf; intake.loop = true;
         const intakeBP = ctx.createBiquadFilter(); intakeBP.type = 'bandpass';
-        intakeBP.frequency.value = 900; intakeBP.Q.value = 0.7;
+        intakeBP.frequency.value = 700; intakeBP.Q.value = 0.8;
+        const engLP = ctx.createBiquadFilter(); engLP.type = 'lowpass'; engLP.frequency.value = 470; engLP.Q.value = 0.65;
+        const dc = ctx.createBiquadFilter(); dc.type='highpass'; dc.frequency.value=35; dc.Q.value=.7;
+        const g1 = ctx.createGain(); g1.gain.value=.52;
+        const g2 = ctx.createGain(); g2.gain.value=.19;
+        const g3 = ctx.createGain(); g3.gain.value=.25;
+        const gIntake = ctx.createGain(); gIntake.gain.value=.025;
+        const engGain = ctx.createGain(); engGain.gain.value=0;
 
-        const engLP = ctx.createBiquadFilter(); engLP.type = 'lowpass';
-        engLP.frequency.value = 520; engLP.Q.value = 1.1;
-
-        const g1 = ctx.createGain(); g1.gain.value = 0.5;
-        const g2 = ctx.createGain(); g2.gain.value = 0.42;
-        const g3 = ctx.createGain(); g3.gain.value = 0.55;             // sub plus présent
-        const gIntake = ctx.createGain(); gIntake.gain.value = 0.05;
-        const engGain = ctx.createGain(); engGain.gain.value = 0;
-
-        o1.connect(g1); g1.connect(engLP);
-        o2.connect(g2); g2.connect(engLP);
-        o3.connect(g3); g3.connect(engLP);
-        intake.connect(intakeBP); intakeBP.connect(gIntake); gIntake.connect(engLP);
-        engLP.connect(engGain); engGain.connect(master);
-
-        o1.start(); o2.start(); o3.start(); intake.start();
-        eng = { o1, o2, o3, intake, intakeBP, lp: engLP, gain: engGain, gear: 0 };
+        o1.connect(g1);g1.connect(engLP);
+        o2.connect(g2);g2.connect(engLP);
+        o3.connect(g3);g3.connect(engLP);
+        intake.connect(intakeBP);intakeBP.connect(gIntake);gIntake.connect(engLP);
+        engLP.connect(dc);dc.connect(engGain);engGain.connect(master);
+        o1.start();o2.start();o3.start();intake.start();
+        eng={o1,o2,o3,intake,intakeBP,gIntake,lp:engLP,gain:engGain,gear:0,load:0,rpm:780,targetGain:0,shiftUntil:0,stamp:-1};
 
         // ---- Vent (boucle de bruit filtrée)
         const wSrc = ctx.createBufferSource(); wSrc.buffer = noiseBuf; wSrc.loop = true;
@@ -110,7 +126,7 @@ window.KA = (function () {
         ambience = { lp: aLP, gain: aGain };
 
         // Restaure le choix musique
-        try { musicOn = localStorage.getItem(MUSIC_KEY) === '1'; } catch (e) { /* noop */ }
+        if(!engineOnly)try { musicOn = localStorage.getItem(MUSIC_KEY) === '1'; } catch (e) { /* noop */ }
         if (musicOn) startMusic();
 
         // Quand la page devient invisible (fermeture de l'overlay kyronex,
@@ -144,7 +160,7 @@ window.KA = (function () {
             if (skid) skid.gain.gain.setTargetAtTime(0, t, 0.06);
             if (ambience) ambience.gain.gain.setTargetAtTime(0, t, 0.15);
         } catch (e) { /* noop */ }
-        eng.gear = 0;
+        eng.gear=0;eng.load=0;eng.rpm=780;eng.targetGain=0;eng.shiftUntil=0;eng.stamp=-1;
     }
 
     // Télémétrie de test : gains actuels des boucles véhicule.
@@ -159,7 +175,7 @@ window.KA = (function () {
 
     // Télémétrie de test : compteurs d'appels (fiable en headless).
     function debugState() {
-        return { engineCalls: dbg.engineCalls, stopCalls: dbg.stopCalls, lastKmh: +dbg.lastKmh.toFixed(1), lastActive: dbg.lastActive };
+        return { engineCalls: dbg.engineCalls, stopCalls: dbg.stopCalls, lastKmh: +dbg.lastKmh.toFixed(1), lastActive: dbg.lastActive, rpm: Math.round(eng?.rpm||0), gear: (eng?.gear??0)+1, load: +(eng?.load||0).toFixed(3), targetGain: +(eng?.targetGain||0).toFixed(4) };
     }
 
     // ---------- moteur ----------
@@ -169,9 +185,10 @@ window.KA = (function () {
         if (!isFinite(kmh)) return;                 // garde-fou physique
         dbg.engineCalls++;
         dbg.lastKmh = kmh;
-        dbg.lastActive = !!active;
+        dbg.lastActive = !!active && !hardStopped;
         const t = ctx.currentTime;
-        if (!active) {
+        if (!active || hardStopped) {
+            eng.targetGain=0;
             eng.gain.gain.setTargetAtTime(0, t, 0.2);
             wind.gain.gain.setTargetAtTime(0, t, 0.2);
             skid.gain.gain.setTargetAtTime(0, t, 0.15);
@@ -180,32 +197,37 @@ window.KA = (function () {
         }
         // Active l'ambiance en course
         if (ambience) ambience.gain.gain.setTargetAtTime(0.03, t, 0.3);
-        const v = kmh / 3.6;                        // m/s
-        const gears = 4;
-        const gearSize = 16;                        // m/s par rapport
-        const rawGear = Math.min(gears - 1, Math.floor(v / gearSize));
-        const inGear = v - rawGear * gearSize;
-        const rpm01 = Math.min(1, inGear / gearSize + 0.12);
-        if (rawGear !== eng.gear) {
-            const up = rawGear > eng.gear;
-            eng.gear = rawGear;
-            // Passage de rapport : petit à-coup mécanique procédural
-            if (voiceDucked === false) {
-                noiseHit(0.05, up ? 1500 : 900, 0.05, 'bandpass');
-                tone(up ? 220 : 160, 0.06, 'square', 0.045, 0, up ? 320 : 110);
+        const speed=Math.max(0,Math.min(340,Math.abs(Number(kmh)))),v=speed/3.6;
+        const command=clamp01(throttle);
+        const dt=eng.stamp<0?.016:Math.max(.004,Math.min(.1,t-eng.stamp));
+        eng.stamp=t;
+        eng.load+=(command-eng.load)*(1-Math.exp(-dt/(command>eng.load?.105:.16)));
+        // A 6 km/h hysteresis stops gear chatter when travelling near a threshold.
+        let desired=eng.gear;
+        while(desired<gearAtKmh.length-2&&speed>=gearAtKmh[desired+1]+2)desired++;
+        while(desired>0&&speed<gearAtKmh[desired]-4)desired--;
+        if(desired!==eng.gear){
+            const up=desired>eng.gear;
+            eng.gear=desired;
+            eng.shiftUntil=t+.108;
+            if(!voiceDucked&&speed>20){
+                noiseHit(.043,up?1180:870,.023,'bandpass');
+                tone(up?170:128,.052,'triangle',.022,0,up?122:204);
             }
         }
+        const rpmTarget=engineRpm(speed,eng.gear,eng.load,!!turbo);
+        eng.rpm+=(rpmTarget-eng.rpm)*(1-Math.exp(-dt/(t<eng.shiftUntil?.024:.085)));
+        const firing=eng.rpm/15, rpm01=clamp01((eng.rpm-760)/5740);
+        eng.o1.frequency.setTargetAtTime(firing,t,.028);
+        eng.o2.frequency.setTargetAtTime(firing,t,.033);
+        eng.o3.frequency.setTargetAtTime(firing*.5,t,.042);
+        eng.lp.frequency.setTargetAtTime(380+rpm01*760+eng.load*340,t,.065);
+        eng.intakeBP.frequency.setTargetAtTime(560+rpm01*880+eng.load*170,t,.067);
+        eng.gIntake.gain.setTargetAtTime(.017+eng.load*.08+rpm01*.036,t,.09);
 
-        const base = 46 * (1 + rawGear * 0.42);
-        const freq = base * (1 + rpm01 * 1.75) * (turbo ? 1.12 : 1);
-        eng.o1.frequency.setTargetAtTime(freq, t, 0.05);
-        eng.o2.frequency.setTargetAtTime(freq * 1.005, t, 0.05);
-        eng.o3.frequency.setTargetAtTime(freq * 0.5, t, 0.05);
-        eng.lp.frequency.setTargetAtTime(320 + rpm01 * 900 + (turbo ? 500 : 0) + throttle * 250, t, 0.07);
-        eng.intakeBP.frequency.setTargetAtTime(700 + rpm01 * 1400, t, 0.08);
-
-        const vol = 0.030 + throttle * 0.030 + rpm01 * 0.012 + (turbo ? 0.018 : 0);
-        eng.gain.gain.setTargetAtTime(vol, t, 0.09);
+        const shiftDip=t<eng.shiftUntil ? .57+.43*clamp01(1-(eng.shiftUntil-t)/.108) : 1;
+        eng.targetGain=Math.min(.092,(.027+eng.load*.041+rpm01*.013+(turbo?.007:0))*shiftDip);
+        eng.gain.gain.setTargetAtTime(eng.targetGain,t,.064);
 
         // Vent : croît avec le carré de la vitesse
         const wn = Math.min(0.14, Math.pow(Math.min(1, v / 62), 2) * 0.14);
@@ -460,6 +482,7 @@ window.KA = (function () {
 
     return {
         ensure,
+        simpleTone: tone,
         setEngine,
         setSkid,
         stopVehicle,
