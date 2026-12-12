@@ -51,7 +51,7 @@ window.WorldMotion=(()=>{
         if(code==='JP'){
             const red=mat(0xa94a50),wood=mat(0x282c3d);for(let i=0;i<4;i++){const gate=new T.Group();box(gate,.5,7,.5,-4,3,0,red);box(gate,.5,7,.5,4,3,0,red);box(gate,10,.45,.65,0,6.5,0,red);box(gate,9,.25,.5,0,5.4,0,wood);compact(gate);gate.position.set(start.x-22-i*6,-2,start.z+35+i*22);parent.add(gate)}
         }
-        if(code==='IT')for(let i=0;i<12;i++){const x=start.x-42-i%4*15,z=start.z+80+Math.floor(i/4)*24;instance('box',x,3,z,10,10,9,[0x9e7778,0xc29880,0xb5a18c][i%3]);instance('cone',x,9,z,14,4,13,0x9f5e54,Math.PI/4);for(const side of [-1,1])instance('box',x+side*2.6,4,z+4.55,1.4,2,.1,0x334e59)}
+        if(code==='IT')for(let i=0;i<12;i++){const x=start.x-42-i%4*15,z=level===7?minZ-32-Math.floor(i/4)*24:start.z+80+Math.floor(i/4)*24;instance('box',x,3,z,10,10,9,[0x9e7778,0xc29880,0xb5a18c][i%3]);instance('cone',x,9,z,14,4,13,0x9f5e54,Math.PI/4);for(const side of [-1,1])instance('box',x+side*2.6,4,z+4.55,1.4,2,.1,0x334e59)}
         if(code==='US'){
             const bird=new T.Group();const bmat=new T.MeshBasicMaterial({color:0x171d2e});box(bird,4,.08,.45,-1.6,0,0,bmat);box(bird,4,.08,.45,1.6,0,0,bmat);compact(bird);parent.add(bird);motions.push(t=>{bird.position.set(start.x+Math.cos(t*.13)*110,55+Math.sin(t*.4)*3,start.z+100+Math.sin(t*.13)*95);bird.rotation.y=-t*.13})
         }

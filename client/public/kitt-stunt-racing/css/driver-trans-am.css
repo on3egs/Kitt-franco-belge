@@ -1,0 +1,20 @@
+/* A lightweight preview, scoped to the black KITT liveries only. */
+.driver-car-preview:is(.kitt,.manix) {
+  background: url("../assets/kitt-trans-am-pilot.svg") center 48% / 100% auto no-repeat;
+  filter: none;
+  animation: none;
+  transform: none;
+}
+.driver-car-preview:is(.kitt,.manix):hover {
+  filter: none;
+  transform: translateY(-2px);
+}
+.driver-car-preview:is(.kitt,.manix) :is(.mini-car-body,.mini-car-roof,.mini-car-scanner,i) {
+  display: none;
+}
+.driver-car-preview:is(.kitt,.manix) b {
+  bottom: 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .driver-car-preview:is(.kitt,.manix):hover { transform: none; }
+}

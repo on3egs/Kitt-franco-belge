@@ -199,7 +199,7 @@ const PILOTS = [
         id: 'jo',
         name: 'Jo',
         call: 'Jo',
-        portrait: '/site-assets/pilots/jo.jpg',
+        portrait: '/site-assets/pilots/jo.jpg?v=20261212-flag',
         ship: '/static/games/space_invaders_pro/assets/ships/manix.png',
         shipColor: '#ff202a',
         secondaryColor: '#ff7755',

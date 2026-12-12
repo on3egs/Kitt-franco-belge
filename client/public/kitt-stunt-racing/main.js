@@ -151,7 +151,7 @@ let gyroActivationTimer = 0;
 // Profils légers : les portraits sont dessinés en CSS, les voitures réutilisent
 // le modèle déjà chargé afin de ne pas ralentir le Jetson.
 const DRIVER_PROFILES = [
-    { id:'jo', name:'Jo', region:'Écurie F.L.A.G.', flag:'🏁', portrait:'jo', photo:'/site-assets/pilots/jo.jpg', photoPosition:'50% 42%', car:'KITT / K2000', carClass:'kitt', desc:'Pilote F.L.A.G. · Pontiac Trans Am noire' },
+    { id:'jo', name:'Jo', region:'Écurie F.L.A.G.', flag:'🏁', portrait:'jo', photo:'/site-assets/pilots/jo.jpg?v=20261212-flag', photoPosition:'50% 42%', car:'KITT / K2000', carClass:'kitt', desc:'Pilote F.L.A.G. · Pontiac Trans Am noire' },
     { id:'geoffrey-mignon', name:'Geoffrey Mignon', region:'Écurie F.L.A.G.', flag:'🏁', portrait:'geoffrey-mignon', photo:'assets/pilot-geoffrey-mignon.webp?v=20261210', photoPosition:'50% 40%', car:'KITT / K2000', carClass:'kitt', desc:'Pilote F.L.A.G. · Pontiac Trans Am noire' },
     { id:'cedric', name:'CÉDRIC MOMO RIDER', region:'France', flag:'🇫🇷', portrait:'cedric', photo:'assets/portrait-cedric-uniform.jpg', photoPosition:'50% 42%', car:'KARR', carClass:'karr-cedric', desc:'KARR noir et bas de caisse gris', story:"Dans la légende de Racer, Cédric dirige une société de location de voitures pour le cinéma. Il adore les cascades et, quand il s'échauffe, son frein à main déclenche un tête-à-queue spectaculaire. Garde un virage d'avance !" },
     { id:'kr95', name:'KR-95', region:'Pontiac / concept', flag:'🇺🇸', portrait:'kr95', photo:'assets/portrait-frank-uniform.jpg?v=20261113-frank', photoPosition:'50% 42%', car:'KR-95', carClass:'kr95', desc:'Voiture rouge de la photo de référence', story:'KR-95 reprend la voiture rouge de la photo de référence et son pilote officiel. Une machine spectaculaire, conçue pour les lignes droites et les arrivées lumineuses.' },
@@ -660,31 +660,31 @@ function shared() {
     // bordures « kerb » rouges/blanches en damier + liserés blancs.
     // Une seule texture source partagée par tous les segments (clone + repeat).
     const rc = document.createElement('canvas');
-    rc.width = 128; rc.height = 256;
+    rc.width = 256; rc.height = 512;
     const rg = rc.getContext('2d');
-    const aspGrad = rg.createLinearGradient(0, 0, 128, 0);
-    aspGrad.addColorStop(0, '#12151d');
-    aspGrad.addColorStop(0.5, '#1d212b');
-    aspGrad.addColorStop(1, '#12151d');
+    const aspGrad = rg.createLinearGradient(0, 0, rc.width, 0);
+    [[0,'#2c3037'],[.11,'#3c4248'],[.48,'#484e53'],[.89,'#3d434a'],[1,'#2b2f36']].forEach(([p,c])=>aspGrad.addColorStop(p,c));
     rg.fillStyle = aspGrad;
-    rg.fillRect(0, 0, 128, 256);
-    for (let i = 0; i < 1600; i++) {
-        rg.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.11)';
-        rg.fillRect(Math.random() * 128, Math.random() * 256, 2, 2);
+    rg.fillRect(0, 0, rc.width, rc.height);
+    let aggregateSeed = 31847;
+    const grit = () => { aggregateSeed=(Math.imul(1664525,aggregateSeed)+1013904223)>>>0;return aggregateSeed/4294967296; };
+    for(let i=0;i<9800;i++){
+        const x=grit()*256,y=grit()*512;rg.fillStyle=grit()<.43?'rgba(234,224,205,.095)':'rgba(4,8,15,.15)';
+        rg.fillRect(x,y,grit()<.88?1:2,1);
     }
-    // usure centrale (traces de pneus)
-    rg.fillStyle = 'rgba(0,0,0,0.16)';
-    rg.fillRect(40, 0, 14, 256); rg.fillRect(74, 0, 14, 256);
-    // bordures kerb rouges/blanches en damier
-    for (let y = 0; y < 256; y += 32) {
-        rg.fillStyle = (y / 32) % 2 ? '#a01220' : '#c8ccd4';
-        rg.fillRect(0, y, 9, 32);
-        rg.fillRect(119, y, 9, 32);
-    }
-    // liserés blancs
-    rg.fillStyle = '#c7ccd6'; rg.fillRect(11, 0, 3, 256); rg.fillRect(114, 0, 3, 256);
+    const wear=rg.createLinearGradient(0,0,256,0);
+    [[0,'#0000'],[.31,'#0000'],[.35,'#05080b27'],[.39,'#0000'],[.62,'#0000'],[.66,'#05080b27'],[.7,'#0000'],[1,'#0000']].forEach(([p,c])=>wear.addColorStop(p,c));
+    rg.fillStyle=wear;rg.fillRect(0,0,256,512);
+    // Warm white edge lines are wider than an aliased screen-space line.
+    rg.fillStyle='#ded9bf';rg.fillRect(12,0,4,512);rg.fillRect(240,0,4,512);
+    rg.fillStyle='#aba58c';
+    for(let lane=1;lane<=3;lane++){const x=lane*64-1;rg.fillRect(x,12,2,140);rg.fillRect(x,268,2,140);}
+    // Thin deck joints at the repeat boundaries, beneath the paint.
+    rg.fillStyle='#0c15204e';rg.fillRect(16,0,224,2);rg.fillRect(16,256,224,2);
     const roadTex = new THREE.CanvasTexture(rc);
     roadTex.wrapT = THREE.RepeatWrapping;
+    roadTex.encoding=THREE.sRGBEncoding;
+    roadTex.anisotropy=4;
 
     // Dégradé radial (lueurs, lune, flamme)
     function radial(inner, outer) {
@@ -1281,11 +1281,25 @@ function buildLevel(level, offsetX, opsOverride) {
         'DÉPART / ARRIVÉE',
         challengeTheme ? challengeTheme.label : '#ff0000');
 
-    if (opsOverride) customLayoutFromOps(opsOverride);
+    const elevatedEight = !opsOverride && level === 7;
+    if (elevatedEight) {
+        const {points,crossing,checkpointIndices} = RacerTracks.coastalFigureEight(trackPath);
+        const cpIndices = new Set(checkpointIndices);
+        for (let i=1; i<points.length; i++) {
+            const a = points[i-1], b = points[i], dx = b.x-a.x, dz = b.z-a.z;
+            const x = (a.x+b.x)/2, z = (a.z+b.z)/2;
+            // Enough deck overlap for the wheel rays, but no pylon through the lower road.
+            const supports = i%4===0 && Math.hypot(x-crossing.x,z-crossing.z)>25;
+            buildRoadPiece(x,(a.y+b.y)/2,z,Math.atan2(dx,dz),Math.hypot(dx,dz)+.45,b.y-a.y,supports);
+            trackLine.push({x:b.x,y:b.y,z:b.z});
+            Object.assign(trackPath,b);
+            if (cpIndices.has(i)) addCheckpoint();
+        }
+    } else if (opsOverride) customLayoutFromOps(opsOverride);
     else if (level !== 4) RacerTracks.build(level,{straight:addStraight,curve:addCurve,checkpoint:addCheckpoint,loop:addLoop});
     else customLayoutFromOps(defaultCustomOps());
 
-    const closureLength = RacerTracks.closePath(trackPath,{x:offsetX,y:0,z:0},trackLine,buildRoadPiece);
+    const closureLength = elevatedEight ? 0 : RacerTracks.closePath(trackPath,{x:offsetX,y:0,z:0},trackLine,buildRoadPiece);
     finishZone = {
         x: trackPath.x,
         y: trackPath.y,
@@ -1311,6 +1325,7 @@ function buildLevel(level, offsetX, opsOverride) {
         turboPickups: levelTurboPickups,
         spmPickups: levelSpmPickups
     };
+    RacerWorld.batchRoadFurniture(lvlGroup);
     RacerCars.compact(lvlGroup,new Set(lvlGroup.children.filter(o=>o.name!=='ROAD_STATIC')));
     currentLevelGroup = null;
     currentLevelBodies = null;
@@ -1974,7 +1989,7 @@ function addLaneConnector(lateralDistance, forwardDistance) {
     trackPath.z = end.z;
 }
 
-function buildRoadPiece(cx, cy, cz, yaw, len, dy) {
+function buildRoadPiece(cx, cy, cz, yaw, len, dy, supports = true) {
     const pitch = Math.atan2(dy, len);           // pente le long de la section
     const segLen = Math.sqrt(len * len + dy * dy);
 
@@ -1987,87 +2002,22 @@ function buildRoadPiece(cx, cy, cz, yaw, len, dy) {
     group.position.set(cx, cy, cz);
 
     group.name = 'ROAD_STATIC';
-    // Route (asphalte texturé, bords rouges)
+    // Surface and one inexpensive, vertex-coloured roadside mesh.
     const s = shared();
-    s.grandRoadMaterial ||= new THREE.MeshStandardMaterial({map:s.roadTex,roughness:.57,metalness:.17});
+    s.grandRoadMaterial ||= new THREE.MeshStandardMaterial({map:s.roadTex,roughness:.86,metalness:.035});
     s.grandRoadMaterial.userData.shared=true;
     const roadGeometry=new THREE.BoxGeometry(CONFIG.trackWidth,CONFIG.trackHeight,segLen);
-    const roadUv=roadGeometry.attributes.uv;for(let i=0;i<roadUv.count;i++)roadUv.setY(i,roadUv.getY(i)*Math.max(1,segLen/8));
+    const roadUv=roadGeometry.attributes.uv;
+    for(let i=0;i<roadUv.count;i++){
+        // BoxGeometry top face runs along the segment in its V coordinate.
+        if(i>=8 && i<12) roadUv.setY(i,roadUv.getY(i)*Math.max(1,segLen/14));
+        else {roadUv.setX(i,.25);roadUv.setY(i,.52);}
+    }
     const road = new THREE.Mesh(roadGeometry,s.grandRoadMaterial);
     road.receiveShadow = true;
     road.castShadow = true;
     group.add(road);
-
-    // Bandes néon lumineuses au sol le long des bords (alternance rouge/cyan)
-    s.grandNeonMats ||= {};
-    const neonMat=s.grandNeonMats[buildingLevel] ||= new THREE.MeshBasicMaterial({color:RacerTracks.themes[buildingLevel].accent});
-    neonMat.userData.shared=true;
-    const neonGeo = new THREE.BoxGeometry(0.14, 0.06, segLen);
-    for (const side of [1, -1]) {
-        const strip = new THREE.Mesh(neonGeo, neonMat);
-        strip.position.set(side * (CONFIG.trackWidth / 2 - 0.12), CONFIG.trackHeight / 2 + 0.02, 0);
-        group.add(strip);
-    }
-
-    // Lampadaire tous les ~2 segments (alternance des côtés)
-    if (false && segLen >= 10) {
-        poleCounter++;
-        if (poleCounter % 2 === 0) {
-            const side = (poleCounter % 4 === 0) ? 1 : -1;
-            const px = side * (CONFIG.trackWidth / 2 + 1.3);
-            const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 4.8, 6), s.poleMat);
-            pole.position.set(px, CONFIG.trackHeight / 2 + 2.4, 0);
-            group.add(pole);
-            const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 6), s.lampMat);
-            lamp.position.set(px, CONFIG.trackHeight / 2 + 4.85, 0);
-            group.add(lamp);
-            const glow = new THREE.Sprite(s.lampGlow);
-            glow.scale.set(3.4, 3.4, 1);
-            glow.position.copy(lamp.position);
-            group.add(glow);
-        }
-    }
-
-    // Trois séparateurs donnent quatre voies. Un seul LineSegments par
-    // tronçon évite les dizaines de draw calls des anciens meshes pointillés.
-    const laneMarks = [];
-    const dashCount = Math.floor(segLen / 6);
-    for (let lane = -1; lane <= 1; lane++) {
-        const laneX = lane * CONFIG.trackWidth / 4;
-        for (let i = 0; i < dashCount; i++) {
-            const z0 = -segLen / 2 + 3 + i * 6;
-            laneMarks.push(laneX, CONFIG.trackHeight / 2 + 0.025, z0,
-                laneX, CONFIG.trackHeight / 2 + 0.025, Math.min(z0 + 2.2, segLen / 2));
-        }
-    }
-    if (laneMarks.length) {
-        const laneGeo = new THREE.BufferGeometry();
-        laneGeo.setAttribute('position', new THREE.Float32BufferAttribute(laneMarks, 3));
-        group.add(new THREE.LineSegments(laneGeo, new THREE.LineBasicMaterial({
-            color: 0xe7e8ed, transparent: true, opacity: 0.78
-        })));
-    }
-
-    // Barrières à bandes hazard (texture partagée + émission pour la nuit)
-    const barrierGeo = new THREE.BoxGeometry(0.15, 0.6, segLen);
-    s.grandBarrierMat ||= new THREE.MeshStandardMaterial({map:s.barrierTex,emissive:0x8f3445,emissiveMap:s.barrierTex,emissiveIntensity:.27,roughness:.6});
-    s.grandBarrierMat.userData.shared=true;
-    const barrierMat=s.grandBarrierMat;
-    const barrierL = new THREE.Mesh(barrierGeo, barrierMat);
-    barrierL.position.set(CONFIG.trackWidth / 2 + 0.4, CONFIG.trackHeight / 2 + 0.45, 0);
-    group.add(barrierL);
-    const barrierR = new THREE.Mesh(barrierGeo, barrierMat);
-    barrierR.position.set(-CONFIG.trackWidth / 2 - 0.4, CONFIG.trackHeight / 2 + 0.45, 0);
-    group.add(barrierR);
-
-    // Catadioptre rouge clignotant côté opposé au lampadaire
-    if (false && segLen >= 10) {
-        const eyeSide = (poleCounter % 4 === 0) ? -1 : 1;
-        const eye = new THREE.Sprite(s.eyeGlow);
-        eye.scale.set(1.2, 1.2, 1);
-        eye.position.set(eyeSide * (CONFIG.trackWidth / 2 + 0.55), CONFIG.trackHeight / 2 + 0.75, 0);
-        group.add(eye);
-    }
+    RacerWorld.roadFurniture(group,CONFIG.trackWidth,CONFIG.trackHeight,segLen,RacerTracks.themes[buildingLevel].accent);
 
     lvlAdd(group);
 
@@ -2101,7 +2051,7 @@ function buildRoadPiece(cx, cy, cz, yaw, len, dy) {
     }
 
     // Supports visuels si la section est en l'air
-    if (cy > 1) {
+    if (cy > 1 && supports) {
         const pillarMat = s.grandSupportMat ||= new THREE.MeshStandardMaterial({color:0x465269,roughness:.7});
         pillarMat.userData.shared=true;
         const count = Math.max(2, Math.floor(segLen / 10));
@@ -3133,7 +3083,7 @@ function createSpmTransformParts(paint, trim) {
     part(new THREE.BoxGeometry(2.02,.025,.54),edge,[0,.735,-1.96],[0,1.27,-2.18],[0,0,0],[-.12,0,0]);
 }
 
-function toggleSPM() {
+function toggleSPM(source = 'manual') {
     if (state !== 'racing') return;
     spmActive = !spmActive;
     spmDemoTimer = 2.8;
@@ -3149,8 +3099,12 @@ function toggleSPM() {
     camShake = Math.max(camShake, .22);
     showMessage(spmActive ? '◆ ACTIVATION DU S.P.M !' : '◇ SPM DÉSACTIVÉ');
     initAudio();
-    if (spmActive) playRaceVoice('spm');
-    [220,330,440,660,880].forEach((f,i)=>setTimeout(()=>beep(f,.11),i*120));
+    if (source === 'pickup') {
+        window.KA?.sfx?.pickup('spm');
+    } else {
+        if (spmActive) playRaceVoice('spm');
+        [220,330,440,660,880].forEach((f,i)=>setTimeout(()=>beep(f,.11),i*120));
+    }
 }
 
 function collectSpmPickup(pickup) {
@@ -3158,7 +3112,7 @@ function collectSpmPickup(pickup) {
     pickup.userData.collected = true;
     pickup.visible = false;
     showMessage('◆ SPM REPÉRÉ — TRANSFORMATION !');
-    toggleSPM();
+    toggleSPM('pickup');
 }
 
 function updateSPM(dt) {
@@ -4166,8 +4120,7 @@ function collectTurboPickup(pickup, forward, steer, speedAbs) {
     carBody.velocity.z += forward.z * impulse;
     camShake = Math.max(camShake, longStraight ? .42 : .2);
     showMessage(longStraight ? '⚡ TURBO LIGNE DROITE !' : '⚡ TURBO RAMASSÉ');
-    playTurboSound();
-    playRaceVoice('turbo');
+    window.KA?.sfx?.pickup('turbo');
     triggerTurboPremium();
     const s = shared();
     for (let i = 0; i < 28; i++) {
@@ -4216,7 +4169,7 @@ function respawnCar() {
     // Resynchronise la poursuite autodrive sur le waypoint le plus proche
     let best = 0, bd = Infinity;
     for (let i = 0; i < trackLine.length; i++) {
-        const d = (trackLine[i].x - respawnPoint.x) ** 2 + (trackLine[i].z - respawnPoint.z) ** 2;
+        const d = (trackLine[i].x - respawnPoint.x) ** 2 + (trackLine[i].z - respawnPoint.z) ** 2 + (trackLine[i].y - (respawnPoint.y - .8)) ** 2;
         if (d < bd) { bd = d; best = i; }
     }
     autoWpIdx = best;
@@ -4620,13 +4573,13 @@ function updateRace(dt) {
     if (autodrive) {
         // Poursuite pure sur la ligne de centre : waypoint le plus proche
         // (index monotone) + point de visée ~15 m plus loin
-        const px = carBody.position.x, pz = carBody.position.z;
+        const px = carBody.position.x, py = carBody.position.y - .8, pz = carBody.position.z;
         let best = autoWpIdx;
         let bestD = Infinity;
         const lo = Math.max(0, autoWpIdx - 2);
         const hi = Math.min(trackLine.length, autoWpIdx + 8);
         for (let i = lo; i < hi; i++) {
-            const d = (trackLine[i].x - px) * (trackLine[i].x - px) + (trackLine[i].z - pz) * (trackLine[i].z - pz);
+            const d = (trackLine[i].x - px) ** 2 + (trackLine[i].z - pz) ** 2 + (trackLine[i].y - py) ** 2;
             if (d < bestD) { bestD = d; best = i; }
         }
         autoWpIdx = best;

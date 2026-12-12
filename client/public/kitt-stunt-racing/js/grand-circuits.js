@@ -7,7 +7,7 @@ window.RacerTracks=(()=>{
         4:{country:"NL",destination:"Atelier · Pays-Bas",name:'MON CIRCUIT',subtitle:'Ton tracé · raccord automatique · By Manix',accent:0x83f4bd,secondary:0x7baaff,fog:0x101f28,kind:'studio'},
         5:{country:"NL",destination:"Pays-Bas · Moulins",name:'WINDMILL PARK',subtitle:'Moulins animés · canaux · tulipes',accent:0x71cdff,secondary:0xb9a2ff,fog:0x12192f,kind:'storm'},
         6:{country:"JP",destination:"Japon · Kyoto",name:'NEON DISTRICT',subtitle:'Portiques lumineux · jardins · centre-ville',accent:0xee8aff,secondary:0x59f2db,fog:0x25142d,kind:'neon'},
-        7:{country:"IT",destination:"Italie · Riviera",name:'COASTAL BRIDGE',subtitle:'Mer · grand pont · panorama',accent:0x5fe5e0,secondary:0xffd18d,fog:0x142d3c,kind:'coast'},
+        7:{country:"IT",destination:"Italie · Riviera",name:'COASTAL BRIDGE',subtitle:'Circuit aérien en huit · deux niveaux · trois rampes',accent:0x5fe5e0,secondary:0xffd18d,fog:0x142d3c,kind:'coast'},
         8:{country:"DE",destination:"Allemagne · Ruhr",name:'IRON WORKS',subtitle:'Fonderie · grues · acier et cuivre',accent:0xffa258,secondary:0xffd98b,fog:0x281b26,kind:'industry'},
         9:{country:"FI",destination:"Finlande · Laponie",name:'AURORA LAPLAND',subtitle:'Neige · sapins · aurore boréale',accent:0x9bb8ff,secondary:0xc49bff,fog:0x101326,kind:'snow'},
         10:{country:"CH",destination:"Suisse · Alpes",name:'MANIX GRAND FINAL',subtitle:'Alpes · télécabine · grand duel',accent:0xffd88a,secondary:0xff516f,fog:0x221622,kind:'finale'}
@@ -37,6 +37,27 @@ window.RacerTracks=(()=>{
             c(radius,90,0);
             if(side<3)check();
         }
+    }
+
+    // Courbe fermée, tangente de départ +Z. Un seul véritable croisement
+    // en plan, parcouru chaque fois à une altitude différente.
+    function coastalFigureEight(origin) {
+        const lobes = 128, sweep = 86, count = 160;
+        const crossing = { x: origin.x - lobes, z: origin.z };
+        const points = [];
+        for (let i=0; i<=count; i++) {
+            const t = Math.PI/2 + 2*Math.PI*i/count;
+            const s = Math.sin(t), c = Math.cos(t);
+            const lift = 2*(1-s) + 11*Math.max(0,c)**2 + 2.7*Math.sin(2*t)**2;
+            points.push({
+                x: origin.x + lobes*(s-1),
+                z: origin.z - sweep*Math.sin(2*t),
+                y: origin.y + lift,
+                yaw: Math.atan2(lobes*c, -2*sweep*Math.cos(2*t))
+            });
+        }
+        points[0] = points[count] = {...origin,yaw:0};
+        return {points,crossing,checkpointIndices:[21,58,101,142]};
     }
 
     function distance(line){let total=0;for(let i=1;i<line.length;i++)total+=Math.hypot(line[i].x-line[i-1].x,line[i].y-line[i-1].y,line[i].z-line[i-1].z);return total}
@@ -86,5 +107,5 @@ window.RacerTracks=(()=>{
         if(best){ops[best.a.index].len=+(best.a.len+best.da).toFixed(2);ops[best.b.index].len=+(best.b.len+best.db).toFixed(2)}
         return ops;
     }
-    return {themes,template,build,closePath,distance,balance};
+    return {themes,template,build,closePath,distance,balance,coastalFigureEight};
 })();

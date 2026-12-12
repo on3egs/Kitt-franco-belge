@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 export const PROFILES={
   MICHAEL:{name:'Michael Knight',tag:'Pilote de la Fondation FLAG',shirt:0x161b23,pants:0x344b68,hair:0x39271e,accent:0xea3948},
-  JO:{name:'Jo',tag:'Pilote KITT',portrait:'https://kitt-franco-belge.be/site-assets/pilots/jo.jpg',shirt:0xe9ebeb,pants:0x263346,hair:0x282320,accent:0xb18457},
+  JO:{name:'Jo',tag:'Pilote KITT',portrait:'https://kitt-franco-belge.be/site-assets/pilots/jo.jpg?v=20261212-flag',shirt:0xe9ebeb,pants:0x263346,hair:0x282320,accent:0xb18457},
   LILOU:{name:'Lilou',tag:'Tenue rose · lunettes · profil privé',shirt:0xe43c87,pants:0xd52e78,hair:0x38251f,accent:0xff91c4},
   ALEXIA:{name:'Alexia',tag:'T-shirt sombre · pantalon clair · profil privé',shirt:0x17191e,pants:0xe2d4b3,hair:0x493226,accent:0xa7b6c8},
   BONNIE:{name:'Bonnie Barstow',tag:'Ingénieure en chef de FLAG',shirt:0x8b3947,pants:0x292b38,hair:0x8b6039,accent:0xe9b881},

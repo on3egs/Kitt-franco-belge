@@ -252,7 +252,25 @@ window.KA = (function () {
         } catch (e) { /* silencieux */ }
     }
 
+    // Signaux de ramassage originaux : turbo montant, SPM plus grave et mécanique.
+    // Le même motif est disponible en mode 2D sans ouvrir un deuxième contexte audio.
+    const pickupNotes = {
+        turbo: [[420,.07,'triangle',.072,0,690],[760,.105,'sine',.083,.065,1160]],
+        spm: [[240,.095,'triangle',.085,0,165],[405,.08,'triangle',.064,.075,540],[690,.10,'sine',.075,.145,880]]
+    };
+    let lastPickupAt = -Infinity;
+    function pickup(kind, emit = tone) {
+        if (emit === tone && (!ctx || hardStopped)) return;
+        const notes = Object.hasOwn(pickupNotes, kind) ? pickupNotes[kind] : null;
+        if (!notes) return;
+        const now = performance.now();
+        if (now - lastPickupAt < 220) return;
+        lastPickupAt = now;
+        for (const note of notes) emit(...note);
+    }
+
     const sfx = {
+        pickup,
         beep: (f, dur) => tone(f || 440, dur || 0.12, 'square', 0.13),
         countBeep: () => { tone(392, 0.12, 'square', 0.14); },
         countGo: () => { tone(784, 0.35, 'square', 0.16); tone(988, 0.3, 'square', 0.08, 0.02); },

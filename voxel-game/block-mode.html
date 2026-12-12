@@ -42,7 +42,7 @@
 <script src="./socket.io/socket.io.js"></script><script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script><script type="module">
 function explainGameLoadError(error){const loading=document.getElementById('loading'),text=document.getElementById('loadText');if(!loading||loading.classList.contains('hidden'))return;if(text){text.textContent=/webgl|context/i.test(String(error?.message||error))?'Le navigateur n’a pas pu démarrer le moteur 3D WebGL. Fermez les autres onglets du jeu, vérifiez l’accélération graphique dans Edge, puis réessayez.':'Le jeu n’a pas pu démarrer. Rechargez la page et réessayez.';text.classList.add('fatal')}let retry=document.getElementById('retryGame');if(!retry){retry=document.createElement('button');retry.id='retryGame';retry.className='primary';retry.textContent='RECHARGER';retry.style.marginTop='18px';retry.onclick=()=>location.reload();loading.append(retry)}}
 window.addEventListener('error',e=>explainGameLoadError(e.error||e.message));window.addEventListener('unhandledrejection',e=>explainGameLoadError(e.reason));
-import('./game/client.js?v=block-immersion-lowpc-20261122-jo').catch(error=>{console.error('KITT block mode failed to initialize',error);explainGameLoadError(error)});
+import('./game/client.js?v=block-immersion-lowpc-20261122-jo-flag').catch(error=>{console.error('KITT block mode failed to initialize',error);explainGameLoadError(error)});
 </script>
 
 <script>

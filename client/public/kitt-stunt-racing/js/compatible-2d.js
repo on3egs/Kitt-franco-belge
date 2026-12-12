@@ -29,7 +29,7 @@ function initFallback2D() {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
-    function beep(freq, duration = 0.11, type = 'square') {
+    function beep(freq, duration = 0.11, type = 'square', volume = 0.08, delay = 0, slideTo) {
         if (fallback.muted) return;
         try {
             fallback.audio ||= new (window.AudioContext || window.webkitAudioContext)();
@@ -38,13 +38,15 @@ function initFallback2D() {
             const osc = audio.createOscillator();
             const gain = audio.createGain();
             osc.type = type;
-            osc.frequency.setValueAtTime(freq, audio.currentTime);
-            gain.gain.setValueAtTime(0.0001, audio.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.08, audio.currentTime + 0.015);
-            gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + duration);
+            const start = audio.currentTime + delay;
+            osc.frequency.setValueAtTime(freq, start);
+            if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, start + duration);
+            gain.gain.setValueAtTime(0.0001, start);
+            gain.gain.exponentialRampToValueAtTime(volume, start + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
             osc.connect(gain).connect(audio.destination);
-            osc.start();
-            osc.stop(audio.currentTime + duration + 0.02);
+            osc.start(start);
+            osc.stop(start + duration + 0.02);
         } catch (_) { /* Audio is optional; the game remains playable without it. */ }
     }
 
@@ -228,7 +230,14 @@ function initFallback2D() {
                 item.z += dt * (.23 + fallback.speed / 80);
                 if (!item.hit && item.z > .86 && Math.abs(item.lane - fallback.lane) < .5) {
                     item.hit = true;
-                    if (item.kind === 'pickup') { fallback.score += 100; fallback.turbo = Math.min(100, fallback.turbo + 28); beep(880,.13,'triangle'); }
+                    if (item.kind === 'pickup') {
+                        fallback.score += 100;
+                        fallback.turbo = Math.min(100, fallback.turbo + 28);
+                        if (!fallback.muted) {
+                            if (window.KA?.sfx?.pickup) window.KA.sfx.pickup('turbo', beep);
+                            else beep(880,.13,'triangle');
+                        }
+                    }
                     else { fallback.lives--; fallback.speed *= .35; fallback.hitFlash = 1; beep(110,.28,'sawtooth'); }
                 }
                 if (item.z > 1.12 && item.kind === 'car' && !item.hit) fallback.score += 10;
