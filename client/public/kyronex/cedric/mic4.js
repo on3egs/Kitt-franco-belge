@@ -60,6 +60,26 @@
   const specialEndpoint=endpoint+'-live';
   let outputContext=null;
   const outputNodes=new Map();
+  const echoReference=new Float32Array(32768);let echoWrite=0,echoSamples=0;
+  function rememberOutput(samples){for(let i=0;i<samples.length;i++){echoReference[echoWrite]=samples[i];echoWrite=(echoWrite+1)%echoReference.length;}echoSamples+=samples.length;}
+  function outputEcho(frame){
+    if(!active||active.mode!=='special'||!outputSamplesReady())return false;
+    const n=frame.length;if(n<512)return false;
+    const sr=active.rate||48000,step=Math.max(1,Math.floor(n/1024)),count=Math.floor(n/step);
+    let micMean=0;for(let i=0;i<n;i+=step)micMean+=frame[i];micMean/=count;
+    let micEnergy=0;for(let i=0;i<n;i+=step){const v=frame[i]-micMean;micEnergy+=v*v;}
+    if(micEnergy<1e-8)return false;
+    const minLag=Math.floor(sr*.07),maxLag=Math.min(Math.floor(sr*.30),echoSamples-n-1);
+    for(let lag=minLag;lag<maxLag;lag+=8){
+      let dot=0,refEnergy=0;
+      for(let j=0;j<n;j+=step){const ix=((echoWrite-lag-n+j)%echoReference.length+echoReference.length)%echoReference.length;const rv=echoReference[ix];dot+=(frame[j]-micMean)*rv;refEnergy+=rv*rv;}
+      if(refEnergy<1e-8)continue;
+      const corr=dot/Math.sqrt(micEnergy*refEnergy);
+      if(corr>.995)return true;
+    }
+    return false;
+  }
+  function outputSamplesReady(){return echoSamples>2048;}
   const volume=settings?.querySelector('#cedric-voice-volume'), volumeText=settings?.querySelector('#cedric-voice-level');
   let voiceLevel=1, ducked=false;
   try {const saved=localStorage.getItem('kyronex.cedric.voice.volume');if(saved!==null&&Number.isFinite(Number(saved)))voiceLevel=Math.max(0,Math.min(1,Number(saved)));}catch{}
@@ -81,7 +101,9 @@
           if(outputNodes.has(player))continue;
           try{
             const src=ctx.createMediaElementSource(player), gain=ctx.createGain();
-            gain.gain.value=voiceLevel*(ducked?.38:1);player.volume=1;src.connect(gain);gain.connect(ctx.destination);
+            gain.gain.value=voiceLevel*(ducked?.2:1);player.volume=1;src.connect(gain);gain.connect(ctx.destination);
+            const tap=ctx.createScriptProcessor(1024,1,1), silent=ctx.createGain();silent.gain.value=0;
+            tap.onaudioprocess=e=>rememberOutput(e.inputBuffer.getChannelData(0));gain.connect(tap);tap.connect(silent);silent.connect(ctx.destination);
             outputNodes.set(player,gain);
           }catch{}
         }
@@ -95,7 +117,7 @@
     for(const gain of outputNodes.values()){
       const param=gain.gain;
       const now=outputContext.currentTime;
-      const target=voiceLevel*(ducked?.38:1);
+      const target=voiceLevel*(ducked?.2:1);
       try{param.cancelScheduledValues(now);param.setTargetAtTime(target,now,.032);}catch{param.value=target;}
     }
   }
@@ -145,6 +167,7 @@
         if(r.session)s.id=r.session;
         if(active!==t||s.cancelled){cancelStream(s);return;}
         if(partial)partial.textContent=r.partial?'En cours : '+r.partial:'';
+        if(t.mode==='special')window.KyronexTrain?.prefix(s.utterance,r);
       }catch{if(!s.cancelled)s.failed=true;}
       finally{clearTimeout(timer);s.ctrl=null;}
     });
@@ -185,13 +208,18 @@
   const visualSpeech = phase => document.dispatchEvent(new Event('kyronex:visual-speech-'+phase));
   function specialFeed(t,f,rms,playing){
     const ms=1000*f.length/t.rate;
-    if(t.pending || t.finishing || t.busy)return;
+    if(t.finishing&&t.mode==='special'){
+      t.waitFrames||=[];t.waitSize=(t.waitSize||0)+f.length;
+      if(t.waitSize>t.rate*2){t.captureOverflow=true;t.waitFrames=[];return;}
+      t.waitFrames.push({f,rms,playing});return;
+    }
+    if((t.pending&&t.mode!=='special') || t.finishing || t.busy)return;
     const loud=activity(t,rms,playing);
     if(!t.spoken){
       t.frames.push(f); t.size+=f.length;
       while(t.size>t.rate*(t.mode==='wake'?.95:t.mode==='standard'?1:.58)&&t.frames.length>1)t.size-=t.frames.shift().length;
       if(!recordStart(t,loud,ms,rms,t.mode==='wake'?48:playing?142:88))return;
-      t.spoken=true;t.stream={id:null,chain:Promise.resolve(),ctrl:null,failed:false,cancelled:false};
+      t.spoken=true;t.stream={id:null,chain:Promise.resolve(),ctrl:null,failed:false,cancelled:false,utterance:t.mode==='special'?window.KyronexTrain?.begin():null};
       t.total=t.size;t.quiet=0;t.voicedFor=t.loud;t.recognitionGain=t.mode==='standard'?1:inputGain(t);
       t.backup=t.frames.slice();
       expiry(t,7800);
@@ -231,10 +259,12 @@
       t.stream=null;
       t.backup=[];
       if(partial)partial.textContent='';
-      acceptFinal(t,typeof result.text==='string'?result.text.trim():'');
+      const phrase=typeof result.text==='string'?result.text.trim():'';
+      t.finalDraft=t.mode==='special'?window.KyronexTrain?.final(s.utterance,phrase):'';
+      acceptFinal(t,phrase);
     }catch{
       if(active!==t)return;
-      cancelStream(s);t.stream=null;
+      cancelStream(s);window.KyronexTrain?.cancel(s.utterance);t.stream=null;
       if(partial)partial.textContent='';
       if(t.mode!=='special'&&t.backup?.length){
         t.finishing=false;t.frames=t.backup;t.size=t.frames.reduce((n,f)=>n+f.length,0);t.backup=[];
@@ -279,6 +309,12 @@
       else{reset(t);say('Commande Vigilance traitée · micro toujours actif.');}
       return;
     }
+    if(t.mode==='special'){
+      t.pendingList||=[];
+      if(t.pendingList.length>=3){reset(t);say('Trois phrases attendent déjà ; attends la réponse.');return;}
+      t.pendingList.push({question:phrase,draft:t.finalDraft||'',deadline:Date.now()+33000});
+      t.finalDraft='';reset(t);releaseSpecial(t);return;
+    }
     t.pending=phrase;
     t.releaseDeadline=Date.now()+33000;
     clearTimeout(t.timer);
@@ -286,7 +322,16 @@
     releaseSpecial(t);
   }
   function releaseSpecial(t){
-    if(active!==t||!t.pending)return;
+    if(active!==t)return;
+    if(t.mode==='special'){
+      if(!t.pendingList?.length)return;
+      if(chatBusy||send.disabled){clearTimeout(t.releaseTimer);t.releaseTimer=setTimeout(()=>releaseSpecial(t),120);return;}
+      const item=t.pendingList.shift();
+      if(Date.now()>item.deadline){say('La phrase en attente a expiré ; répète-la.');return;}
+      if(!sendVoice(item.question,item.draft,true))say('Phrase non envoyée : tu écris déjà.');
+      return;
+    }
+    if(!t.pending)return;
     if(chatBusy){
       if(Date.now()>t.releaseDeadline){reset(t);say('KITT est occupé. Réessaie ta phrase.');return;}
       clearTimeout(t.releaseTimer);
@@ -315,7 +360,7 @@
       clearTimeout(t.timer);
       clearTimeout(t.releaseTimer);
       clearTimeout(t.openingTimer);
-      cancelStream(t.stream);
+      cancelStream(t.stream);window.KyronexTrain?.stop();t.pendingList=[];
       t.controller?.abort();
       closeHardware(t);
       t.frames.length = 0;
@@ -334,11 +379,17 @@
       else stop('Micro coupé après inactivité.');
     }, ms);
   }
+  function replayWaiting(t){
+    const waiting=t.waitFrames||[];t.waitFrames=[];t.waitSize=0;
+    if(t.captureOverflow){t.captureOverflow=false;say('Capture trop longue pendant la finalisation ; répète la phrase.');return;}
+    for(const frame of waiting){if(active!==t)break;specialFeed(t,frame.f,frame.rms,frame.playing);}
+  }
   function reset(t) {
     if (active !== t) return;
     visualSpeech('reset');
     t.frames = []; t.backup=[]; t.size = 0; t.loud = 0; t.quiet = 0; t.spoken = false; t.busy = false; t.finishing=false; t.pending='';t.peakSpeech=0;t.loudGap=0;t.voicedFor=0;t.hintAt=0;t.startedAt=performance.now();
     t.media?.getAudioTracks().forEach(x => { x.enabled = true; });
+    if(t.mode==='special'&&t.waitFrames?.length)queueMicrotask(()=>replayWaiting(t));
     expiry(t, t.mode === 'special' ? 30000 : t.mode === 'standard' ? 8000 : t.mode==='auto'?Math.max(1,t.autoDeadline-Date.now()):60000);
     say(simple()&&t.mode==='special'?'À l’écoute · parle à KITT.':t.mode === 'wake' && t.awakeUntil > Date.now() ? 'KITT détecté · dis ta question.' : hints[t.mode]);
   }
@@ -358,9 +409,10 @@
     }
     return pcm.buffer;
   }
-  function sendVoice(msg) {
+  function sendVoice(msg,draft='',special=false) {
     if (!msg || chatBusy || send.disabled) return false;
     if (field.value.trim()) return false;
+    if(special)window.KyronexTrain?.submit(msg,draft);
     field.value = msg.slice(0,500);
     form.requestSubmit(send);
     return true;
@@ -398,6 +450,7 @@
   function handle(t,e) {
     if(active!==t || t.busy || document.hidden) return;
     const f=new Float32Array(e.inputBuffer.getChannelData(0));
+    if(outputEcho(f))f.fill(0);
     let power=0;for(const x of f)power+=x*x;
     const rms=Math.sqrt(power/f.length);meter(t,rms);statusHint(t);
     specialFeed(t,f,rms,audible());
@@ -479,7 +532,7 @@
   document.addEventListener('kyronex:chat-idle',()=>{
     chatBusy=false;audioUntil=performance.now()+400;
     const t=active;
-    if(t?.pending)releaseSpecial(t);
+    if(t?.pending||t?.pendingList?.length)releaseSpecial(t);
   });
   // The retro startup message may be scheduled after the user activates a mic mode.
   document.querySelector('#rom-voice-audio')?.addEventListener('play',e=>{if(active&&active.mode!=='standard')e.currentTarget.pause();});
