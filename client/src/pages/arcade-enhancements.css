@@ -223,3 +223,19 @@
 @media (max-width: 650px) {
   .arcade-promo { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 }
+
+/* Accessible catalogue controls and an opt-in media archive. */
+#bande-annonce { scroll-margin-block: 18px; }
+.arcade-promo-archives summary, .arcade-card-controls summary {
+  display: list-item; min-height: 44px; align-content: center; cursor: pointer; color: #d7edfa; font: 600 .87rem/1.35 system-ui, sans-serif;
+}
+.arcade-promo-archives > div { display: flex; flex-wrap: wrap; column-gap: 18px; }
+.arcade-promo-archives a { min-height: 44px; align-content: center; color: #b6f3ed; text-decoration: underline; text-underline-offset: .2em; }
+.arcade-card-controls { margin-top: 8px; }
+.arcade-card-controls p { min-height: 0; color: #ddd1db; }
+.arcade-card-controls summary:focus-visible, .arcade-promo-archives summary:focus-visible { outline: 2px solid #ff839f; outline-offset: 3px; }
+@media (max-width: 650px) {
+  .arcade-promo-download { width: fit-content; max-width: 100%; }
+  .arcade-page .arcade-card-footer button, .arcade-page .arcade-favorite,
+  .arcade-page .arcade-filters button { min-width: 44px; min-height: 44px; }
+}

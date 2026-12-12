@@ -8,6 +8,7 @@
   const levelDisplay = document.getElementById('arcade-level');
   
   let raf = 0;
+  let fallbackGameName = "";
   let key = {};
   let score = 0;
   let level = 1;
@@ -89,10 +90,11 @@
     key = {};
   };
 
-  document.getElementById('back').onclick = stop;
+  document.getElementById('back').onclick = () => { if (!window.KyronextArcade) stop(); };
   
   // Amélioration : Gestion des touches avec prévention des répétitions
   addEventListener('keydown', e => {
+    if (window.KyronextArcade || !fallbackGameName || arcade.classList.contains('hidden')) return;
     // Empêcher le défilement avec les flèches
     if ([37, 38, 39, 40, 32].includes(e.keyCode)) {
       e.preventDefault();
@@ -510,6 +512,7 @@
 
   // Fonction pour ouvrir les jeux
   function open(name) {
+    fallbackGameName = name;
     arcade.classList.remove('hidden');
     title.textContent = name.toUpperCase();
     ctx.clearRect(0, 0, 720, 480);
@@ -545,19 +548,18 @@
 
   // Ajouter les écouteurs pour les boutons de l'interface
   document.getElementById('arcade-sound')?.addEventListener('click', () => {
+    if (window.KyronextArcade) return;
     const newState = toggleSound();
     document.getElementById('arcade-sound').textContent = `SON : ${newState ? 'ON' : 'OFF'}`;
   });
 
   document.getElementById('arcade-restart')?.addEventListener('click', () => {
-    if (activeGame) {
-      stop();
-      const gameName = title.textContent.toLowerCase();
-      open(gameName);
-    }
+    if (window.KyronextArcade || !fallbackGameName) return;
+    stop();
+    open(fallbackGameName);
   });
 
-  document.getElementById('arcade-quit')?.addEventListener('click', stop);
+  document.getElementById('arcade-quit')?.addEventListener('click', () => { if (!window.KyronextArcade) stop(); });
 
   // Initialiser l'affichage du son
   if (document.getElementById('arcade-sound')) {

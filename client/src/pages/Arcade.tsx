@@ -191,6 +191,8 @@ function ArcadeArtwork({ game }: { game: Game }) {
   </div>;
 }
 
+const ARCADE_STAGE_HISTORY = "kittArcadeStage";
+
 export default function Arcade() {
   const [selected, setSelected] = useState(GAMES[0]);
   const [sound, setSound] = useState(false);
@@ -207,12 +209,16 @@ export default function Arcade() {
   const [slowLoad, setSlowLoad] = useState(false);
   const arcadeRef = useRef<HTMLElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const promoVideoRef = useRef<HTMLVideoElement>(null);
   const launcher = useRef<{ element: HTMLElement; x: number; y: number } | null>(null);
   const nativeShell = useRef<Element | null>(null);
   const closing = useRef(false);
+  const stageHistory = useRef<string | null>(null);
   const frameShellRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
-  const clean = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const clean = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
+    // K-4000, Pac‑Man and the corresponding unhyphenated spellings find the same cards.
+    .replace(/([a-z0-9])[-‐‑–—'’](?=[a-z0-9])/g, "$1");
   const visibleGames = useMemo(() => GAMES.filter(game =>
     (filter === "all" || game.group === filter) &&
     (!favoritesOnly || favorites.includes(game.id)) &&
@@ -235,9 +241,12 @@ export default function Arcade() {
     try { localStorage.setItem("kitt-arcade-favorites-v1", JSON.stringify(next)); } catch { /* favoris facultatifs */ }
   };
 
-  const closeGame = useCallback(() => {
+  const closeGame = useCallback((fromHistory = false) => {
     if (closing.current || !frameShellRef.current) return;
     closing.current = true;
+    const token = stageHistory.current;
+    stageHistory.current = null;
+    if (!fromHistory && token && history.state?.[ARCADE_STAGE_HISTORY] === token) history.back();
     const shell = frameShellRef.current;
     const fullscreen = document.fullscreenElement;
     // Leave only fullscreen owned by this stage (including a game's own frame).
@@ -257,9 +266,16 @@ export default function Arcade() {
   }, []);
 
   const choose = (game: Game, trigger: HTMLElement) => {
+    promoVideoRef.current?.pause();
     launcher.current = { element: trigger, x: window.scrollX, y: window.scrollY };
     closing.current = false;
     nativeShell.current = null;
+    // A same-URL entry lets the phone’s browser Back close this player before leaving the catalogue.
+    const token = Math.random().toString(36).slice(2);
+    try {
+      history.pushState({ ...history.state, [ARCADE_STAGE_HISTORY]: token }, "", location.href);
+      stageHistory.current = token;
+    } catch { stageHistory.current = null; /* the visible Fermer button remains usable */ }
     // Commit the portal before solving native fullscreen inside this same click.
     flushSync(() => {
       setSelected(game);
@@ -300,9 +316,14 @@ export default function Arcade() {
       if (shell && current === shell) nativeShell.current = shell;
       else if (!current && nativeShell.current === shell && shell) closeGame();
     };
+    const back = (event: PopStateEvent) => {
+      if (stageHistory.current && event.state?.[ARCADE_STAGE_HISTORY] !== stageHistory.current) closeGame(true);
+    };
+    window.addEventListener("popstate", back);
     document.addEventListener("keydown", escape);
     document.addEventListener("fullscreenchange", syncFullscreen);
     return () => {
+      window.removeEventListener("popstate", back);
       document.removeEventListener("keydown", escape);
       document.removeEventListener("fullscreenchange", syncFullscreen);
       document.documentElement.classList.remove("arcade-player-open");
@@ -332,20 +353,21 @@ export default function Arcade() {
         <div className="arcade-pills">
           <span><Gamepad2 size={15} />{GAMES.length} jeux et espaces</span>
           <span><ShieldCheck size={15} />Gratuit · sans compte</span>
-          <a href="#collection"><Play size={14} />Voir les jeux ↓</a><a href="/guide-logiciels/">Voir les logiciels ↗</a><a href="https://www.paypal.com/donate/?hosted_button_id=EHFTL4Y6975TU" target="_blank" rel="noopener noreferrer" className="kitt-project-donate" aria-label="Faire un don sur PayPal (nouvel onglet)">♡ Faire un don</a>
+          <a href="#collection"><Play size={14} aria-hidden="true" />Voir les jeux ↓</a><a href="#bande-annonce">Bande-annonce · 1 min</a><a href="/guide-logiciels/">Voir les logiciels ↗</a><a href="https://www.paypal.com/donate/?hosted_button_id=EHFTL4Y6975TU" target="_blank" rel="noopener noreferrer" className="kitt-project-donate" aria-label="Faire un don sur PayPal (nouvel onglet)">♡ Faire un don</a>
         </div>
       </div>
       <div className="arcade-hero-light" aria-hidden="true"><div className="arcade-light-inner" /></div>
     </section>
 
-    <section className="arcade-promo" aria-labelledby="arcade-promo-title">
+    <section id="bande-annonce" className="arcade-promo" aria-labelledby="arcade-promo-title">
       <div className="arcade-promo-copy">
         <p className="arcade-promo-label">BY MANIX · BANDE-ANNONCE</p>
         <h2 id="arcade-promo-title">Signal 1982</h2>
         <p id="arcade-promo-description">Une minute dans l’arcade KITT Franco-Belge : Stunt Racing, Pac-Man, Space Invaders, Kadija K-4000, le café et la borne de Monde en blocs, puis les quatre étapes de Battle of Tanks et un aperçu de l’atelier Kyronext. Musique originale inspirée des trackers Amiga, sans narration.</p>
         <a className="arcade-promo-download" href="/media/kitt-franco-belge-signal-1982-v3.mp4" download>Télécharger la vidéo (MP4 · 9,3 Mo) ↓</a>
+        <details className="arcade-promo-archives"><summary>Versions précédentes</summary><div><a href="/media/kitt-franco-belge-signal-1982.mp4" download>Télécharger la V1</a><a href="/media/kitt-franco-belge-signal-1982-v2.mp4" download>Télécharger la V2</a></div></details>
       </div>
-      <video className="arcade-promo-player" width={1080} height={1350} controls playsInline preload="none" poster="/media/kitt-franco-belge-signal-1982-v3.webp" aria-label="Bande-annonce Signal 1982" aria-describedby="arcade-promo-description">
+      <video ref={promoVideoRef} className="arcade-promo-player" width={1080} height={1350} controls playsInline preload="none" poster="/media/kitt-franco-belge-signal-1982-v3.webp" aria-label="Bande-annonce Signal 1982" aria-describedby="arcade-promo-description">
         <source src="/media/kitt-franco-belge-signal-1982-v3.mp4" type="video/mp4" />
         <p>Ton navigateur ne lit pas la vidéo. <a href="/media/kitt-franco-belge-signal-1982-v3.mp4">Ouvrir le fichier MP4</a>.</p>
       </video>
@@ -359,7 +381,7 @@ export default function Arcade() {
     {launched && createPortal(
       <div ref={frameShellRef} className="arcade-player" role="dialog" aria-modal="true" aria-labelledby="arcade-player-title">
         <header className="arcade-player-bar">
-          <button type="button" ref={closeRef} className="arcade-player-close" onClick={closeGame} aria-label="Fermer le jeu et revenir à la collection">
+          <button type="button" ref={closeRef} className="arcade-player-close" onClick={() => closeGame()} aria-label="Fermer le jeu et revenir à la collection">
             <X size={18} aria-hidden="true" /><span>Fermer</span>
           </button>
           <h2 id="arcade-player-title">{selected.name}</h2>
@@ -409,9 +431,10 @@ export default function Arcade() {
             <span className="arcade-card-badge">{game.badge}</span>
             <h3>{game.name}</h3>
             <p>{game.description}</p>
+            <details className="arcade-card-controls"><summary> Commandes<span className="sr-only"> : {game.name}</span></summary><p>{game.controls}</p></details>
             <div className="arcade-card-footer">
               <span>{game.mode} · {plays[game.id] || 0} lancement{(plays[game.id] || 0) > 1 ? "s" : ""}</span>
-              <button type="button" onClick={event => choose(game, event.currentTarget)}><Play size={15} fill="currentColor" />Jouer</button>
+              <button type="button" aria-label={`Jouer : ${game.name}`} onClick={event => choose(game, event.currentTarget)}><Play size={15} fill="currentColor" />Jouer</button>
             </div>
             <div className="kitt-card-links">{game.id === "stunt" && <a href="/kyronext-grand-tour-windows/">Version Windows ↗</a>}<a href="https://www.paypal.com/donate/?hosted_button_id=EHFTL4Y6975TU" target="_blank" rel="noopener noreferrer" className="kitt-project-donate" aria-label="Faire un don sur PayPal (nouvel onglet)">♡ Faire un don</a></div>
             {COLLECTION_LINKS[game.id] && <details className="kitt-collection-links" open={query.trim() ? true : undefined}><summary>Voir les 10 jeux de cette collection</summary><ul>{COLLECTION_LINKS[game.id].map(item => <li key={item.href}><a href={item.href} onClick={event => {
