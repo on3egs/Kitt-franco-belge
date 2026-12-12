@@ -338,6 +338,19 @@ export default function Arcade() {
       <div className="arcade-hero-light" aria-hidden="true"><div className="arcade-light-inner" /></div>
     </section>
 
+    <section className="arcade-promo" aria-labelledby="arcade-promo-title">
+      <div className="arcade-promo-copy">
+        <p className="arcade-promo-label">BY MANIX · BANDE-ANNONCE</p>
+        <h2 id="arcade-promo-title">Signal 1982</h2>
+        <p id="arcade-promo-description">51 secondes dans l’arcade KITT Franco-Belge : Stunt Racing, Space Invaders Pro, Kadija K-4000, Monde en blocs et quatre étapes de Battle of Tanks. Captures des jeux, musique originale dans l’esprit des trackers Amiga, sans narration.</p>
+        <a className="arcade-promo-download" href="/media/kitt-franco-belge-signal-1982.mp4" download>Télécharger la vidéo (MP4 · 2 Mo) ↓</a>
+      </div>
+      <video className="arcade-promo-player" width={1080} height={1350} controls playsInline preload="none" poster="/media/kitt-franco-belge-signal-1982.webp" aria-label="Bande-annonce Signal 1982" aria-describedby="arcade-promo-description">
+        <source src="/media/kitt-franco-belge-signal-1982.mp4" type="video/mp4" />
+        <p>Ton navigateur ne lit pas la vidéo. <a href="/media/kitt-franco-belge-signal-1982.mp4">Ouvrir le fichier MP4</a>.</p>
+      </video>
+    </section>
+
     <aside className="kitt-offline-pack" aria-labelledby="kitt-offline-title">
       <div><small>BY MANIX · SANS INSTALLATION</small><h2 id="kitt-offline-title">37 jeux à emporter</h2><p>Choisis un pack, décompresse le ZIP puis ouvre <strong>Commencer.html</strong> ou <strong>JOUER.html</strong>, selon le pack. Tous les jeux fonctionnent sans connexion.</p></div>
       <div className="kitt-pack-options"><div><a className="kitt-pack-download" href="/downloads/Manix_Arcade_Hors_Ligne_1.0.zip" download>Classics et Midnight Runner · 11 jeux ↓</a><a href="/downloads/Manix_Arcade_Hors_Ligne_1.0.sha256">Vérifier Classics (SHA-256)</a></div><div><a className="kitt-pack-download" href="/downloads/Manix_Arcade_Neon_et_Missions_1.0.zip" download>Neon et Missions · 20 jeux ↓</a><a href="/downloads/Manix_Arcade_Neon_et_Missions_1.0.sha256">Vérifier Neon et Missions (SHA-256)</a></div><div><a className="kitt-pack-download" href="/downloads/Manix_Arcade_Circuits_et_Survie_1.0.zip" download>Circuits et Survie · 6 jeux ↓</a><a href="/downloads/Manix_Arcade_Circuits_et_Survie_1.0.sha256">Vérifier Circuits et Survie (SHA-256)</a></div></div>

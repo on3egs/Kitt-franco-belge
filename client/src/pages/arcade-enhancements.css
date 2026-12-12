@@ -205,3 +205,21 @@
 @media(prefers-reduced-motion:reduce){.arcade-loading>svg{animation:none}}
 
 .game-art-battle-of-tanks { color:#d6ef8a; text-shadow:0 0 22px #8bbc3a, 0 4px 18px #000b; }
+
+/* Signal 1982: opt-in native media; do not affect the arcade player layout. */
+.arcade-promo {
+  width: min(1120px, calc(100% - 32px)); margin: 18px auto;
+  display: grid; align-items: center; grid-template-columns: minmax(0, 1fr) clamp(220px, 30vw, 310px); gap: clamp(18px, 5vw, 64px);
+  padding: clamp(18px, 4vw, 42px); box-sizing: border-box;
+  background: #101725; color: #eef4fa; border: 1px solid #435471; border-radius: 22px;
+}
+.arcade-promo .arcade-promo-copy { min-width: 0; }
+.arcade-promo h2 { font-size: clamp(32px, 5vw, 58px); margin: 0 0 .35em; line-height: 1.08; letter-spacing: -.025em; }
+.arcade-promo p { line-height: 1.6; margin: 0 0 .9rem; color: #d3deeb; font-size: 1rem; }
+.arcade-promo p.arcade-promo-label { font: 700 .8rem/1.5 system-ui, sans-serif; letter-spacing: .13em; color: #ffb79b; }
+.arcade-promo-download { display: inline-flex; min-height: 44px; align-items: center; color: #b6f3ed; text-decoration: underline; text-underline-offset: .2em; }
+.arcade-promo-download:focus-visible, .arcade-promo-player:focus-visible { outline: 3px solid #b6f3ed; outline-offset: 4px; }
+.arcade-promo-player { display: block; width: 100%; max-width: 310px; aspect-ratio: 4 / 5; height: auto; margin: auto; background: #080e17; border: 1px solid #435471; border-radius: 14px; }
+@media (max-width: 650px) {
+  .arcade-promo { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}
