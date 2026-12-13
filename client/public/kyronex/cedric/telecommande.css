@@ -39,3 +39,83 @@ html:has(#kxRemote[open]) body>main.monitor{visibility:hidden}
 #kxRemote #kxRemoteAudioStop{white-space:nowrap;color:#fff4ec;background:#461c25;border-color:#dc8175;font-weight:750}
 #kxRemote .kx-remote-voice-group[hidden]{display:none}
 @media(max-width:440px){#kxRemote .kx-remote-shell{gap:5px;padding-inline:max(6px,env(safe-area-inset-left)) max(6px,env(safe-area-inset-right))}#kxRemote .kx-remote-panel{padding:5px}#kxRemote .kx-remote-voicebar{grid-template-columns:1fr auto;gap:4px}#kxRemote #kxRemoteAudioStop{max-width:76px;white-space:normal;padding-inline:5px;font-size:11px}}
+
+/* Cédric · interface glass/LED, additive and motion-aware. */
+body.kitt-1982{
+  background:
+    radial-gradient(ellipse at 50% -8%,rgba(54,116,158,.22),transparent 46%),
+    radial-gradient(ellipse at 92% 18%,rgba(227,61,83,.13),transparent 32%),
+    repeating-linear-gradient(0deg,rgba(185,220,255,.025) 0 1px,transparent 1px 5px),
+    #070a10;
+}
+body.kitt-1982 main.monitor{
+  position:relative;isolation:isolate;width:min(calc(100% - 24px),1180px);max-width:1180px;
+  margin:clamp(10px,2.4vh,24px) auto;padding:clamp(14px,2.5vw,28px);
+  border:1px solid rgba(126,190,226,.34);border-top-color:rgba(255,111,113,.66);border-radius:26px;
+  background:linear-gradient(145deg,rgba(17,26,38,.96),rgba(7,12,20,.96) 60%,rgba(26,13,21,.94));
+  box-shadow:0 24px 80px rgba(0,0,0,.62),0 0 34px rgba(46,125,179,.12),inset 0 1px rgba(225,243,255,.08);
+}
+body.kitt-1982 main.monitor::before{
+  content:"";position:absolute;inset:0 12% auto;height:1px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(113,216,255,.75),rgba(255,97,117,.72),transparent);
+  box-shadow:0 0 16px rgba(92,190,255,.26);
+}
+body.kitt-1982 .monitor-bar{gap:12px;padding:2px 2px 12px;border-bottom:1px solid rgba(119,168,199,.2)}
+body.kitt-1982 .monitor-screen{border:1px solid rgba(121,179,211,.2);border-radius:20px;background:rgba(8,14,23,.34);box-shadow:inset 0 1px rgba(255,255,255,.035)}
+body.kitt-1982 .monitor-head{padding:clamp(12px,2vw,22px);border-bottom:1px solid rgba(128,176,206,.15)}
+body.kitt-1982 .badge{border-color:rgba(255,126,133,.48);background:rgba(65,26,37,.58);box-shadow:0 0 16px rgba(255,76,94,.12)}
+body.kitt-1982 #titre{color:#eef8ff;text-shadow:0 0 22px rgba(96,186,255,.2)}
+body.kitt-1982 #messages{
+  min-height:180px;padding:clamp(12px,2vw,20px);border-radius:16px;
+  border-color:rgba(106,167,204,.32);background:rgba(5,10,17,.68);
+  box-shadow:inset 0 0 24px rgba(38,93,126,.08);scrollbar-color:#466d88 #0b1119;
+}
+body.kitt-1982 #messages p{margin-block:0 .8rem;line-height:1.55}
+body.kitt-1982 .orb-frame{isolation:isolate;border:1px solid rgba(114,179,220,.16);box-shadow:inset 0 0 34px rgba(43,112,159,.14),0 0 28px rgba(222,50,73,.1)}
+body.kitt-1982 .orb-frame::after{
+  content:"";position:absolute;z-index:2;left:13%;right:13%;top:50%;height:2px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,#ff4056 22%,#ff8290 50%,#ff4056 78%,transparent);
+  box-shadow:0 0 12px rgba(255,61,83,.56);opacity:.42;animation:cedric-orb-sweep 5.2s ease-in-out infinite alternate;
+}
+body.kitt-1982 .cedric-header-tools :is(#kxVoiceBoxButton,#kxRemoteButton,#cedric-settings-button){
+  border-color:rgba(113,196,233,.48);border-radius:11px;
+  background:linear-gradient(145deg,rgba(24,49,67,.94),rgba(20,25,39,.96));
+  box-shadow:inset 0 1px rgba(255,255,255,.08),0 5px 16px rgba(0,0,0,.24);
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease,filter .18s ease;
+}
+body.kitt-1982 .cedric-header-tools :is(#kxVoiceBoxButton,#kxRemoteButton,#cedric-settings-button):hover{border-color:#ff8c91;box-shadow:0 0 18px rgba(255,75,96,.18),inset 0 1px rgba(255,255,255,.1);filter:brightness(1.12)}
+body.kitt-1982 .cedric-mic,body.kitt-1982 #cedric-audio-settings{border-color:rgba(108,174,211,.3);border-radius:18px;background:rgba(11,19,29,.68);box-shadow:0 14px 40px rgba(0,0,0,.26),inset 0 1px rgba(255,255,255,.05)}
+body.kitt-1982 textarea{border-color:rgba(117,181,214,.42);border-radius:14px;background:rgba(5,10,17,.88);box-shadow:inset 0 2px 12px rgba(0,0,0,.25);line-height:1.45}
+body.kitt-1982 textarea:focus{border-color:#83d7ff;box-shadow:0 0 0 3px rgba(83,187,233,.14),inset 0 2px 12px rgba(0,0,0,.25)}
+body.kitt-1982 button{transition:transform .16s ease,filter .16s ease,box-shadow .16s ease,border-color .16s ease}
+body.kitt-1982 button:active{transform:translateY(1px) scale(.99)}
+body.kitt-1982 button:disabled{filter:saturate(.55)}
+body.kitt-1982 #status{padding:9px 12px;border:1px solid rgba(109,170,205,.2);border-radius:12px;background:rgba(8,15,23,.58);color:#d8eaff}
+body.kitt-1982[data-phase=listening] #status{border-color:rgba(255,197,119,.44);box-shadow:0 0 18px rgba(255,184,100,.1)}
+body.kitt-1982[data-phase=speaking] #status{border-color:rgba(255,93,111,.48);box-shadow:0 0 18px rgba(255,76,96,.12)}
+
+#kxRemote[open]{background:radial-gradient(ellipse at 50% 42%,rgba(25,65,91,.28),transparent 42%),radial-gradient(ellipse at 50% 0,rgba(111,30,44,.3),transparent 52%),#070a10}
+#kxRemote .kx-remote-shell{border:1px solid rgba(129,188,218,.22);border-radius:22px;background:linear-gradient(145deg,rgba(10,22,33,.42),rgba(10,9,17,.2));backdrop-filter:blur(7px)}
+#kxRemote .kx-remote-header{padding:4px 3px 8px;border-bottom:1px solid rgba(140,193,221,.18)}
+#kxRemote .kx-remote-tabs button{border-color:rgba(112,191,224,.42);background:rgba(14,33,48,.66);box-shadow:inset 0 1px rgba(255,255,255,.06)}
+#kxRemote .kx-remote-panel{border-color:rgba(124,184,213,.25);background:rgba(8,17,27,.48);box-shadow:inset 0 1px rgba(255,255,255,.035)}
+#kxRemote fieldset{border-color:rgba(125,178,204,.3);background:linear-gradient(145deg,rgba(20,37,51,.7),rgba(24,15,25,.66));box-shadow:inset 0 1px rgba(255,255,255,.045)}
+#kxRemote fieldset legend{color:#f5fbff;text-shadow:0 0 12px rgba(120,205,245,.18)}
+#kxRemote .kx-remote-status{border:1px solid rgba(104,183,216,.2);background:rgba(6,14,22,.86);color:#d9efff}
+#kxRemote .kx-remote-actions button,#kxRemote .kx-remote-grid>button{box-shadow:inset 0 1px rgba(255,255,255,.07),0 4px 12px rgba(0,0,0,.18)}
+#kxRemote button:active{transform:translateY(1px) scale(.99)}
+@keyframes cedric-orb-sweep{from{transform:translateY(-42px)}to{transform:translateY(42px)}}
+@media(max-width:600px){
+  body.kitt-1982 main.monitor{width:calc(100% - 16px);margin:8px auto;padding:12px;border-radius:20px}
+  body.kitt-1982 .monitor-screen{border-radius:15px}
+  body.kitt-1982 .monitor-head{padding:12px 8px}
+  body.kitt-1982 #messages{min-height:145px;max-height:34dvh;padding:12px}
+  body.kitt-1982 .cedric-header-tools{gap:5px}
+  body.kitt-1982 .cedric-header-tools :is(#kxVoiceBoxButton,#kxRemoteButton,#cedric-settings-button){min-height:44px;padding-inline:8px}
+  #kxRemote .kx-remote-shell{border-radius:0;border-inline:0;padding-block:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-bottom))}
+  #kxRemote .kx-remote-panel{padding:8px;border-radius:14px}
+  #kxRemote fieldset{padding:6px;border-radius:12px}
+}
+@media(prefers-reduced-motion:reduce){
+  body.kitt-1982 *,#kxRemote *,body.kitt-1982 *::before,#kxRemote *::before{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
