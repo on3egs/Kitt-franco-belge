@@ -60,19 +60,33 @@
   const specialEndpoint=endpoint+'-live';
   let outputContext=null;
   const outputNodes=new Map();
-  const echoReference=new Float32Array(32768);let echoWrite=0,echoSamples=0;
-  function rememberOutput(samples){for(let i=0;i<samples.length;i++){echoReference[echoWrite]=samples[i];echoWrite=(echoWrite+1)%echoReference.length;}echoSamples+=samples.length;}
+  const echoReference=new Float32Array(32768);let echoWrite=0,echoSamples=0,lastSignal=-Infinity;
+  function rememberOutput(samples){for(let i=0;i<samples.length;i++){if(samples[i]!==0)lastSignal=echoSamples+i;echoReference[echoWrite]=samples[i];echoWrite=(echoWrite+1)%echoReference.length;}echoSamples+=samples.length;}
   function outputEcho(frame){
     if(!active||active.mode!=='special'||!outputSamplesReady())return false;
-    const n=frame.length;if(n<512)return false;
+    const n=frame.length;if(n<512||echoSamples-lastSignal>echoReference.length)return false;
     const sr=active.rate||48000,step=Math.max(1,Math.floor(n/1024)),count=Math.floor(n/step);
     let micMean=0;for(let i=0;i<n;i+=step)micMean+=frame[i];micMean/=count;
     let micEnergy=0;for(let i=0;i<n;i+=step){const v=frame[i]-micMean;micEnergy+=v*v;}
     if(micEnergy<1e-8)return false;
-    const minLag=Math.floor(sr*.07),maxLag=Math.min(Math.floor(sr*.30),echoSamples-n-1);
-    for(let lag=minLag;lag<maxLag;lag+=8){
+    const minLag=Math.floor(sr*.07),maxLag=Math.min(Math.floor(sr*.30),echoSamples-n-1,echoReference.length-n);
+    // Locate the delay to one sample, then confirm on the full frame.
+    let best=-1,score=0,probeEnergy=0;
+    for(let j=0;j<n;j+=32)probeEnergy+=frame[j]*frame[j];
+    if(!probeEnergy)return false;
+    for(let lag=minLag;lag<maxLag;lag++){
+      let dot=0,power=0;
+      const start=echoWrite-lag-n;
+      for(let j=0;j<n;j+=32){
+        const y=echoReference[(start+j)&32767];
+        dot+=frame[j]*y;power+=y*y;
+      }
+      if(dot>0&&power>0&&dot*dot>score*power){score=dot*dot/power;best=lag;}
+    }
+    if(best<0)return false;
+    for(let lag=best;lag<=best;lag++){
       let dot=0,refEnergy=0;
-      for(let j=0;j<n;j+=step){const ix=((echoWrite-lag-n+j)%echoReference.length+echoReference.length)%echoReference.length;const rv=echoReference[ix];dot+=(frame[j]-micMean)*rv;refEnergy+=rv*rv;}
+      for(let j=0;j<n;j+=step){const ix=(echoWrite-lag-n+j)&32767;const rv=echoReference[ix];dot+=(frame[j]-micMean)*rv;refEnergy+=rv*rv;}
       if(refEnergy<1e-8)continue;
       const corr=dot/Math.sqrt(micEnergy*refEnergy);
       if(corr>.995)return true;
@@ -188,6 +202,7 @@
     return t.loud>=minMS;
   }
   function utterancePause(t){
+    if(t.mode==="special"&&t.voicedFor>=1400)return 900;
     // Leave room for a breath or a short opening such as Bonjour/KITT.
     return (t.voicedFor||0)>=950 ? 1050 : 1550;
   }

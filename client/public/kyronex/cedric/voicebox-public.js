@@ -11,9 +11,13 @@
   svg.setAttribute('preserveAspectRatio','none');
   svg.querySelector('.kitt-vb-leds').prepend(rect({class:'kitt-vb-led-mask',x:133,y:103,width:96,height:220,rx:7}));
   for(const [i,col] of cols.entries())for(let j=0;j<16;j++)col.append(rect({class:'kitt-vb-led',x:[140,171,202][i],y:(125+j*11.7).toFixed(2),width:18,height:9.7,rx:1.5}));
+  const leds=cols.map(col=>Array.from(col.children));
+  let previousPairs=-1;
   function paint(){
     const pairs=Math.round(amplitude*8);
-    cols.forEach((col,i)=>{const count=Math.max(0,pairs-(i===1?0:2));[...col.children].forEach((led,j)=>{
+    if(pairs===previousPairs)return;
+    previousPairs=pairs;
+    cols.forEach((col,i)=>{const count=Math.max(0,pairs-(i===1?0:2));leds[i].forEach((led,j)=>{
       const distance=Math.min(Math.abs(7-j),Math.abs(8-j)), lit=distance<count;
       led.classList.toggle('on',lit);led.classList.toggle('hot',i===1&&lit&&distance<Math.max(1,Math.ceil(count*.25)));
     })});

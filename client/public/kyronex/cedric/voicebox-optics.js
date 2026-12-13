@@ -99,10 +99,15 @@
     let frame = 0;
     let previousSpill = -1;
     const center = columns[1];
+    let centerLeds = Array.from(center.querySelectorAll('.kitt-vb-led'));
+    function cacheCenterLeds() {
+      centerLeds = Array.from(center.querySelectorAll('.kitt-vb-led'));
+    }
     function refresh() {
       frame = 0;
-      const count = center.querySelectorAll('.kitt-vb-led').length;
-      const ratio = count ? center.querySelectorAll('.kitt-vb-led.on').length / count : 0;
+      let on = 0;
+      for (const led of centerLeds) if (led.classList.contains('on')) on++;
+      const ratio = centerLeds.length ? on / centerLeds.length : 0;
       const level = document.hidden ? 0 : Math.round(Math.pow(ratio, 1.7) * 32) / 100;
       if (level !== previousSpill) {
         spill.setAttribute('opacity', String(level));
@@ -112,7 +117,10 @@
     function schedule() {
       if (!frame) frame = requestAnimationFrame(refresh);
     }
-    new MutationObserver(schedule).observe(field, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true });
+    new MutationObserver(records => {
+      if (records.some(record => record.type === 'childList')) cacheCenterLeds();
+      schedule();
+    }).observe(field, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true });
     document.addEventListener('visibilitychange', schedule);
     refresh();
     window.KittLampOptics = Object.freeze({ refresh, version: '20261026-1' });

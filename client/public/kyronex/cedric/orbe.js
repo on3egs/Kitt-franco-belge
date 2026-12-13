@@ -549,6 +549,28 @@
       const v=phase==='response'&&!reduced()?volume:0, intensity=impact*.29+v*.26+startReply*.16+listenInput*.34;
       g.globalCompositeOperation='lighter';
       spriteAt(sprites.aura,cx,cy,scale*(243+v*25+listenInput*54),.68+intensity);
+      // Fine outer rim keeps the neural mass visibly spherical over bright UI layers.
+      g.beginPath();g.arc(cx,cy,SPHERE*scale*1.015,0,TAU);
+      g.strokeStyle='#ff7440';g.lineWidth=Math.max(.55,scale*1.15);
+      g.globalAlpha=.075+intensity*.13;g.stroke();
+      // Twin traces follow speech energy, orbiting only during inference.
+      if(phase==='thinking'||phase==='response'||phase==='listening'){
+        const busy=phase==='thinking', level=busy?.4:Math.min(1,v+listenInput);
+        const angle=busy&&!reduced()?clock*1.65:0;
+        g.save();
+        g.strokeStyle=phase==='listening'?'#65e5ff':busy?'#ffba58':'#ff5539';
+        g.lineCap='round';
+        for(let k=0;k<2;k++){
+          const mid=angle+k*Math.PI;
+          for(let j=0;j<7;j++){
+            const start=mid+(j-3)*.106*(1+level);
+            g.globalAlpha=(.35+.55*level)*(1-Math.abs(j-3)*.19);
+            g.lineWidth=Math.max(1,scale*(1.6+level*2.7));
+            g.beginPath();g.arc(cx,cy,SPHERE*scale*1.046,start-.035,start+.035);g.stroke();
+          }
+        }
+        g.restore();
+      }
       drawRing(true);
       for(const bucket of bins)bucket.length=0;
       for(const e of edges){

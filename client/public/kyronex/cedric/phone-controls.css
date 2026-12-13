@@ -24,12 +24,15 @@
   #cedric-tools-panel{display:none}
   .cedric-header-tools[data-tools-open] #cedric-tools-panel{
     position:absolute;z-index:30;inset:auto 0 auto auto;top:calc(100% + 6px);
-    display:grid;width:min(16rem,100%);box-sizing:border-box;padding:7px;gap:5px;
+    display:grid;width:min(18rem,100%);max-height:min(70dvh,28rem);overflow:auto;overscroll-behavior:contain;
+    box-sizing:border-box;padding:7px;gap:5px;
     background:#21151af7;border:1px solid #a36961;border-radius:10px;box-shadow:0 6px 24px #000b
   }
   .cedric-header-tools #cedric-media-slot .kx-media-actions{display:contents}
   .cedric-header-tools #cedric-tools-panel :is(button,#kxRemoteButton){display:block;width:100%;min-height:44px;margin:0;font-size:.84rem;text-align:left;padding:7px 10px}
   .cedric-header-tools :is(#cedric-tools-toggle,#cedric-tools-panel button):focus-visible{outline:2px solid #ffbd80;outline-offset:1px}
+  .cedric-header-tools #cedric-tools-panel button{border-radius:8px;touch-action:manipulation}
+  .cedric-header-tools #cedric-tools-panel button:active{background:#57222c;color:#fff4df}
   body.kitt-1982[data-stage="kyronext+"] .monitor .monitor-right > :is(form,#cedric-mic),
   body.kitt-1982[data-stage="kyronext+"] .monitor .cedric-mic-grid{min-inline-size:0;max-inline-size:100%}
   body.kitt-1982[data-stage="kyronext+"] .monitor .monitor-right > form{grid-template-columns:minmax(0,1fr) auto}

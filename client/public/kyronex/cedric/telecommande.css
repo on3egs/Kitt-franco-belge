@@ -10,7 +10,9 @@
 #kxRemote .kx-remote-header>div{margin-inline-end:auto;min-width:0}
 #kxRemoteTitle{margin:.16em 0 0;font:750 clamp(20px,4vw,36px)/1 system-ui;color:#ffd9c6;letter-spacing:-.03em}
 #kxRemote .kx-remote-simulation{display:inline-block;font-size:clamp(8px,2.35vw,11px);font-weight:850;letter-spacing:.03em;color:#ffdc95;text-shadow:0 1px 5px #090300}
+#kxRemote .kx-remote-simulation::before{content:"";display:inline-block;width:.58em;height:.58em;margin-inline-end:.42em;border-radius:50%;background:#ffc65c;box-shadow:0 0 8px #ff9a42;vertical-align:.02em}
 #kxRemote button{color:#fff3ec;background:#3215248a;border:1px solid #b55f5e;border-radius:10px;min-height:44px;padding:5px 9px;cursor:pointer;line-height:1.15}
+#kxRemote button:active{background:#743226;color:#fff7dd;transform:translateY(1px)}
 #kxRemote :is(button[aria-selected=true],button[aria-pressed=true]){border-color:#ffb193;background:#6c291dc4;color:#fff0d6;box-shadow:inset 0 0 9px #ffa7683d}
 #kxRemote button:focus-visible{outline:2px solid #fff4bb;outline-offset:2px}
 #kxRemote .kx-remote-header>button{font-size:clamp(10px,2.7vw,13px);padding-inline:7px;white-space:nowrap}
@@ -19,7 +21,7 @@
 #kxRemote .kx-remote-panel[hidden]{display:none}
 #kxRemote :is(.kx-remote-caption,.kx-remote-message,.kx-remote-status){margin:0 0 5px;line-height:1.22;color:#ffe5d9;text-shadow:0 1px 4px #0e050a;font-size:clamp(10px,2.9vw,13px)}
 #kxRemote .kx-remote-message{margin:8px 0 0}
-#kxRemote .kx-remote-status{margin:0;min-height:1.22em;max-height:3em;overflow:auto;padding:4px 5px;border-radius:8px;background:#1c0c18ca}
+#kxRemote .kx-remote-status{margin:0;min-height:1.5em;max-height:3em;overflow:auto;padding:5px 7px;border:1px solid #d2857040;border-radius:8px;background:#160b16e8;color:#fff0d9}
 #kxRemote .kx-remote-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:0}
 #kxRemote .kx-remote-grid>button{font-weight:700}
 #kxRemote fieldset{margin:0;padding:3px 4px 5px;min-width:0;background:#210e1678;border:1px solid #b078676d;border-radius:9px}
@@ -29,11 +31,11 @@
 #kxRemote .kx-remote-actions button{min-width:0;font:700 clamp(10px,2.55vw,13px)/1.12 system-ui;overflow-wrap:anywhere;padding-inline:3px}
 #kxRemote .kx-remote-bottom{margin-top:7px}
 @media(min-width:640px){#kxRemote .kx-remote-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-height:460px) and (orientation:landscape){#kxRemote .kx-remote-shell{gap:4px;padding-block:max(4px,env(safe-area-inset-top)) max(3px,env(safe-area-inset-bottom))}#kxRemoteTitle{font-size:21px}}
+@media(max-height:460px) and (orientation:landscape){#kxRemote .kx-remote-shell{gap:4px;padding-block:max(4px,env(safe-area-inset-top)) max(3px,env(safe-area-inset-bottom))}#kxRemoteTitle{font-size:21px}#kxRemote .kx-remote-panel{padding:5px}}
 html:has(#kxRemote[open]) body>main.monitor{visibility:hidden}
 #kxRemote .kx-remote-voicebar{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:1fr auto;align-items:start;gap:6px;padding:4px 0 7px;background:#1a0d18f2}
 #kxRemote .kx-remote-group-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;min-width:0}
 #kxRemote .kx-remote-group-tabs button{font:700 clamp(10px,2.7vw,13px)/1.12 system-ui;min-width:0;padding:4px 3px}
 #kxRemote #kxRemoteAudioStop{white-space:nowrap;color:#fff4ec;background:#461c25;border-color:#dc8175;font-weight:750}
 #kxRemote .kx-remote-voice-group[hidden]{display:none}
-@media(max-width:440px){#kxRemote .kx-remote-voicebar{grid-template-columns:1fr auto}#kxRemote #kxRemoteAudioStop{max-width:76px;white-space:normal;padding-inline:5px;font-size:11px}}
+@media(max-width:440px){#kxRemote .kx-remote-shell{gap:5px;padding-inline:max(6px,env(safe-area-inset-left)) max(6px,env(safe-area-inset-right))}#kxRemote .kx-remote-panel{padding:5px}#kxRemote .kx-remote-voicebar{grid-template-columns:1fr auto;gap:4px}#kxRemote #kxRemoteAudioStop{max-width:76px;white-space:normal;padding-inline:5px;font-size:11px}}
