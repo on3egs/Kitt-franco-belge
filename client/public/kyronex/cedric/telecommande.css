@@ -128,3 +128,5 @@ body.kitt-1982[data-phase=speaking] #status{border-color:rgba(255,93,111,.48);bo
 [data-kx-atelier-invite] :is(.bench-access,button){background:linear-gradient(120deg,#8e2934,#863c1a);border:1px solid #f09270;text-align:center;text-decoration:none;font-weight:700}
 [data-kx-atelier-invite] input{background:#080b13;border:1px solid #ac8b89;margin:8px 0;cursor:text}
 [data-kx-atelier-invite] summary{background:#31212b;text-decoration:underline}
+
+.kx-car-plan{display:block;width:min(100%,360px);height:auto;margin:auto;filter:drop-shadow(0 6px 12px #0009)}
