@@ -14,18 +14,14 @@ function car(host){
  for(const mount of mounts){
    const el=(tag,text='')=>{const x=document.createElement(tag);x.textContent=text;return x;};
    const title=el('h3','Relais de Cédric');
-   const hotspot=el('a','Wi-Fi de Cédric');
-   hotspot.href='http://10.42.0.1:8767/';
+   const hotspot=el('a','Ouvrir la télécommande');
+   hotspot.href='https://cedric-desktop.tail7daf46.ts.net:8767/';
    hotspot.rel='noreferrer';
    hotspot.className='bench-access hotspot';
-   const local=el('a','PC · réseau local');
-   local.href='https://192.168.129.236:3001/#relais';
-   local.rel='noreferrer';
-   local.className='bench-access desktop';
-   const info=el('p','Connecte l’iPhone au Wi-Fi émis par Cédric. Si le banc est verrouillé, utilise le lien privé de la séance.');
+   const info=el('p','Connecte-toi au Wi-Fi de Cédric ou à son réseau privé Tailscale. Safari peut enregistrer ton mot de passe.');
    const controls=el('div');
    controls.className='kx-paths';
-   controls.append(title,hotspot,info,local);
+   controls.append(title,hotspot,info);
    mount.append(controls);
    car(mount);
  }
