@@ -130,3 +130,22 @@ body.kitt-1982[data-phase=speaking] #status{border-color:rgba(255,93,111,.48);bo
 [data-kx-atelier-invite] summary{background:#31212b;text-decoration:underline}
 
 .kx-car-plan{display:block;width:min(100%,360px);height:auto;margin:auto;filter:drop-shadow(0 6px 12px #0009)}
+
+#kxRemote .kx-remote-shell{padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom))}
+#kxRemoteCommands [data-kx-atelier-invite],.bench-page [data-kx-atelier-invite]{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:16px;background:radial-gradient(ellipse at 20% 30%,#67202a60,transparent 58%),linear-gradient(145deg,#191923f5,#0b0b12fa);border-color:#884c49}
+.kx-paths{min-width:0}
+.kx-paths h3{margin:0 0 12px;color:#ffe4cc;font:750 22px/1.1 system-ui}
+.kx-paths p{font:500 14px/1.45 system-ui;color:#e3c9c4;margin:12px 0 16px}
+.kx-paths .bench-access{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:54px;font:700 16px/1.3 system-ui;touch-action:manipulation}
+.kx-paths .bench-access:after{content:'›';font-size:24px;line-height:1}
+.kx-paths .desktop{background:#22212d;border-color:#675568}
+.kx-paths .hotspot{background:linear-gradient(110deg,#96243b,#ac4624);box-shadow:0 4px 18px #ee363329}
+.kx-paths .bench-access:active{transform:translateY(2px)}
+@media(max-width:620px) and (orientation:portrait){
+ #kxRemoteCommands [data-kx-atelier-invite],.bench-page [data-kx-atelier-invite]{grid-template-columns:1fr;padding:14px;gap:10px}
+ .kx-car-plan{width:min(52vw,22dvh)}
+ #kxRemoteCommands{padding:6px;overflow-y:auto;overscroll-behavior:contain}
+ #kxRemote .kx-remote-shell{padding-inline:10px}
+ .kx-paths h3{font-size:19px}
+}
+@media(max-height:500px){#kxRemoteCommands{overflow-y:auto}.kx-car-plan{max-width:220px}}

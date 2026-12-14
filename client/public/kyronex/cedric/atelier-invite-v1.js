@@ -13,11 +13,20 @@ function car(host){
  const mounts=document.querySelectorAll('[data-kx-atelier-invite]');
  for(const mount of mounts){
    const el=(tag,text='')=>{const x=document.createElement(tag);x.textContent=text;return x;};
-   const local=el('a','Ouvrir les relais de Cédric');
+   const title=el('h3','Relais de Cédric');
+   const hotspot=el('a','Wi-Fi de Cédric');
+   hotspot.href='http://10.42.0.1:8767/';
+   hotspot.rel='noreferrer';
+   hotspot.className='bench-access hotspot';
+   const local=el('a','PC · réseau local');
    local.href='https://192.168.129.236:3001/#relais';
    local.rel='noreferrer';
-   local.className='bench-access';
-   mount.append(local,el('p','Sur le PC autorisé du réseau local. Le banc permet une impulsion de 150 ms sur R3 à R8. Seul un contrôle sur place confirme le contact.'));
+   local.className='bench-access desktop';
+   const info=el('p','Connecte l’iPhone au Wi-Fi émis par Cédric. Si le banc est verrouillé, utilise le lien privé de la séance.');
+   const controls=el('div');
+   controls.className='kx-paths';
+   controls.append(title,hotspot,info,local);
+   mount.append(controls);
    car(mount);
  }
 })();

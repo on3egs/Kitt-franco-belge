@@ -75,7 +75,7 @@
  showGroup(0);
  player.addEventListener('ended',()=>{clearPlaying();say('Aperçu terminé. Aucun son envoyé au véhicule.');if(url){URL.revokeObjectURL(url);url='';}});
  const tabs=[q('kxRemoteTabMessages'),q('kxRemoteTabCommands')];
- function showTab(i){say(i?'Accès depuis le poste local autorisé.':'Lecture locale sur cet appareil.');a.hidden=i!==0;b.hidden=i!==1;tabs.forEach((x,n)=>{x.setAttribute('aria-selected',String(n===i));x.tabIndex=n===i?0:-1;});}
+ function showTab(i){say(i?'Banc isolé · sorties R3 à R8':'Lecture locale sur cet appareil.');a.hidden=i!==0;b.hidden=i!==1;tabs.forEach((x,n)=>{x.setAttribute('aria-selected',String(n===i));x.tabIndex=n===i?0:-1;});}
  tabs.forEach((x,i)=>{x.addEventListener('click',()=>showTab(i));x.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();showTab(1-i);tabs[1-i].focus();}});});
  function syncFull(){const active=d.fullscreenElement===j;full.textContent=active?'Quitter le plein écran':'Plein écran';full.setAttribute('aria-pressed',String(active));}
  d.addEventListener('fullscreenchange',syncFull);
@@ -86,10 +86,10 @@
  });
  launch.addEventListener('click',()=>{
   if(j.open)return;
-  showTab(0);showGroup(0);q('kxRemoteAnnounce').textContent='Choisis une annonce à écouter.';
+  showTab(matchMedia("(pointer:coarse), (max-width:720px)").matches?1:0);showGroup(0);q('kxRemoteAnnounce').textContent='Choisis une annonce à écouter.';
   orb=d.querySelector('canvas#orb');if(orb?.parentNode){anchor=d.createComment('Emplacement de l’orbe');orb.before(anchor);photo.append(orb);}
   j.showModal();launch.setAttribute('aria-expanded','true');d.dispatchEvent(new Event('kyronex:remote-local-enter'));
-  say('Les annonces sont lues sur cet appareil.');syncFull();
+  syncFull();
  });
  q('kxRemoteBack').addEventListener('click',()=>j.close());
  j.addEventListener('close',()=>{
