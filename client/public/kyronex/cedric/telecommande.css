@@ -119,3 +119,12 @@ body.kitt-1982[data-phase=speaking] #status{border-color:rgba(255,93,111,.48);bo
 @media(prefers-reduced-motion:reduce){
   body.kitt-1982 *,#kxRemote *,body.kitt-1982 *::before,#kxRemote *::before{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+.bench-page{margin:0;background:radial-gradient(ellipse at top,#252333,#080a11 75%);min-height:100vh;color:#ffede7;font:16px/1.55 system-ui}
+.bench-page main{max-width:34rem;margin:auto;padding:8vh 5vw}
+.bench-page a{color:#ffd2af}
+[data-kx-atelier-invite]{padding:16px;border:1px solid #92514a;background:#120d16ed;border-radius:16px;line-height:1.55;overflow-wrap:anywhere}
+[data-kx-atelier-invite] :is(.bench-access,button,input,summary){display:block;box-sizing:border-box;width:100%;padding:12px;border-radius:10px;font:inherit;cursor:pointer;color:#fff4e8}
+[data-kx-atelier-invite] :is(.bench-access,button){background:linear-gradient(120deg,#8e2934,#863c1a);border:1px solid #f09270;text-align:center;text-decoration:none;font-weight:700}
+[data-kx-atelier-invite] input{background:#080b13;border:1px solid #ac8b89;margin:8px 0;cursor:text}
+[data-kx-atelier-invite] summary{background:#31212b;text-decoration:underline}
