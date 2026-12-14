@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <title>Relais K2000 · Cédric</title>
+  <link rel="stylesheet" href="/remote.css">
+  <script defer src="/remote.js"></script>
+  <script defer src="/access.js"></script>
+</head>
+<body>
+  <main>
+    <header class="topbar"><div><span class="eyebrow">KYRONEXT · UNITÉ CÉDRIC</span><h1>Relais K2000</h1></div><button id="logout" type="button">Déconnexion</button></header>
+    <section class="hero" aria-label="KITT et état du boîtier">
+      <div class="car-scene" aria-hidden="true">
+        <svg viewBox="0 0 640 240" role="img">
+          <defs><linearGradient id="body" x1="0" x2="1"><stop stop-color="#210d13"/><stop offset=".5" stop-color="#771e2d"/><stop offset="1" stop-color="#210d13"/></linearGradient><filter id="glow"><feGaussianBlur stdDeviation="7"/></filter></defs>
+          <path d="M98 142 122 90q14-29 54-34l51-8q29-4 93-4t93 4l51 8q40 5 54 34l24 52-14 40q-4 12-22 12H134q-18 0-22-12Z" fill="url(#body)" stroke="#e7828c" stroke-width="2"/>
+          <path d="m194 65 37-9q29-5 89-5t89 5l37 9 27 61H167Z" fill="#101821" stroke="#75545d" stroke-width="2"/>
+          <path d="M320 52v74M133 132h374" stroke="#5d3942" stroke-width="2"/>
+          <path d="M154 147h332" stroke="#ff344f" stroke-width="14" opacity=".8" filter="url(#glow)"/>
+          <path d="M154 147h332" stroke="#ff344f" stroke-width="5"/>
+          <path d="M116 102h35v17h-42m415-17h-35v17h42" fill="#fff0cb" stroke="#ffae91" stroke-width="3"/>
+          <path d="M131 157h-18v39h36m370-39h18v39h-36" fill="#09090c" stroke="#a94957" stroke-width="8"/>
+          <circle cx="180" cy="197" r="24" fill="#08090c" stroke="#5d4b52" stroke-width="7"/><circle cx="460" cy="197" r="24" fill="#08090c" stroke="#5d4b52" stroke-width="7"/>
+          <text x="320" y="229" text-anchor="middle" fill="#ff9ea9" font-family="monospace" font-size="10" letter-spacing="5">K · 2000</text>
+        </svg>
+        <div class="scanline"></div>
+      </div>
+      <div class="hero-status"><span class="status-dot"></span><span>BOÎTIER RELIÉ · COMMANDES PRIVÉES</span></div>
+    </section>
+    <section class="panel" aria-labelledby="outputs-title">
+      <div class="panel-head"><div><span class="eyebrow">SORTIES DU MODULE</span><h2 id="outputs-title">Commandes directes</h2></div><span class="pulse-tag">IMPULSION 150 ms</span></div>
+      <p class="notice">Chaque commande active une seule sortie. R1 et R2 restent réservés à l’alimentation et ne sont pas commandables ici.</p>
+      <div class="grid">
+        <article class="output"><div class="output-label"><strong>R3</strong><span>Passager · A</span></div><button data-test="passenger-a" data-label="R3 · Passager A">Activer R3</button></article>
+        <article class="output"><div class="output-label"><strong>R4</strong><span>Passager · B</span></div><button data-test="passenger-b" data-label="R4 · Passager B">Activer R4</button></article>
+        <article class="output"><div class="output-label"><strong>R5</strong><span>Conducteur · A</span></div><button data-test="driver-a" data-label="R5 · Conducteur A">Activer R5</button></article>
+        <article class="output"><div class="output-label"><strong>R6</strong><span>Conducteur · B</span></div><button data-test="driver-b" data-label="R6 · Conducteur B">Activer R6</button></article>
+        <article class="output reserve"><div class="output-label"><strong>R7</strong><span>Réserve · A</span></div><button data-test="spare-a" data-label="R7 · Réserve A">Activer R7</button></article>
+        <article class="output reserve"><div class="output-label"><strong>R8</strong><span>Réserve · B</span></div><button data-test="spare-b" data-label="R8 · Réserve B">Activer R8</button></article>
+      </div>
+      <p id="status" role="status" aria-live="polite">Prêt. Choisis une seule sortie.</p>
+    </section>
+    <footer><span>Une commande à la fois</span><span>Le retour électrique du contact n’est pas mesuré par cette interface.</span></footer>
+  </main>
+</body>
+</html>

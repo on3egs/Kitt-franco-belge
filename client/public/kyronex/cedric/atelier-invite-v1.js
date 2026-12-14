@@ -14,8 +14,8 @@ function car(host){
  for(const mount of mounts){
    const el=(tag,text='')=>{const x=document.createElement(tag);x.textContent=text;return x;};
    const title=el('h3','Relais de Cédric');
-   const hotspot=el('a','Ouvrir la télécommande');
-   hotspot.href='https://cedric-desktop.tail7daf46.ts.net:8767/';
+   const hotspot=el('a','Ouvrir les relais');
+   hotspot.href='https://cedric-desktop.tail7daf46.ts.net:8767/remote';
    hotspot.rel='noreferrer';
    hotspot.className='bench-access hotspot';
    const info=el('p','Connecte-toi au Wi-Fi de Cédric ou à son réseau privé Tailscale. Safari peut enregistrer ton mot de passe.');

@@ -1,0 +1,8 @@
+
+#kx-open{display:none}body{padding: max(14px,env(safe-area-inset-top)) 12px max(16px,env(safe-area-inset-bottom))}
+main{max-width:680px;margin:auto}form,footer{display:grid;gap:16px;padding:16px}
+form input{box-sizing:border-box;display:block;width:100%;margin-top:7px;background:#0a0b13;color:white;border:1px solid #ba7463;border-radius:12px;padding:14px;font-size:16px}
+form label{display:block;color:#f4e8e8;line-height:1.4}form .remember{display:flex;align-items:center;gap:10px;padding:8px 0;touch-action:manipulation}form .remember input[type=checkbox]{display:inline-block;flex:none;width:22px;height:22px;margin:0;accent-color:#e05b6d}
+form button,footer button,summary{min-height:48px;touch-action:manipulation}
+form summary{cursor:pointer;color:#ffceab}
+output,#notice{overflow-wrap:anywhere;color:#ffceab}
