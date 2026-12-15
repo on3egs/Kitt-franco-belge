@@ -364,7 +364,6 @@ export default function Arcade() {
         <p className="arcade-promo-label">BY MANIX · BANDE-ANNONCE</p>
         <h2 id="arcade-promo-title">Signal 1982</h2>
         <p id="arcade-promo-description">Une minute dans l’arcade KITT Franco-Belge : Stunt Racing, Pac-Man, Space Invaders, Kadija K-4000, le café et la borne de Monde en blocs, puis les quatre étapes de Battle of Tanks et un aperçu de l’atelier Kyronext. Musique originale inspirée des trackers Amiga, sans narration.</p>
-        <a className="arcade-promo-download" href="/media/kitt-franco-belge-signal-1982-v3.mp4" download>Télécharger la vidéo (MP4 · 9,3 Mo) ↓</a>
         <details className="arcade-promo-archives"><summary>Versions précédentes</summary><div><a href="/media/kitt-franco-belge-signal-1982.mp4" download>Télécharger la V1</a><a href="/media/kitt-franco-belge-signal-1982-v2.mp4" download>Télécharger la V2</a></div></details>
       </div>
       <video ref={promoVideoRef} className="arcade-promo-player" width={1080} height={1350} controls playsInline preload="none" poster="/media/kitt-franco-belge-signal-1982-v3.webp" aria-label="Bande-annonce Signal 1982" aria-describedby="arcade-promo-description">
