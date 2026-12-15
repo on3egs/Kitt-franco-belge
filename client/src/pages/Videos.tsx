@@ -9,7 +9,7 @@ import UserLoginModal from "@/components/UserLoginModal";
 import FolderPanel from "@/components/FolderPanel";
 import TrophyPanel from "@/components/TrophyPanel";
 
-import { getApiBase } from "@/lib/tunnel";
+import { loadCommunityApproved } from "@/lib/communityApi";
 
 interface VideoEntry {
   id: string;
@@ -381,22 +381,11 @@ export default function Videos() {
     setLoading(true);
     setOffline(false);
 
-    getApiBase()
-      .then(base => {
-        if (!base) throw new Error("gallery-api-unavailable");
-        if (cancelled) return null;
+    loadCommunityApproved<VideoEntry>("videos", controller.signal)
+      .then(({ base, approved }) => {
+        if (cancelled) return;
         setApiBase(base);
-        return fetch(`${base}/api/videos/approved`, { signal: controller.signal, cache: "no-store" });
-      })
-      .then(response => {
-        if (!response) return null;
-        if (!response.ok) throw new Error(`gallery-api-${response.status}`);
-        return response.json();
-      })
-      .then(data => {
-        if (!data || cancelled) return;
-        if (!Array.isArray(data.approved)) throw new Error("gallery-response-invalid");
-        setVideos(data.approved);
+        setVideos(approved);
       })
       .catch(() => {
         if (!cancelled) {
@@ -418,7 +407,7 @@ export default function Videos() {
 
   function trackView(id: string) {
     if (!apiBase) return;
-    fetch(`${apiBase}/api/videos/view/${id}`, { method: "POST" }).catch(() => {});
+    fetch(`${apiBase}/api/videos/view/${id}`, { method: "POST", redirect: "error", credentials: "omit" }).catch(() => {});
     setVideos(vs => vs.map(v => v.id === id ? { ...v, views: (v.views || 0) + 1 } : v));
     incrementView(id); // trophées + compteur perso
   }

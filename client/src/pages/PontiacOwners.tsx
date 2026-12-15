@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, Camera, CarFront, Check, ChevronRight, MapPin, RotateCcw, ShieldCheck, Upload, X } from "lucide-react";
-import { getApiBase } from "@/lib/tunnel";
+import { loadCommunityApproved } from "@/lib/communityApi";
 import "./PontiacOwners.css";
 
 type Owner = {
@@ -205,25 +205,19 @@ export default function PontiacOwners() {
   const loadOwners = useCallback(async () => {
     setLoading(true); setApiReady(false);
     try {
-      const base = await getApiBase(); setApiBase(base);
-      if (!base) throw new Error("Relais de la communauté hors ligne.");
-      const response = await fetch(`${base}/api/pontiac-owners/approved`, { cache: "no-store" });
-      if (!response.ok) throw new Error(`Service communauté indisponible (${response.status}).`);
-      const data = await response.json();
-      const remote = Array.isArray(data.approved)
-        ? (data.approved as Owner[]).map(owner => ({
-            ...owner,
-            // L’API renvoie des chemins absolus à son propre domaine; sans cette
-            // résolution, le navigateur chercherait les photos sur GitHub Pages.
-            photos: Array.isArray(owner.photos)
-              ? owner.photos.map(photo => new URL(photo, base).toString())
-              : [],
-          }))
-        : [];
+      const { base, approved } = await loadCommunityApproved<Owner>("pontiac-owners");
+      const remote = approved.map(owner => ({
+        ...owner,
+        photos: Array.isArray(owner.photos)
+          ? owner.photos.map(photo => new URL(photo, base).toString())
+          : [],
+      }));
+      setApiBase(base);
       const withoutFounder = remote.filter(owner => owner.id !== FOUNDER.id);
       const next = [FOUNDER, ...withoutFounder];
       setOwners(next); setSelected(current => next.find(owner => owner.id === current.id) || FOUNDER); setApiReady(true); setError("");
     } catch (cause) {
+      setApiBase(null);
       setOwners([FOUNDER]); setSelected(FOUNDER);
       setError(cause instanceof Error ? cause.message : "Le service communauté est hors ligne.");
     } finally { setLoading(false); }
@@ -250,7 +244,7 @@ export default function PontiacOwners() {
     setSubmitting(true);
     try {
       const response = await fetch(`${apiBase}/api/pontiac-owners/submit`, {
-        method: "POST", headers: { "Content-Type": "application/json" },
+        method: "POST", redirect: "error", credentials: "omit", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: form.name, car: form.car, year: form.year, country: form.country, city: form.city, province: form.province,
           story: form.story, consent: form.consent, website: "", photos }),
       });
