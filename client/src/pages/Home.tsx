@@ -1993,6 +1993,7 @@ function Footer() {
             <div className="space-y-2">
               {[
                 { label: t("footer.ext.1"), href: "/kyronex/" },
+                { label: "KYRONEXT KARR · Avant-première", href: "/kyronext/" },
                 { label: t("footer.ext.2"), href: "https://www.facebook.com/groups/757797724622219/" },
                 { label: t("footer.ext.3"), href: "https://www.youtube.com/@KITTK2000" },
               ].map(({ label, href }) => (
