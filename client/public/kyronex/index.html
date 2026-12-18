@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="/kyronex/mission-lab.css?v=1"><script src="/kyronex/mission-lab.js?v=1" defer></script><link rel="stylesheet" href="/site-assets/project-donate.css">
 <script defer src="/site-assets/project-donate.js"></script>
 <style>.kx-kitt-02{cursor:default}.kx-momo{cursor:pointer}.kx-momo:focus-visible{outline:2px solid #ffbc80;outline-offset:3px}.kx-kitt-02 .kx-card-state,.kx-momo .kx-card-state,.kx-momo .kx-card-copy h3{text-transform:none}.kx-kitt-02 .kx-card-state i,.kx-momo .kx-card-state i{animation:none}.kx-momo-gear{display:inline-block;transform-origin:50% 50%;animation:kx-momo-turn 4s ease-in-out 2}@keyframes kx-momo-turn{0%,55%{transform:rotate(0)}100%{transform:rotate(180deg)}}@media(prefers-reduced-motion:reduce){.kx-momo-gear{animation:none}}.kx-card .kx-card-copy .kx-card-message{display:block;margin:.55rem 0 0;color:#e3e7ed;font-size:.81rem;font-weight:450;line-height:1.45;letter-spacing:normal;text-transform:none;white-space:normal}</style>
+<link rel="stylesheet" href="/kyronex/selecteur-v1.css">
 </head>
 <body>
 <div class="kx-dashboard">
@@ -42,21 +43,131 @@
  <button type="button" class="kx-cinema-continue" hidden>Continuer</button>
  </dialog>
 <div class="kx-build-overlay" id="kx-build" role="dialog" aria-modal="true" aria-labelledby="kx-build-title" hidden><section class="kx-build-panel"><button class="kx-build-close" id="kx-build-close" type="button" aria-label="Fermer">×</button><div class="kx-build-top"><span>KYRONEX // ENGINEERING BAY</span><span><i></i> SIMULATION · 26 NOV. 2026</span></div><div class="kx-build-sigil" aria-hidden="true"><i></i><b id="kx-build-sigil">K</b></div><p class="kx-build-kicker">UNIT <span id="kx-build-unit">07</span> · CONFIGURATION EN ÉTUDE</p><h2 id="kx-build-title">JO KNIGHT RIDER</h2><p class="kx-build-message" id="kx-build-message">On fait avancer l’étude : compare les profils KITT et KARR, les Jetson disponibles et les familles de LLM avant de retenir une configuration.</p><div class="kx-build-console" id="kx-build-console" aria-live="polite"></div><div class="kx-build-config" aria-label="Options de la simulation"><label>PROPRIÉTAIRE<select id="build-owner"><option>À choisir</option><option>Dadoo</option><option>Virginie</option><option>KR-95</option></select></label><label>PROFIL IA<select id="build-assistant"><option>KITT</option><option>KARR</option></select></label><label>JETSON À ÉTUDIER<select id="build-jetson"><option>À comparer</option><option>Orin Nano · 8 Go</option><option>Orin NX · 16 Go</option><option>AGX Orin · mémoire à confirmer</option></select></label><label>FAMILLE LLM<select id="build-llm"><option>À choisir</option><option>Qwen</option><option>Gemma</option><option>Nemotron</option></select></label></div><p class="kx-build-summary" id="build-summary" aria-live="polite">Simulation : KITT · À choisir · À comparer · À choisir</p><div class="kx-mission-controls"><button id="mission-launch" class="kx-mission-launch" type="button">Lancer le diagnostic</button><progress id="mission-progress" value="0" max="5" aria-label="Progression du diagnostic"></progress><output id="mission-status" aria-live="polite">Prêt pour le diagnostic</output></div><p class="kx-build-patience" id="kx-build-patience">Simulation uniquement : ces choix ne pilotent aucun Jetson et ne téléchargent aucun modèle. La version exacte du LLM et la mémoire restent à confirmer.</p><button class="kx-build-return" id="kx-build-return" type="button">RETOUR AU RÉSEAU <span>↗</span></button></section></div><div class="kx-frame">
-<header class="kx-topbar"><a class="kx-brand" href="/kyronex/" aria-label="Kyronex, accueil"><span class="kx-brand-mark">K<span>X</span></span><span class="kx-brand-name">KYRONEX<small>KNIGHT INDUSTRIES · BELGIUM</small></span></a><div class="kx-top-status"><span class="kx-live"><i></i> SYSTÈME OPÉRATIONNEL</span><span class="kx-top-divider"></span><span class="kx-clock">RÉSEAU // 08 NŒUDS</span></div><a class="kx-top-link" href="/">SITE KITT <span>↗</span></a></header>
-<section class="kx-intro" aria-labelledby="kx-title"><div class="kx-intro-copy"><p class="kx-eyebrow"><span class="kx-eyebrow-line"></span> TERMINAL D’ACCÈS NEURONAL <span class="kx-eyebrow-id">KX / 03.08</span></p><h1 id="kx-title">LA ROUTE<br><em>VOUS ATTEND.</em></h1><p class="kx-lead">Choisissez votre unité pour ouvrir sa liaison. Chaque carte indique le type d’accès disponible.</p><a class="kx-scroll-cue" href="#kx-units"><span>↓</span> SÉLECTIONNER UNE UNITÉ</a><nav class="kx-mission-links" aria-label="Accès aux unités"><a href="#mission-jo">Jo Knight Rider ↗</a><a href="#mission-herve">Chat KITT d’Hervé ↗</a><a id="kx-dadou-complet" href="https://karr-dadou.tail7daf46.ts.net/" rel="noreferrer">Dadou · cockpit complet (PC maître) ↗</a><a href="https://karr-dadoo.kitt-franco-belge.be/?ai=karr_dadoo" rel="noreferrer">Dadou · chat visiteurs ↗</a></nav></div>
-<div class="kx-hero-visual" aria-hidden="true"><div class="kx-hero-halo"></div><div class="kx-hero-orbit kx-orbit-one"></div><div class="kx-hero-orbit kx-orbit-two"></div><div class="kx-hero-crosshair kx-crosshair-a"></div><div class="kx-hero-crosshair kx-crosshair-b"></div><div class="kx-hero-label kx-label-top">PONTIAC FIREBIRD <b>82</b></div><img src="/kyronex/kitt-car.png" alt="" class="kx-car-art"><div class="kx-scanline"></div><div class="kx-hero-label kx-label-bottom"><span>VEHICLE SYSTEM</span><b>100% <i>●</i></b></div><div class="kx-hero-coordinates">39° 06′ N<br>77° 09′ W</div></div><div class="kx-intro-index"><span>01</span><i></i><span>09</span></div></section>
-<section class="kx-units-section" id="kx-units" aria-labelledby="kx-units-title"><div class="kx-section-heading"><div><p class="kx-eyebrow">RÉSEAU KYRONEX <span class="kx-eyebrow-id">/ SÉLECTION</span></p><h2 id="kx-units-title">Choisissez votre <em>unité</em></h2></div><p class="kx-section-note"><span class="kx-section-count">07</span> ACCÈS PUBLICS<br><span>01 SIMULATION · 01 ACCÈS LOCAL</span></p>
-<div class="kx-voice-controls"><p class="kx-hover-hint">LIAISON BELGIQUE <b>/</b> ANNONCES VOCALES FR</p><button class="kx-voice-enable" id="voice-enable" type="button" aria-pressed="false">Activer le son</button><span class="kx-voice-status" id="voice-status" aria-live="polite"></span></div></div>
+<header class="kx-bar">
+  <a class="kx-home" href="/kyronex/" aria-label="Kyronex, accueil"><svg aria-hidden="true" focusable="false" class="kx-mark" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" d="M2 5h7v10l10-10h9L16 16l12 11h-9L9 17v10H2zM21 16l8-7v14z"/></svg>KYRONEX</a>
+  <span class="kx-byline">KITT Franco-Belge</span>
+  <a class="kx-site" href="/">Site KITT <span aria-hidden="true">↗</span></a>
+</header>
+<section class="kx-panorama" aria-labelledby="kx-title">
+  <img src="/netshield/kitt-background.jpg" alt="" fetchpriority="high">
+  <div class="kx-caption">
+    <div class="kx-signal" aria-hidden="true"></div>
+    <h1 id="kx-title">Réseau <em>Jetson</em></h1>
+    <a href="#kx-units">Choisissez une unité <span aria-hidden="true">↓</span></a>
+  </div>
+</section>
+<nav class="kx-mission-links" aria-label="Accès aux unités"><b>Accès rapides</b><a href="#mission-jo">Jo · Voix<span aria-hidden="true">↗</span></a><a href="#mission-herve">Hervé · Texte<span aria-hidden="true">↗</span></a><a id="kx-dadou-complet" href="https://karr-dadou.tail7daf46.ts.net/" rel="noreferrer">Dadou · Cockpit (PC maître)<span aria-hidden="true">↗</span></a><a href="https://karr-dadoo.kitt-franco-belge.be/?ai=karr_dadoo" rel="noreferrer">Dadou · Visiteurs<span aria-hidden="true">↗</span></a></nav>
+<section class="kx-units-section" id="kx-units" aria-labelledby="kx-units-title">
+  <div class="kx-tools">
+    <h2 id="kx-units-title">Les unités <span>09</span></h2>
+    <div class="kx-voice-controls">
+      <span class="kx-voice-status" id="voice-status" aria-live="polite"></span>
+      <button class="kx-voice-enable" id="voice-enable" type="button" aria-pressed="false" title="Annonces vocales des unités">Activer le son</button>
+    </div>
+  </div>
 <div class="kx-grid">
-<a class="kx-card kx-tone-amber" data-voice="/kyronex/annonces-fr-v1/01.wav" data-name="K.A.R.R." data-announcement="Unité K.A.R.R. Pseudo KARR. Jetson Orin NX, 16 gigaoctets." data-sound="hover_karr.mp3" href="https://karr.kitt-franco-belge.be" target="_blank" rel="noreferrer"><div class="kx-card-head"><span class="kx-card-number">UNITÉ <b>01</b></span><span class="kx-card-state"><i></i>EN LIGNE</span></div><div class="kx-card-core"><span class="kx-card-glyph">◈</span><span class="kx-card-arrow">↗</span></div><div class="kx-card-copy"><p>Unité autonome</p><h3>K.A.R.R.</h3><span>KARR · ORIN NX 16 GB</span></div><div class="kx-card-footer"><span>ÉTABLIR LA LIAISON</span><b>→</b></div></a>
-<article class="kx-card kx-tone-cyan kx-kitt-02" tabindex="0" data-voice="/kyronex/annonces-fr-v1/02.wav" data-announcement="KITT. Jetson Orin Nano, 8 gigaoctets. Accès local." aria-labelledby="kx-kitt-02-title"><div class="kx-card-head"><span class="kx-card-number">UNITÉ <b>02</b></span><span class="kx-card-state"><i></i>Accès web en préparation</span></div><div class="kx-card-core" aria-hidden="true"><span class="kx-card-glyph">⬡</span></div><div class="kx-card-copy"><p>Assistant embarqué</p><h3 id="kx-kitt-02-title">K.I.T.T.</h3><span>KITT · ORIN NANO 8 GO</span><p class="kx-card-message">Accès disponible sur le réseau local uniquement.</p></div><div class="kx-card-footer"><span>Pas encore de lien public</span><b aria-hidden="true">···</b></div></article>
-<a class="kx-card kx-tone-red" data-voice="/kyronex/annonces-fr-v1/03.wav" data-name="SUPER K.I.T.T. V3" data-announcement="Super KITT version 3, propriétaire Manix. Jetson AGX Orin." data-sound="hover_kitt.mp3" href="https://kitt.kitt-franco-belge.be" target="_blank" rel="noreferrer"><div class="kx-card-head"><span class="kx-card-number">UNITÉ <b>03</b></span><span class="kx-card-state"><i></i>EN LIGNE</span></div><div class="kx-card-core"><span class="kx-card-glyph">✦</span><span class="kx-card-arrow">↗</span></div><div class="kx-card-copy"><p>Nœud principal</p><h3>SUPER K.I.T.T. V3</h3><span>AGX ORIN · NEURAL NODE</span></div><div class="kx-card-footer"><span>ÉTABLIR LA LIAISON</span><b>→</b></div></a>
-<a id="kx-dadou-card" data-direct="true" class="kx-card kx-tone-violet" data-voice="/kyronex/annonces-fr-v1/04.wav" data-name="KARR DE DADOO" data-announcement="KARR de Dadoo, propriétaire Dadoo. Jetson Orin NX, mémoire non précisée." data-sound="hover_karr.mp3" href="https://karr-dadou.tail7daf46.ts.net/" rel="noreferrer"><div class="kx-card-head"><span class="kx-card-number">UNITÉ <b>04</b></span><span class="kx-card-state"><i></i>EN LIGNE</span></div><div class="kx-card-core"><span class="kx-card-glyph">◎</span><span class="kx-card-arrow">↗</span></div><div class="kx-card-copy"><p>Accès distant</p><h3>KARR DE DADOO</h3><span>JETSON ORIN NX · PC MAÎTRE</span></div><div class="kx-card-footer"><span>OUVRIR LE COCKPIT COMPLET</span><b>→</b></div></a>
-<a class="kx-card kx-tone-blue" data-voice="/kyronex/annonces-fr-v1/05.wav" data-name="K-4000" data-announcement="K-4000, propriétaire Frank, pseudo KR-95. Modèle Jetson non renseigné." data-sound="hover_kitt.mp3" href="https://k4000.kitt-franco-belge.be" target="_blank" rel="noreferrer"><div class="kx-card-head"><span class="kx-card-number">UNITÉ <b>05</b></span><span class="kx-card-state"><i></i>EN LIGNE</span></div><div class="kx-card-core"><span class="kx-card-glyph">◇</span><span class="kx-card-arrow">↗</span></div><div class="kx-card-copy"><p>Unité expérimentale</p><h3>K-4000</h3><span>KYRONEX · FRANK / KR-95</span></div><div class="kx-card-footer"><span>ÉTABLIR LA LIAISON</span><b>→</b></div></a>
-<a class="kx-card kx-tone-cyan" data-voice="/kyronex/annonces-fr-v1/06.wav" data-name="K.I.T.T. PASCAL" data-announcement="KITT Pascal, propriétaire Pascal. Jetson Orin Nano, 8 gigaoctets." data-sound="hover_kitt.mp3" href="https://kitt-pascal.kitt-franco-belge.be" target="_blank" rel="noreferrer"><div class="kx-card-head"><span class="kx-card-number">UNITÉ <b>06</b></span><span class="kx-card-state"><i></i>EN LIGNE</span></div><div class="kx-card-core"><span class="kx-card-glyph">⌘</span><span class="kx-card-arrow">↗</span></div><div class="kx-card-copy"><p>Assistant embarqué</p><h3>K.I.T.T. PASCAL</h3><span>ORIN NANO 8 GB · NEMOTRON</span></div><div class="kx-card-footer"><span>ÉTABLIR LA LIAISON</span><b>→</b></div></a>
-<a id="mission-jo" class="kx-card kx-tone-cyan" data-name="JO KNIGHT RIDER" data-announcement="Liaison directe avec le KITT de Joe Knight Rider." href="https://joe-chat.kitt-franco-belge.be/"><div class="kx-card-head"><span class="kx-card-number">UNITÉ <b>07</b></span><span class="kx-card-state"><i></i>ACCÈS DIRECT</span></div><div class="kx-card-core"><span class="kx-card-glyph">◌</span><span class="kx-card-arrow">↗</span></div><div class="kx-card-copy"><p>Assistant vocal</p><h3>JO KNIGHT RIDER</h3><span>JETSON ORIN NANO · CHAT VOCAL</span><span class="kx-unit-stage" style="display:inline-block;margin:.5rem 0 0;padding:.23rem .52rem;border:1px solid currentColor;border-radius:999px;color:#c4f7ff;font-size:.74rem;line-height:1.2;font-weight:650;letter-spacing:normal;text-transform:none;">Liaison Jetson</span><p class="kx-card-message">« Bonjour, ici KITT. »</p></div><div class="kx-card-footer"><span>PARLER À KITT</span><b>···</b></div></a>
-<a id="mission-herve" class="kx-card kx-tone-amber" data-direct="true" data-voice="/kyronex/annonces-fr-v1/08.wav" data-name="KITT D’HERVÉ" data-announcement="KITT d’Hervé : parler au Jetson en mode texte." href="https://herve-chat.kitt-franco-belge.be/"><div class="kx-card-head"><span class="kx-card-number">UNITÉ <b>08</b></span><span class="kx-card-state"><i></i>CHAT TEXTE</span></div><div class="kx-card-core"><span class="kx-card-glyph">◌</span><span class="kx-card-arrow">↗</span></div><div class="kx-card-copy"><p>Assistant embarqué</p><h3>KITT d’Hervé</h3><span>ORIN NANO · 8 GO</span></div><div class="kx-card-footer"><span>OUVRIR LE CHAT DU JETSON</span><b>→</b></div></a>
-<a class="kx-card kx-tone-amber kx-momo" data-voice="/kyronex/annonces-fr-v1/09.wav" data-announcement="Cédric Momo Rider. Jetson Orin NX, 16 gigaoctets." href="/kyronex/cedric/" aria-labelledby="kx-momo-title kx-momo-preview"><div class="kx-card-head"><span class="kx-card-number">UNITÉ <b>09</b></span><span class="kx-card-state"><i></i>Travaux en cours</span></div><div class="kx-card-core" aria-hidden="true"><span class="kx-card-glyph kx-momo-gear">⚙</span></div><div class="kx-card-copy"><p>Nouvelle unité</p><h3 id="kx-momo-title">Cédric Momo Rider</h3><span>Jetson Orin NX 16 Go</span><p class="kx-card-message">« Eh oh Cédric, sois un peu patient. Je suis même pas encore né. »</p></div><div class="kx-card-footer"><span id="kx-momo-preview">Écrire à KITT · aperçu texte</span><b aria-hidden="true">→</b></div></a>
+<a class="kx-card kx-tone-amber" data-voice="/kyronex/annonces-fr-v1/01.wav" data-name="K.A.R.R." data-announcement="Unité K.A.R.R. Pseudo KARR. Jetson Orin NX, 16 gigaoctets." data-sound="hover_karr.mp3" href="https://karr.kitt-franco-belge.be" target="_blank" rel="noreferrer">
+  <div class="kx-card-head">
+    <span class="kx-card-number">Unité 01</span>
+    <span class="kx-card-state"><i></i>En ligne</span>
+  </div>
+  <div class="kx-identity">
+    <div class="kx-badge" aria-hidden="true"><svg aria-hidden="true" focusable="false" class="" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h6l7 14 7-14h6L19 28h-6zM11 4h10l-5 10z"/></svg></div>
+    <div class="kx-card-copy"><h3>K.A.R.R.</h3><span>Orin NX · 16 Go</span></div>
+  </div>
+  <div class="kx-card-footer"><span>Établir la liaison</span><svg aria-hidden="true" focusable="false" class="kx-direction" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16h18m-8-8 8 8-8 8"/></svg></div>
+</a>
+<article class="kx-card kx-tone-cyan kx-kitt-02" tabindex="0" data-voice="/kyronex/annonces-fr-v1/02.wav" data-announcement="KITT. Jetson Orin Nano, 8 gigaoctets. Accès local." aria-labelledby="kx-kitt-02-title">
+  <div class="kx-card-head">
+    <span class="kx-card-number">Unité 02</span>
+    <span class="kx-card-state"><i></i>Accès local</span>
+  </div>
+  <div class="kx-identity">
+    <div class="kx-badge" aria-hidden="true"><svg aria-hidden="true" focusable="false" class="" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="18" height="18" rx="3"/><path d="M12 3v4m8-4v4m-8 18v4m8-4v4M3 12h4m-4 8h4m18-8h4m-4 8h4"/><rect x="12" y="12" width="8" height="8" rx="1"/></svg></div>
+    <div class="kx-card-copy"><h3 id="kx-kitt-02-title">K.I.T.T.</h3><span>Orin Nano · 8 Go</span></div>
+  </div>
+  <p class="kx-card-message">Accès web en préparation.</p>
+  <div class="kx-card-footer"><span>Pas encore de lien public</span></div>
+</article>
+<a class="kx-card kx-tone-red" data-voice="/kyronex/annonces-fr-v1/03.wav" data-name="SUPER K.I.T.T. V3" data-announcement="Super KITT version 3, propriétaire Manix. Jetson AGX Orin." data-sound="hover_kitt.mp3" href="https://kitt.kitt-franco-belge.be" target="_blank" rel="noreferrer">
+  <div class="kx-card-head">
+    <span class="kx-card-number">Unité 03</span>
+    <span class="kx-card-state"><i></i>En ligne</span>
+  </div>
+  <div class="kx-identity">
+    <div class="kx-badge" aria-hidden="true"><svg aria-hidden="true" focusable="false" class="" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="3.3" stroke-dasharray="1 4" d="M8 11v11m8-19v26m8-18v11"/></svg></div>
+    <div class="kx-card-copy"><h3>Super K.I.T.T. V3</h3><span>AGX Orin · Manix</span></div>
+  </div>
+  <div class="kx-card-footer"><span>Établir la liaison</span><svg aria-hidden="true" focusable="false" class="kx-direction" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16h18m-8-8 8 8-8 8"/></svg></div>
+</a>
+<a id="kx-dadou-card" data-direct="true" class="kx-card kx-tone-violet" data-voice="/kyronex/annonces-fr-v1/04.wav" data-name="KARR DE DADOO" data-announcement="KARR de Dadoo, propriétaire Dadoo. Jetson Orin NX, mémoire non précisée." data-sound="hover_karr.mp3" href="https://karr-dadou.tail7daf46.ts.net/" rel="noreferrer">
+  <div class="kx-card-head">
+    <span class="kx-card-number">Unité 04</span>
+    <span class="kx-card-state"><i></i>PC maître</span>
+  </div>
+  <div class="kx-identity">
+    <div class="kx-badge" aria-hidden="true"><svg aria-hidden="true" focusable="false" class="" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13l12-9 12 9-12 9zM4 20l12 9 12-9M11 13l5-4 5 4-5 4z"/></svg></div>
+    <div class="kx-card-copy"><h3>KARR de Dadou</h3><span>Jetson Orin NX</span></div>
+  </div>
+  <div class="kx-card-footer"><span>Ouvrir le cockpit complet</span><svg aria-hidden="true" focusable="false" class="kx-direction" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16h18m-8-8 8 8-8 8"/></svg></div>
+</a>
+<a class="kx-card kx-tone-blue" data-voice="/kyronex/annonces-fr-v1/05.wav" data-name="K-4000" data-announcement="K-4000, propriétaire Frank, pseudo KR-95. Modèle Jetson non renseigné." data-sound="hover_kitt.mp3" href="https://k4000.kitt-franco-belge.be" target="_blank" rel="noreferrer">
+  <div class="kx-card-head">
+    <span class="kx-card-number">Unité 05</span>
+    <span class="kx-card-state"><i></i>En ligne</span>
+  </div>
+  <div class="kx-identity">
+    <div class="kx-badge" aria-hidden="true"><svg aria-hidden="true" focusable="false" class="" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21a13 13 0 1 1 24 0M16 19l9-10M7 16H5m7-7-1-2m9 2 1-2m6 9h-2M9 26h14"/><circle cx="16" cy="19" r="2"/></svg></div>
+    <div class="kx-card-copy"><h3>K-4000</h3><span>Frank · KR-95</span></div>
+  </div>
+  <div class="kx-card-footer"><span>Établir la liaison</span><svg aria-hidden="true" focusable="false" class="kx-direction" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16h18m-8-8 8 8-8 8"/></svg></div>
+</a>
+<a class="kx-card kx-tone-cyan" data-voice="/kyronex/annonces-fr-v1/06.wav" data-name="K.I.T.T. PASCAL" data-announcement="KITT Pascal, propriétaire Pascal. Jetson Orin Nano, 8 gigaoctets." data-sound="hover_kitt.mp3" href="https://kitt-pascal.kitt-franco-belge.be" target="_blank" rel="noreferrer">
+  <div class="kx-card-head">
+    <span class="kx-card-number">Unité 06</span>
+    <span class="kx-card-state"><i></i>En ligne</span>
+  </div>
+  <div class="kx-identity">
+    <div class="kx-badge" aria-hidden="true"><svg aria-hidden="true" focusable="false" class="" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="3"/><path d="M10 10a8.5 8.5 0 0 0 0 12m12 0a8.5 8.5 0 0 0 0-12m-16-4a14 14 0 0 0 0 20m20 0a14 14 0 0 0 0-20"/></svg></div>
+    <div class="kx-card-copy"><h3>K.I.T.T. Pascal</h3><span>Orin Nano · 8 Go · Nemotron</span></div>
+  </div>
+  <div class="kx-card-footer"><span>Établir la liaison</span><svg aria-hidden="true" focusable="false" class="kx-direction" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16h18m-8-8 8 8-8 8"/></svg></div>
+</a>
+<a id="mission-jo" class="kx-card kx-tone-cyan" data-name="JO KNIGHT RIDER" data-announcement="Liaison directe avec le KITT de Joe Knight Rider." href="https://joe-chat.kitt-franco-belge.be/">
+  <div class="kx-card-head">
+    <span class="kx-card-number">Unité 07</span>
+    <span class="kx-card-state"><i></i>Chat vocal</span>
+  </div>
+  <div class="kx-identity">
+    <div class="kx-badge" aria-hidden="true"><svg aria-hidden="true" focusable="false" class="" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="2.4" d="M3 14v4m5-9v14m5-19v24m6-17v10m5-14v18m5-12v6"/></svg></div>
+    <div class="kx-card-copy"><h3>Jo Knight Rider</h3><span>Orin Nano · Chat vocal</span></div>
+  </div>
+  <p class="kx-card-message">« Bonjour, ici KITT. »</p>
+  <div class="kx-card-footer"><span>Parler à KITT</span><svg aria-hidden="true" focusable="false" class="kx-direction" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16h18m-8-8 8 8-8 8"/></svg></div>
+</a>
+<a id="mission-herve" class="kx-card kx-tone-amber" data-direct="true" data-voice="/kyronex/annonces-fr-v1/08.wav" data-name="KITT D’HERVÉ" data-announcement="KITT d’Hervé : parler au Jetson en mode texte." href="https://herve-chat.kitt-franco-belge.be/">
+  <div class="kx-card-head">
+    <span class="kx-card-number">Unité 08</span>
+    <span class="kx-card-state"><i></i>Chat texte</span>
+  </div>
+  <div class="kx-identity">
+    <div class="kx-badge" aria-hidden="true"><svg aria-hidden="true" focusable="false" class="" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h14a5 5 0 0 1 5 5v9a5 5 0 0 1-5 5h-9l-8 5v-6a5 5 0 0 1-2-4v-9a5 5 0 0 1 5-5zM10 12h12m-12 5h8"/></svg></div>
+    <div class="kx-card-copy"><h3>KITT d’Hervé</h3><span>Orin Nano · 8 Go</span></div>
+  </div>
+  <div class="kx-card-footer"><span>Ouvrir le chat du Jetson</span><svg aria-hidden="true" focusable="false" class="kx-direction" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16h18m-8-8 8 8-8 8"/></svg></div>
+</a>
+<a class="kx-card kx-tone-amber kx-momo" data-voice="/kyronex/annonces-fr-v1/09.wav" data-announcement="Cédric Momo Rider. Jetson Orin NX, 16 gigaoctets." href="/kyronex/cedric/" aria-labelledby="kx-momo-title kx-momo-preview">
+  <div class="kx-card-head">
+    <span class="kx-card-number">Unité 09</span>
+    <span class="kx-card-state"><i></i>Travaux en cours</span>
+  </div>
+  <div class="kx-identity">
+    <div class="kx-badge" aria-hidden="true"><svg aria-hidden="true" focusable="false" class="" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 23h18l3 4H4zM7 23V13a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v10M11 5v4m10-4v4M11 14h10m-10 4h6"/></svg></div>
+    <div class="kx-card-copy"><h3 id="kx-momo-title">Cédric Momo Rider</h3><span>Orin NX · 16 Go</span></div>
+  </div>
+  <p class="kx-card-message">« Eh oh Cédric, sois un peu patient. Je suis même pas encore né. »</p>
+  <div class="kx-card-footer"><span id="kx-momo-preview">Écrire à KITT · aperçu texte</span><svg aria-hidden="true" focusable="false" class="kx-direction" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16h18m-8-8 8 8-8 8"/></svg></div>
+</a>
 </div></section>
 <footer class="kx-footer"><span><b>KYRONEX</b> · ACCÈS AUX UNITÉS</span><span>RÉSEAU KYRONEX <i></i> <a class="kx-network-credits" href="/kyronex/units-audio-credits.txt">Crédits audio</a></span>
 <span class="ky-project-donate"><a class="ky-project-donate-link" href="https://www.paypal.com/donate/?hosted_button_id=EHFTL4Y6975TU" target="_blank" rel="noopener noreferrer" aria-label="Faire un don à Kyronext sur PayPal (nouvel onglet)"><span aria-hidden="true">&#9825;</span> Faire un don</a></span>

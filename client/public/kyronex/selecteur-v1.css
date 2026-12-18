@@ -1,0 +1,193 @@
+html {scroll-padding-bottom:100px}
+.kx-frame a {scroll-margin-block:12px}
+.kx-frame .kx-tone-red {--tone:#ff7181}
+/* Sélecteur Kyronex. La navigation partagée, le cinéma et le son restent indépendants. */
+.kx-dashboard {
+  --type: Orbitron, system-ui, sans-serif;
+  --mono: "Cascadia Mono", Consolas, monospace;
+  --text: #f2f5fa;
+  --muted: #acb6c6;
+  --rule: #ffffff21;
+  --signal: #ff4959;
+  color: var(--text);
+  background: radial-gradient(80% 56% at 50% 35%,#141925,#080a10 94%);
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+.kx-dashboard .kx-ambient {display:none}
+.kx-dashboard .kx-frame {width:min(1216px,92%); padding-bottom:100px}
+.kx-frame :is(a,button):focus-visible {outline:3px solid #fff; outline-offset:3px}
+.kx-bar,.kx-home,.kx-site,.kx-tools,.kx-identity {display:flex; align-items:center}
+.kx-bar {height:68px; gap:18px; padding-right:calc(204px + max(0px,calc(104px - (100vw - 100%)/2)))}
+.kx-bar a,.kx-panorama a {color:inherit; text-decoration:none; min-height:44px}
+.kx-home {font:850 18px var(--type); letter-spacing:.13em; gap:11px}
+.kx-mark {color:var(--signal); width:34px; transform:skewX(-11deg)}
+.kx-byline {font-size:14px; padding-left:18px; border-left:1px solid var(--rule); color:var(--muted)}
+.kx-site {margin-left:auto; gap:8px; font-size:14px; font-weight:600}
+.kx-site span {color:var(--signal); font-size:18px}
+.kx-bar a:hover,.kx-panorama a:hover {color:#ff8793}
+
+/* Le scanner et les reflets restent dans le cadre. */
+.kx-panorama {
+  position:relative; isolation:isolate; display:grid; align-items:center; min-height:clamp(210px,19.5vw,268px);
+  border-radius:17px 17px 0 0; border:1px solid var(--rule); border-bottom:0;
+  background:#080b13; overflow:hidden;
+}
+.kx-panorama img {
+  position:absolute; z-index:-2; right:0; width:86%; height:100%; object-fit:cover; object-position:78% 63%;
+}
+.kx-panorama::before {
+  content:""; position:absolute; inset:0; z-index:-1;
+  background:linear-gradient(90deg,#0d101a 0%,#0d101af7 14%,#0b0e18b0 33%,transparent 59%),
+    linear-gradient(0deg,#0709119c,transparent 15%);
+}
+.kx-caption {padding:30px 0 24px clamp(24px,3vw,48px)}
+.kx-signal {
+  width:94px; height:5px; background:linear-gradient(90deg,#871321,#ff2436 27%,#fff0f2 45%,#ff2939 60%,#670914);
+  mask:repeating-linear-gradient(90deg,#000 0 10px,transparent 10px 12px);
+}
+.kx-panorama h1 {
+  margin:16px 0 10px; font:800 clamp(36px,4.2vw,62px)/1.15 var(--type);
+  letter-spacing:-.045em; text-shadow:0 3px 14px #000b;
+}
+.kx-panorama em {color:var(--signal); font-style:normal}
+.kx-panorama a {display:inline-flex; align-items:center; gap:12px; font-size:17px; color:#d5dce8}
+.kx-panorama a span {font:22px var(--mono); color:var(--signal)}
+.kx-frame .kx-mission-links {
+  display:flex; align-items:center; gap:0; margin:0; padding:6px 12px;
+  background:#131721; border:1px solid var(--rule); border-radius:0 0 16px 16px;
+}
+.kx-mission-links b {
+  color:var(--muted); font:600 12px var(--mono); letter-spacing:.1em;
+  text-transform:uppercase; margin:0 auto 0 18px;
+}
+.kx-frame .kx-mission-links a {
+  display:flex; align-items:center; justify-content:center; gap:14px; min-height:44px; padding:6px clamp(10px,1.8vw,30px);
+  border:0; color:#eff3f9; background:none; font:600 14px/1.35 "Segoe UI",system-ui,sans-serif;
+  border-radius:8px; text-align:center;
+}
+.kx-mission-links a span {color:#ff6b77; font-size:17px}
+.kx-frame .kx-mission-links a:is(:hover,:focus-visible) {background:#ffffff0c; box-shadow:none}
+
+.kx-frame .kx-units-section {padding:22px 0 30px}
+.kx-tools {justify-content:space-between; margin-bottom:15px; gap:8px}
+.kx-tools h2 {margin:0; display:flex; align-items:center; font:700 23px var(--type); letter-spacing:-.02em}
+.kx-tools h2 span {font:600 14px var(--mono); color:#ff707d; margin-left:12px}
+.kx-tools .kx-voice-controls {margin:0; flex-wrap:nowrap; min-width:0}
+.kx-tools .kx-voice-status {font:13px/1.3 "Segoe UI",system-ui,sans-serif; flex:1; color:#c9d2e0; text-align:right}
+.kx-dashboard .kx-tools .kx-voice-enable {
+  flex-shrink:0; gap:9px; color:#e7edf7; border-radius:10px; background:#141924;
+  box-shadow:none; border:1px solid #ffffff26; font:600 14px "Segoe UI",system-ui,sans-serif; min-height:44px;
+}
+.kx-tools .kx-voice-enable::before {
+  content:""; width:17px; height:16px; background:currentColor;
+  clip-path:polygon(0 40%,11% 40%,11% 60%,0 60%,0 40%,25% 40%,25% 16%,36% 16%,36% 84%,25% 84%,25% 40%,45% 40%,45% 0,56% 0,56% 100%,45% 100%,45% 40%,66% 40%,66% 25%,77% 25%,77% 75%,66% 75%,66% 40%,89% 40%,89% 33%,100% 33%,100% 67%,89% 67%,89% 40%);
+}
+.kx-tools .kx-voice-enable:is(:hover,[aria-pressed=true]) {border-color:#ff6574; color:#ff909c}
+.kx-frame .kx-grid {grid-template-columns:repeat(3,minmax(0,1fr)); gap:15px}
+.kx-grid .kx-card {
+  --wash:color-mix(in srgb,var(--tone) 10%,transparent);
+  display:flex; justify-content:flex-start; min-height:0; padding:17px 20px 10px; gap:0;
+  border:1px solid #ffffff24; border-radius:14px;
+  background:radial-gradient(ellipse at 2% 16%,var(--wash),transparent 58%),linear-gradient(125deg,#181d27,#111620);
+  box-shadow:inset 0 1px #ffffff08,0 6px 18px #0002; transform:none;
+  transition:transform .18s,border-color .18s;
+}
+.kx-grid .kx-card::before,.kx-dashboard .kx-grid .kx-card::after {content:none}
+.kx-grid a.kx-card:is(:hover,:focus-visible) {
+  border-color:var(--tone); box-shadow:0 10px 24px #0005,0 0 18px var(--wash);
+  transform:translateY(-3px); --wash:color-mix(in srgb,var(--tone) 18%,transparent);
+}
+.kx-grid .kx-card-number {font:600 12px var(--mono); color:var(--tone); text-transform:uppercase; letter-spacing:.1em}
+.kx-grid .kx-card-state {font:500 13px "Segoe UI",system-ui,sans-serif; color:#d4ddea; letter-spacing:0}
+.kx-grid .kx-card-state i {background:var(--tone); box-shadow:none; vertical-align:2px; margin-right:7px}
+.kx-identity {gap:16px; margin:15px 0 16px}
+.kx-badge {
+  flex:none; display:grid; place-items:center; width:48px; height:48px;
+  color:var(--tone); background:var(--wash); border:1px solid color-mix(in srgb,var(--tone) 40%,transparent);
+  border-radius:13px;
+}
+.kx-badge svg {width:29px; height:29px; filter:drop-shadow(0 0 9px var(--wash))}
+.kx-grid .kx-card-copy h3 {margin:0 0 4px; color:#f8fafc; font:700 clamp(16px,1.39vw,20px)/1.25 var(--type); letter-spacing:-.01em}
+.kx-grid .kx-card-copy>span {font:14px/1.4 "Segoe UI",system-ui,sans-serif; color:#bdc7d7; letter-spacing:0}
+.kx-grid .kx-card-message {margin:0 0 13px; font:14px/1.45 "Segoe UI",system-ui,sans-serif; color:#c9d2e0}
+.kx-grid .kx-card-footer {
+  margin-top:auto; padding:9px 0 0; min-height:34px; border-color:var(--rule);
+  font:600 14px/1.4 "Segoe UI",system-ui,sans-serif; color:#e8edf5; letter-spacing:0;
+}
+.kx-grid .kx-kitt-02 .kx-card-footer {color:#b4bfce; font-weight:400}
+.kx-direction {width:24px; height:24px; color:var(--tone); transition:transform .2s}
+.kx-card:is(:hover,:focus-visible) .kx-direction {transform:translateX(4px)}
+.kx-frame .kx-footer {color:var(--muted); align-items:center; flex-wrap:wrap; font:12px var(--mono)}
+.kx-frame .kx-footer a {color:inherit}
+@media (max-width:1080px) {
+  .kx-frame .kx-mission-links {justify-content:space-around}
+  .kx-mission-links b {display:none}
+  .kx-frame .kx-mission-links a {gap:8px; padding-inline:9px}
+  .kx-grid .kx-card {padding-inline:15px}
+  .kx-identity {gap:12px}
+  .kx-badge {width:40px;height:40px}
+}
+@media (max-width:950px) {
+  .kx-frame .kx-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kx-panorama img {width:100%;object-position:70% 60%}
+  .kx-panorama h1 em {display:block}
+  .kx-panorama::before {background:linear-gradient(90deg,#0b0f1a,transparent 61%)}
+}
+@media (max-width:870px) {
+  .kx-byline {display:none}
+}
+@media (max-width:790px) {
+  .kx-frame .kx-mission-links {display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:8px}
+  .kx-frame .kx-mission-links a {justify-content:space-between; background:#ffffff06; text-align:left}
+  .kx-tools {flex-wrap:wrap}
+  .kx-tools .kx-voice-controls {display:contents}
+  .kx-tools .kx-voice-status {order:3; flex-basis:100%}
+  .kx-tools .kx-voice-status:empty {display:none}
+}
+@media (max-width:650px) {
+  .kx-frame .kx-grid {grid-template-columns:1fr;gap:11px}
+  .kx-bar {height:58px; padding-right:274px; gap:6px}
+  .kx-home {gap:6px; font-size:14px; letter-spacing:.07em}
+  .kx-mark {width:25px}
+  .kx-site {font-size:13px; gap:4px}
+  .kx-panorama {min-height:clamp(190px,52vw,242px)}
+  .kx-panorama img {top:0;object-position:72% 54%; height:calc(100% - 32px)}
+  .kx-panorama::before {background:linear-gradient(0deg,#0a0c13 16%,transparent 42%),linear-gradient(90deg,#090b14 2%,transparent 65%)}
+  .kx-caption {padding:20px 16px 9px; align-self:stretch; display:flex; flex-direction:column; align-items:flex-start}
+  .kx-panorama h1 {font-size:clamp(23px,6.6vw,35px); margin:12px 0 0;line-height:1.24}
+  .kx-panorama a {margin-top:auto; font-size:14px}
+  .kx-frame .kx-mission-links a {font-size:13px; padding:8px; gap:4px}
+  .kx-tools h2 {font-size:18px}
+  .kx-tools h2 span {font-size:12px; margin-left:7px}
+  .kx-dashboard .kx-tools .kx-voice-enable {font-size:13px; padding:6px 9px}
+  .kx-frame .kx-units-section {padding-top:16px}
+  .kx-tools {margin-bottom:10px}
+  .kx-grid .kx-card {padding:14px 16px 10px}
+  .kx-identity {margin:12px 0}
+  .kx-grid .kx-card-copy h3 {font-size:17px}
+}
+@media (prefers-reduced-motion:reduce) {
+  .kx-grid a.kx-card:is(:hover,:focus-visible),.kx-card:is(:hover,:focus-visible) .kx-direction {transform:none}
+  .kx-direction {transition:none}
+}
+/* Encadrer uniquement le bouton partagé sur cette page, sans toucher à sa boîte de dialogue. */
+body > kitt-cockpit {
+  display:block; position:absolute; z-index:6; width:218px; height:0;
+  transform:translateZ(0);
+  top:80px; right:max(82px,calc((100vw - min(1216px,92vw))/2 - 22px));
+}
+@media (min-width:601px) and (max-width:650px) {
+  body > kitt-cockpit {top:75px}
+}
+@media (max-width:600px) {
+  .kx-bar {padding-right:76px}
+  body > kitt-cockpit {
+    right:4vw;
+    top:calc(58px + clamp(190px,52vw,242px) - 9px + max(16px,env(safe-area-inset-bottom)));
+  }
+  .kx-panorama a {font-size:13px;gap:6px}
+}
+@media (max-width:360px) {
+  .kx-panorama a span {display:none}
+  .kx-panorama a {font-size:12px}
+}
