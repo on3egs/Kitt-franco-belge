@@ -34,6 +34,7 @@
     env: 'prairie',
     occluders: [],
     locked: false,
+    lockedTarget: null,
     shieldT: 0,
     heat: 0.15,
     mood: 'idle',
@@ -592,7 +593,8 @@
     }
     if (G.demo && (G.phase === 'hunt' || G.phase === 'flush')) driveDemo(dt);
     const box = nearestBox();
-    G.locked = !!(box && box.dist < Math.max(box.hw, box.hh) * 1.5);
+    G.lockedTarget = box && box.dist < Math.max(box.hw, box.hh) * 1.5 ? box : null;
+    G.locked = !!G.lockedTarget;
     if (G.locked && !G.lockSaid && G.phase === 'hunt') { K.voice.say('lock', 1); K.audio.lock(); G.lockSaid = true; }
   }
 
@@ -600,11 +602,14 @@
     const unit = K.view.unit || 1;
     const pointer = K.input.pointer;
     let best = null;
-    G.actors.forEach(function (actor) {
-      if (actor.state !== 'active' || actor.occluded) return;
+    const targets = G.actors.slice();
+    if (G.protector) targets.push(G.protector);
+    targets.forEach(function (actor) {
+      if (actor.state !== 'active' || !actor.hittable || actor.occluded) return;
+      if (actor.role === 'protector' || (actor.kind === 'michael' && G.shieldT > 0)) return;
       const hb = K.rules.hitbox(actor, unit);
       const dist = Math.hypot(pointer.x - hb.cx, pointer.y - hb.cy);
-      if (!best || dist < best.dist) best = { dist: dist, hw: hb.hw, hh: hb.hh, actor: actor };
+      if (!best || dist < best.dist) best = { dist: dist, hw: hb.hw, hh: hb.hh, actor: actor, box: hb };
     });
     return best;
   }
@@ -1294,7 +1299,7 @@
         ctx.fillRect(spark.x, spark.y, 3, 3);
       });
       ctx.globalAlpha = 1;
-      if (G.state === 'play' || G.state === 'pause') K.sprites.crosshair(ctx, K.input.pointer.x, K.input.pointer.y, G.locked, G.clock);
+      if (G.state === 'play' || G.state === 'pause') K.sprites.crosshair(ctx, K.input.pointer.x, K.input.pointer.y, G.lockedTarget, G.clock);
       if (G.flash > 0) {
         ctx.fillStyle = 'rgba(255,244,220,' + (G.flash * 0.18) + ')';
         ctx.fillRect(0, 0, view.w, view.windBottom);
@@ -1375,6 +1380,17 @@
       state: 'active', hittable: true, occluded: false, emerge: 1, vx: 40, baseSpeed: 80, think: 2, hideT: 1, role: 'target'
     }];
     const hb = K.rules.hitbox(G.actors[0], K.view.unit || 1);
+    G.actors[0].hittable = true;
+    G.shieldT = 0;
+    K.input.pointer.x = hb.cx;
+    K.input.pointer.y = hb.cy;
+    check(!!nearestBox(), 'verrouillage viseur sur cible accessible');
+    G.shieldT = 0.5;
+    check(!nearestBox(), 'pas de verrouillage sur cible protégée');
+    G.shieldT = 0;
+    G.actors[0].hittable = false;
+    check(!nearestBox(), 'pas de verrouillage sur cible inaccessible');
+    G.actors[0].hittable = true;
     fireAt(hb.cx, hb.cy);
     check(G.actors[0].state === 'hit', 'tir au centre');
     check(G.ammo === 2, 'munition décrémentée');

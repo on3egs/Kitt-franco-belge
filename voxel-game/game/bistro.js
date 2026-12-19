@@ -53,7 +53,7 @@ export function createBistro(scene){
  const frameMat=mat(0xb48a45,{metalness:.68,roughness:.28}),frameDark=mat(0x241b17,{roughness:.72});
  directBox(cedricFrame,1.38,1.78,.13,0,0,-.055,frameDark);
  for(const [x,y,w,h] of [[0,.88,1.48,.12],[0,-.88,1.48,.12],[-.68,0,.12,1.65],[.68,0,.12,1.65]])directBox(cedricFrame,w,h,.16,x,y,0,frameMat);
- const portraitTexture=new THREE.TextureLoader().load('./game/assets/pour-cedric-humour.jpg');portraitTexture.colorSpace=THREE.SRGBColorSpace;
+ const portraitTexture=canvasTexture((c,w,h)=>{const g=c.createLinearGradient(0,0,w,h);g.addColorStop(0,'#273b50');g.addColorStop(1,'#111923');c.fillStyle=g;c.fillRect(0,0,w,h);c.fillStyle='#d2a74e';c.beginPath();c.arc(w/2,h*.37,h*.24,0,Math.PI*2);c.fill();c.fillStyle='#202a36';c.beginPath();c.arc(w/2,h*.43,h*.17,0,Math.PI*2);c.fill();c.fillStyle='#e2b58b';c.fillRect(w*.35,h*.32,w*.3,h*.24);c.fillStyle='#332923';c.fillRect(w*.34,h*.29,w*.32,h*.065);c.fillStyle='#b63248';c.fillRect(w*.27,h*.67,w*.46,h*.23);c.fillStyle='#f0d99e';c.textAlign='center';c.font='bold 30px monospace';c.fillText('CÉDRIC',w/2,h*.88)},512,640);
  const portrait=new THREE.Mesh(new THREE.PlaneGeometry(1.22,1.58),new THREE.MeshBasicMaterial({map:portraitTexture,side:THREE.DoubleSide}));portrait.position.z=.045;cedricFrame.add(portrait);
  const plaque=panel(signTexture('CADEAU DE CÉDRIC','POUR MANIX · LE GAULOIS BELGE','#f2d17b','#281c18'),1.5,.34,3.25,1.98,-7.32);
  // Machine à café, groupe, tasses et trois robinets chromés.

@@ -1515,7 +1515,7 @@ function buildLevel(level, offsetX, opsOverride) {
         closed:true, closureLength, length:RacerTracks.distance(trackLine), scenery,
         checkpoints: checkpoints,
         finish: finishZone,
-        spawn: { x: offsetX, y: 1.0, z: 5, yaw: 0 },
+        spawn: { x: offsetX, y: 1.0, z: 18, yaw: 0 },
         group: lvlGroup,
         bodies: currentLevelBodies,
         turboPickups: levelTurboPickups,

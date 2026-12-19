@@ -1,5 +1,11 @@
 # Changelog — KADIJA K4000
 
+## 1.3.2 — 2026-12-19
+
+- Verrouillage du viseur aligné sur les cibles réellement touchables : une cible qui émerge, fuit ou reste protégée ne déclenche plus de faux signal.
+- À l’acquisition, des repères encadrent la cible et sa classe de vitesse apparaît dans la couleur du réticule pour faciliter le suivi.
+- Les URL des scripts modifiés sont versionnées pour forcer le rechargement du viseur.
+
 ## 1.1.0 — 2026-12-02
 
 - Voix de Guy Chapelier intégrée dans `audio/guy/`. Les répliques sont des fichiers WAV déjà synthétisés avec le modèle du K-4000. Le jeu les lit tout seul, sans appel réseau.

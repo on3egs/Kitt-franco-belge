@@ -1,5 +1,11 @@
 const assert = require('assert');
-const rules = require('../js/rules.js');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const source = fs.readFileSync(path.join(__dirname, '../js/rules.js'), 'utf8');
+const sandbox = { window: { KADIJA: {} }, globalThis: {} };
+vm.runInNewContext(source, sandbox, { filename: 'rules.js' });
+const rules = sandbox.window.KADIJA.rules;
 
 assert.strictEqual(rules.passLine(1), 6);
 assert.strictEqual(rules.passLine(10), 6);

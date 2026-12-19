@@ -275,12 +275,14 @@
     ctx.restore();
   }
 
-  function crosshair(ctx, x, y, locked, time) {
+  function crosshair(ctx, x, y, target, time) {
+    const locked = !!target;
     const r = locked ? 16 : 22;
+    const color = locked ? (C.classColor[target.actor.klass] || '#ff2a2a') : '#ff9a1f';
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(locked ? time * 2.2 : 0);
-    ctx.strokeStyle = locked ? '#ff2a2a' : '#ff9a1f';
+    ctx.strokeStyle = color;
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(0, 0, r, 0.3, Math.PI * 2 - 0.3);
@@ -295,9 +297,31 @@
     ctx.moveTo(0, r + 8);
     ctx.lineTo(0, r - 2);
     ctx.stroke();
-    ctx.fillStyle = locked ? '#ff2a2a' : '#ffe14a';
+    ctx.fillStyle = locked ? color : '#ffe14a';
     ctx.fillRect(-1.5, -1.5, 3, 3);
     ctx.restore();
+    if (locked && target.box) {
+      const box = target.box;
+      const halfW = Math.max(12, box.hw + 7);
+      const halfH = Math.max(18, box.hh + 7);
+      const arm = Math.min(12, halfW * 0.28, halfH * 0.22);
+      ctx.save();
+      ctx.setLineDash([]);
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(box.cx-halfW,box.cy-halfH+arm);ctx.lineTo(box.cx-halfW,box.cy-halfH);ctx.lineTo(box.cx-halfW+arm,box.cy-halfH);
+      ctx.moveTo(box.cx+halfW-arm,box.cy-halfH);ctx.lineTo(box.cx+halfW,box.cy-halfH);ctx.lineTo(box.cx+halfW,box.cy-halfH+arm);
+      ctx.moveTo(box.cx+halfW,box.cy+halfH-arm);ctx.lineTo(box.cx+halfW,box.cy+halfH);ctx.lineTo(box.cx+halfW-arm,box.cy+halfH);
+      ctx.moveTo(box.cx-halfW+arm,box.cy+halfH);ctx.lineTo(box.cx-halfW,box.cy+halfH);ctx.lineTo(box.cx-halfW,box.cy+halfH-arm);
+      ctx.stroke();
+      ctx.font = '700 11px ' + U.MONO;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillStyle = color;
+      ctx.fillText((C.className[target.actor.klass] || 'CIBLE') + '  ·  VERROUILLÉ',box.cx,box.cy-halfH-5);
+      ctx.restore();
+    }
   }
 
   function laser(ctx, beam) {

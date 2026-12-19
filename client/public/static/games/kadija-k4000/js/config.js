@@ -3,7 +3,7 @@
   K.config = {
     id: 'kadija-k4000',
     title: 'KADIJA K4000',
-    version: '1.1.0',
+    version: '1.3.2',
     storageKey: 'kadija-k4000-v1',
     designW: 1280,
     designH: 720,

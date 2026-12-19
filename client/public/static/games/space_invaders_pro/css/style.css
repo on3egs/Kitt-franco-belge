@@ -1707,6 +1707,9 @@ body[data-jetson="pascal"] .logo-text {
   #mobile-game-controls{gap:7px!important;justify-content:space-between!important}
 }
 .pilot-bark{position:relative;margin:8px auto;padding:10px 14px;width:max-content;max-width:90vw;border:1px solid #ffd15a;border-radius:999px;background:linear-gradient(90deg,rgba(70,22,6,.96),rgba(18,14,26,.96));color:#fff4b0;font:800 11px ui-monospace,monospace;letter-spacing:.05em;text-shadow:0 0 10px #ffb52e;box-shadow:0 0 24px #ff7b2e66;animation:bark-pop .2s ease-out}
+.notification-container{top:max(72px,13vh);width:min(92vw,600px);transform:translateX(-50%);align-items:center;gap:.55rem}
+.notification{box-sizing:border-box;max-width:100%;padding:.65rem 1rem;font-size:clamp(.8rem,1.3vw,1.05rem);line-height:1.35}
+.pilot-bark{box-sizing:border-box;width:fit-content;max-width:100%;margin:.35rem auto;padding:8px 12px;border-radius:14px;font-size:clamp(10px,1vw,12px);line-height:1.35;text-wrap:balance}
 @keyframes bark-pop{from{opacity:0;transform:translateY(8px) scale(.92)}to{opacity:1;transform:none}}
 
 /* Keep the pause dialog above the immersive play surface. */
