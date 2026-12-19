@@ -5031,6 +5031,7 @@ function updateRace(dt) {
         const heading = Math.atan2(forward.x, forward.z);
         const err = wrapAngle(desiredYaw - heading);
         // Correcteur P lissé : gain modéré + rampe de braquage (évite les oscillations)
+        // Le signe positif de Cannon suit ici la rotation positive de la ligne.
         const rawSteer = clamp(err * 1.2, -0.45, 0.45);
         const maxDelta = 1.6 * dt;
         steer = lastAutoSteer + clamp(rawSteer - lastAutoSteer, -maxDelta, maxDelta);
@@ -5067,20 +5068,21 @@ function updateRace(dt) {
         if (keys['ArrowUp'] || keys['KeyW'] || mobileThrottle > 0) throttle = 1;
         if (keys['ArrowDown'] || keys['KeyS'] || mobileThrottle < 0) throttle = -1;
         let steerIn = 0;
-        if (keys['ArrowLeft'] || keys['KeyA']) steerIn += 1;
-        if (keys['ArrowRight'] || keys['KeyD']) steerIn -= 1;
+        if (keys['ArrowLeft'] || keys['KeyA']) steerIn -= 1;
+        if (keys['ArrowRight'] || keys['KeyD']) steerIn += 1;
         if (mobileControlMode === 'gyro') {
-            // Inclinaison à droite = braquage à droite; neutralisation au point d'activation.
-            const tilt = clamp((gyroGamma - gyroNeutral) / 24, -1, 1);
-            steerIn = -tilt;
+            // Une inclinaison à droite produit maintenant le même braquage
+            // qu'une pression sur la touche directionnelle droite.
+            steerIn = clamp((gyroGamma - gyroNeutral) / 24, -1, 1);
         } else {
-            if (mobileInput.left) steerIn += 1;
-            if (mobileInput.right) steerIn -= 1;
+            if (mobileInput.left) steerIn -= 1;
+            if (mobileInput.right) steerIn += 1;
         }
-        // Braquage adouci : rampe de 4.5 rad/s vers la consigne (plus saccades)
+        // Braquage progressif, mais assez prompt pour placer la voiture dans
+        // les nouveaux enchaînements sans donner un volant brusque à haute vitesse.
         const speedFactor = 1 - Math.min(speedAbs / (CONFIG.maxSpeed * 1.15), 0.60);
         const targetSteer = steerIn * CONFIG.steerMax * speedFactor;
-        const slew = 3.2 * dt;
+        const slew = 4.0 * dt;
         humanSteer += clamp(targetSteer - humanSteer, -slew, slew);
         steer = humanSteer;
     }

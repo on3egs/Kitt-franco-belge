@@ -29,7 +29,13 @@ window.RacerTracks=(()=>{
         const radius=level===10?65:level===2?58:level===7?62:level===6?46:52;
         for(let side=0;side<4;side++){
             const len=side%2?short:long;
-            if((level===5||level===6||level===9)&&side%2===0){
+            // Small elevation changes give the two opening races a more
+            // memorable road profile while preserving their closed layouts.
+            if(side===0&&level===1){
+                s(len*.46,1.8);s(len*.54,-1.8);
+            }else if(side===0&&level===2){
+                s(len*.46,-1.6);s(len*.54,1.6);
+            }else if((level===5||level===6||level===9)&&side%2===0){
                 s(len*.32,0);c(65,22,0);c(65,-44,0);c(65,22,0);s(len*.32,0);
             }else if(level===7&&side%2===0){s(len*.28,3);s(len*.44,0);s(len*.28,-3)}
             else if(level===8&&side%2===0){s(len*.4,1.7);s(len*.2,0);s(len*.4,-1.7)}
