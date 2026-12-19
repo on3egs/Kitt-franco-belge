@@ -56,7 +56,7 @@ window.RacerCars = (() => {
 
     function installPlayer(owner, wheels, env, originalRuntime, vehicle) {
         const originals=[...owner.children], wheelOriginals=wheels.map(w=>[...w.children]);
-        const models=[build(false,env),build(true,env)], damage=[];
+        const models=[StuntTransAm(T,compact,LOW_POWER_MODE),build(true,env)], damage=[];
         for(const model of models){
             owner.add(model);owner.updateMatrixWorld(true);
             const records={};
@@ -68,13 +68,18 @@ window.RacerCars = (() => {
             damage.push(records);
             model.visible=false;
         }
-        const newWheels=models[0].userData.wheels;
-        for(const model of models)for(const wheel of model.userData.wheels)wheel.parent.remove(wheel);
-        newWheels.forEach((wheel,i)=>{
-            const axleIndex=i===0?1:i===1?3:i===2?0:2;
-            wheel.position.set(0,0,0);wheel.rotation.set(0,0,-Math.PI/2);wheel.rotateY(Math.PI);wheel.visible=false;
+        // Les deux livrées ont des roues distinctes. Les axes et rayons
+        // restent ceux du véhicule physique, y compris lors du changement de pilote.
+        models.forEach((model,index)=>model.userData.wheels.forEach((wheel,i)=>{
+            wheel.removeFromParent?.();
+            if(wheel.parent)wheel.parent.remove(wheel);
+            const axleIndex=index?[1,3,0,2][i]:i;
+            wheel.position.set(0,0,0);
+            wheel.rotation.set(0,0,-Math.PI/2);
+            wheel.rotateY(index?Math.PI:wheel.userData.side*Math.PI/2);
+            wheel.visible=false;
             wheels[axleIndex].add(wheel);
-        });
+        }));
         const scanner=new T.Object3D();scanner.material=new T.MeshBasicMaterial({color:0xff202f});
         const light=new T.PointLight(0xff202f,.9,10);light.position.set(0,-.08,2.5);owner.add(light);
         const state={models,originalRuntime,active:null,damage};
@@ -84,7 +89,7 @@ window.RacerCars = (() => {
             models.forEach(model=>{model.visible=false});
             damage.forEach(parts=>Object.values(parts).forEach(p=>p.mesh.visible=false));
             wheelOriginals.forEach(children=>children.forEach(child=>child.visible=true));
-            newWheels.forEach(w=>w.visible=false);light.visible=false;state.active=null;owner.userData.legacyActive=false;
+            models.forEach(m=>m.userData.wheels.forEach(w=>w.visible=false));light.visible=false;state.active=null;owner.userData.legacyActive=false;
             return originalRuntime;
         };
         state.use=profile=>{
@@ -95,9 +100,9 @@ window.RacerCars = (() => {
             originals.forEach(child=>{child.visible=child.isSpotLight||child.type==='Object3D'});
             owner.userData.driverParts.variantGroup.visible=false;
             wheelOriginals.forEach(children=>children.forEach(child=>child.visible=false));
-            newWheels.forEach(w=>w.visible=true);model.visible=true;state.active=model;owner.userData.legacyActive=true;
+            model.userData.wheels.forEach(w=>w.visible=true);model.visible=true;state.active=model;owner.userData.legacyActive=true;
             Object.values(damage[index]).forEach(p=>p.mesh.visible=!p.detached);
-            light.visible=true;light.color.setHex(karr?0xffa40c:0xff202f);
+            light.visible=true;light.position.y=karr?-.08:-.045;light.color.setHex(karr?0xffa40c:0xff202f);
             return {scannerMesh:scanner,scannerLight:light,scannerGlowSprite:null,tailLeftMat:model.userData.tails[0].material,tailRightMat:model.userData.tails[1].material,carDamageParts:damage[index]};
         };
         state.animate=t=>state.active?.userData.updateScanner(t);

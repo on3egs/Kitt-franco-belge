@@ -17,7 +17,7 @@ assert.match(game, /<p class="credit">By Manix of KITT Franco-Belge<\/p>/, 'Le c
 assert.match(game, /K-4000 · MODE BATAILLE/, 'Le bandeau décrit le jeu plutôt que de doubler le crédit.');
 assert.equal((game.match(/\bBy Manix\b/gi) || []).length, 2, "Un credit visible et une signature vocale.");
 assert.doesNotMatch(arcade, /Affronte les vagues de blindés\. By Kyronext · By Manix\./);
-assert.match(arcade, /battle-of-tanks\/\?v=20261207-armor1/, 'Le catalogue invalide le cache de la version mise à jour.');
+assert.match(arcade, /battle-of-tanks\/\?v=20261218-armor2/, 'Le catalogue invalide le cache de la version mise à jour.');
 const fn = game.match(/  function announceStart\(\) \{[\s\S]*?\r?\n  \}\r?\n  function robotBeep/);
 assert.ok(fn, 'La fonction de synthèse vocale doit être présente.');
 const announceStart = fn[0].replace(/\r?\n  function robotBeep$/, '');

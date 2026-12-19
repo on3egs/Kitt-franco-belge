@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atelier 82 · KITT en 3D | KITT Franco-Belge</title>
+<meta name="description" content="Fais le tour de la Trans Am de K2000, prends place derrière le volant et déploie le Super Pursuit Mode dans l’Atelier 82 de Manix.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="atelier.css?v=5">
+<script defer src="panel.js?v=atelier05"></script>
+</head>
+<body>
+<header><div class="top">
+<a class="brand" href="/"><svg width="37" height="27" viewBox="0 0 42 30" aria-hidden="true"><path fill="currentColor" d="M7 1h8L8 29H0zm9 15L31 1h10L25 16l9 13H23z"/></svg>KITT <span>Franco-Belge</span></a>
+<a class="return" id="retour" href="/jeux"><span aria-hidden="true">←</span> Salle d’arcade</a>
+</div></header>
+<main>
+<section class="mast" aria-labelledby="titre"><div><h1 id="titre">ATELIER <i>82</i></h1>
+<p>Pontiac Firebird Trans Am <b> / </b> KITT</p></div>
+<div class="edition"><span class="beam" aria-hidden="true"></span>ÉDITION MANIX</div></section>
+<div class="bodywork">
+<section class="stage" aria-label="Voiture en trois dimensions">
+<div id="vue" aria-label="KITT en 3D, vue orientable"><div id="comparaison-badges" hidden aria-hidden="true"><span>Normal</span><span>SPM déployé</span></div></div>
+<div class="strip"><span id="etat" role="status">Chargement de KITT.</span><button type="button" id="charge" hidden>Réessayer</button>
+<div class="zoom"><button data-zoom=".87" aria-label="Éloigner" disabled>−</button><button data-zoom="1.15" aria-label="Rapprocher" disabled>+</button></div></div>
+<nav class="views" aria-label="Angles de vue">
+<button data-vue="threeQuarter" aria-pressed="true" disabled><svg aria-hidden="true" viewBox="0 0 48 28"><path d="M3 16l5-6 10-3 15 1 11 5 1 8-8 3-10-2-2-2-12-2-2 2-6-2zM4 15l24 3 16-4M14 11l14 2 6-4M28 18v4M9 17v-2M23 20v-3M33 20l8-2"/></svg>¾ avant</button>
+<button data-vue="front" aria-pressed="false" disabled><svg aria-hidden="true" viewBox="0 0 48 28"><path d="M4 14l5-1 5-7h20l5 7 5 1v9h-5v-2H9v2H4zM9 13h30M5 16l19 2 19-2M8 19h8m16 0h8M20 15h8"/></svg>Avant</button>
+<button data-vue="side" aria-pressed="false" disabled><svg aria-hidden="true" viewBox="0 0 48 28"><path d="M2 19v-4l13-3 8-5h8l10 5 5 1v6h-5a4 4 0 0 0-8 0H15a4 4 0 0 0-8 0zM14 12h26M30 7v5M9 19a2 2 0 1 0 4 0 2 2 0 1 0-4 0M35 19a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg>Profil</button>
+<button data-vue="aft" aria-pressed="false" disabled><svg aria-hidden="true" viewBox="0 0 48 28"><path d="M3 14l10-6 11-2 12 3 7 5v8l-18 2-6-2-1-3-9-3-2 2-4-1zM4 13l17 4 22-3M21 17v6M26 20l14-2M17 8l7 5 14-2M19 14l23-3"/></svg>¾ arrière</button>
+<button data-vue="rear" aria-pressed="false" disabled><svg aria-hidden="true" viewBox="0 0 48 28"><path d="M5 12l5-1 5-6h18l5 6 5 1v11h-5v-2H10v2H5zM5 13h38M5 18h38M9 15.5h9m12 0h9M4 10h40"/></svg>Arrière</button>
+<button data-vue="top" aria-pressed="false" disabled><svg aria-hidden="true" viewBox="0 0 48 28"><path d="M5 7l7-1h30l2 4v9l-2 3H12l-7-1-2-4v-6zM17 6l5 3v10l-5 3M29 6v16M38 6v16M7 7v14M22 14h7"/></svg>Dessus</button>
+</nav>
+</section>
+<aside aria-label="Modes de présentation"><h2><span></span>Super Pursuit Mode</h2>
+<p>Déploie le double nez, les écopes et l’aileron, puis regarde la transformation depuis le siège conducteur.</p>
+<div class="actions">
+<button id="spm" aria-pressed="false" disabled>Déployer le SPM</button>
+<button id="bord" data-vue="bord" aria-pressed="false" disabled>Ordinateur de bord</button>
+<button id="comparer" aria-controls="comparaison comparaison-badges" aria-pressed="false" disabled>Comparer normal / SPM</button>
+<button id="frein" aria-pressed="false" disabled>Volet de toit</button>
+</div>
+<p class="aide">Fais glisser la voiture pour tourner autour.</p></aside>
+</div>
+<div id="comparaison" class="comparaison-legende" hidden>
+<p>Repère les pièces mobiles en orange sur les deux vues.</p>
+<div class="comparaison-pieces" role="group" aria-label="Pièces mobiles">
+<button data-piece="all" aria-pressed="true">Toutes</button><button data-piece="nose" aria-pressed="false">Double nez</button><button data-piece="rear" aria-pressed="false">Arrière et aileron</button><button data-piece="sides" aria-pressed="false">Écopes latérales</button><button data-piece="hood" aria-pressed="false">Prise de capot</button><button data-piece="none" aria-pressed="false">Sans repère</button>
+</div></div>
+<footer><span>ATELIER 82 <b> / </b> 0.5</span> <span>Simulation 3D autonome. Aucune connexion au véhicule.</span></footer>
+</main></body></html>

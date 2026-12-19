@@ -570,6 +570,53 @@ function renderDriverSelection() {
     applyDriverVehicle(selectedDriver.id);
 }
 
+// Combiné 7 segments. Le texte de vitesse d'origine reste disponible aux
+// lecteurs d'écran et au mode compatible. Redessiner seulement si nécessaire.
+let cluster, lastClusterSpeed, lastClusterMode;
+function displaySpeed(kmh) {
+    const speed = Math.round(kmh);
+    const mode = turboActive ? 'TURBO' : spmActive ? 'S.P.M.' : 'NORMAL';
+    if (speed === lastClusterSpeed && mode === lastClusterMode) return;
+    speedEl.textContent = speed;
+    lastClusterSpeed = speed;
+    lastClusterMode = mode;
+    if (!cluster) return;
+    const c = cluster;
+    c.fillStyle = '#09090c';
+    c.fillRect(0,0,424,164);
+    c.textAlign = 'center';
+    c.font = 'bold 19px monospace';
+    c.fillStyle = '#ffcb79';
+    c.fillText('VITESSE', 290, 34);
+    c.fillStyle = '#e7e1ca';
+    c.fillText('km/h', 290, 60);
+    c.fillStyle = turboActive || spmActive ? '#ff4b32' : '#89e6b3';
+    c.fillText(mode, 290, 99);
+    const bars = [[7,0,35,7],[42,6,7,33],[42,44,7,33],[7,76,35,7],[0,44,7,33],[0,6,7,33],[7,38,35,7]];
+    const digits = [63,6,91,79,102,109,125,7,127,111];
+    c.save();
+    c.transform(1,0,-.074,1,29,21);
+    [...String(speed).padStart(3,'0')].forEach((num,i)=>{
+        bars.forEach(([x,y,w,h],j)=>{
+            c.fillStyle = (digits[num] & (1<<j)) ? '#ff492d' : '#310e0b';
+            c.fillRect(i*63+x, y, w, h);
+        });
+    });
+    c.restore();
+    // Trois colonnes centrales du modulateur, pilotées par la vitesse.
+    for(let i=-1;i<=1;i++)for(let j=-5;j<=5;j++){
+        const level = Math.min(5,1+speed/48) - Math.abs(i)*1.6;
+        c.fillStyle = Math.abs(j)<=level ? '#ff3226' : '#331411';
+        c.fillRect(378+i*12,60+j*8,9,6);
+    }
+    for(let i=0;i<32;i++){
+        c.fillStyle = speed>=i*10 ? (i<17?'#79eea1':i<25?'#ffb32a':'#ff4126') : '#342420';
+        c.fillRect(21+12*i,123,9,16);
+    }
+    c.fillStyle='#ab9f92';
+    for(let i=0;i<32;i+=5)c.fillRect(24+12*i,144,2,7);
+}
+
 function renderDriverHud() {
     const badge = document.getElementById('driver-hud-badge');
     if (!badge || !selectedDriver) return;
@@ -3319,7 +3366,16 @@ function updateSPM(dt) {
     const target = spmActive ? 1 : 0;
     const reduceMotion = spmMotionQuery.matches;
     spmProgress = reduceMotion ? target : spmProgress + clamp(target-spmProgress,-dt*.72,dt*.72);
-    for (const part of spmParts) {
+    const kit=legacyCarRuntime?.active?.userData;
+    // Le kit de la Trans Am remplace les panneaux génériques, sans modifier
+    // les temps du jeu, le bonus de vitesse ni les autres véhicules.
+    if (kit?.deploy) {
+        kit.deploy(spmProgress,kit.braking);
+        for (const part of spmParts) {
+            part.mesh.visible=false;
+            part.last=-1;
+        }
+    } else for (const part of spmParts) {
         const phase = clamp((spmProgress-part.start)/(part.end-part.start),0,1);
         if (phase === part.last) continue;
         part.last = phase;
@@ -3963,6 +4019,12 @@ function beginRace(level) {
     scannerTimer = 0;
     flipTimer = 0;
     displayedSpeed = 0;
+    const instrument = document.getElementById('knight-cluster');
+    cluster = instrument.getContext('2d');
+    instrument.hidden = !cluster;
+    lastClusterSpeed = null;
+    displaySpeed(0);
+    distanceEl = document.getElementById('driver-distance');
     stuckTimer = 0;
     stuckCheckTimer = 0;
     stuckNoMoveCount = 0;
@@ -4916,7 +4978,7 @@ function updateRace(dt) {
         // HUD + caméra + son pendant la boucle, puis on saute les contrôles normaux
         raceTime = raceElapsedBeforeLap + Math.max(0, Date.now() - raceLapStartTime) / 1000;
         timerEl.textContent = formatTime(raceTime);
-        speedEl.textContent = Math.round(loopSpeed * 3.6);
+        displaySpeed(loopSpeed * 3.6);
         updateChaseCamera(dt);
         updateEngineSound(loopSpeed * 3.6, 1);
         return;
@@ -5129,6 +5191,7 @@ function updateRace(dt) {
 
     // Feux de freinage
     const brakingLights = braking || throttle < 0 || (throttle === 0 && speedAbs > 2);
+    if (legacyCarRuntime?.active) legacyCarRuntime.active.userData.braking=braking;
     tailLeftMat.color.setHex(brakingLights ? 0xff2222 : 0x990000);
     tailRightMat.color.setHex(brakingLights ? 0xff2222 : 0x990000);
 
@@ -5252,7 +5315,7 @@ function updateRace(dt) {
     // --- Chrono ---
     raceTime = raceElapsedBeforeLap + Math.max(0, Date.now() - raceLapStartTime) / 1000;
     displayedSpeed += (kmh - displayedSpeed) * Math.min(1, dt * 8);
-    speedEl.textContent = Math.round(displayedSpeed);
+    displaySpeed(displayedSpeed);
     updateDriverTelemetry();
     timerEl.textContent = formatTime(raceTime);
     checkpointEl.textContent = Math.min(nextCp, checkpoints.length) + '/' + checkpoints.length;
@@ -5458,6 +5521,7 @@ function updateScannerVisual(dt) {
     if (!scannerMesh || !scannerLight) return;
     const t = clock.elapsedTime;
     legacyCarRuntime?.animate(t);
+    legacyCarRuntime?.active?.userData.instruments?.(inLoop?loopSpeed*3.6:displayedSpeed,spmActive);
     if (scannerTimer > 0) {
         scannerTimer -= dt;
         scannerMesh.position.x = Math.sin(t * 7) * 0.66;
