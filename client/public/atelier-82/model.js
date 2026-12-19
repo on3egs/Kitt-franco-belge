@@ -60,7 +60,8 @@ root.KyronextOrbitModel=function(T){
  const wheels=[-1.37,1.35],R=.353,A=.397;
  function arch(z){const d=Math.min(...wheels.map(a=>abs(a-z)));return d<A?R+Math.sqrt(A*A-d*d):mix(R,.274,Math.min(1,(d-A)*45))}
  function sx(y,z){const a=shoulder(z)-y;return w(z)-.028*Math.exp(-Math.max(0,a)*25)-.058*Math.pow(Math.max(0,(.565-y)/.31),1.5)+.008*Math.cos((y-.56)*13)}
- function surface(x,z){const t=abs(x)/w(z);return deck(z)+(shoulder(z)-deck(z))*t*t-.011*t*t+.012*Math.exp(-Math.pow((t-.79)*11,2))-.023*Math.pow(t,18)}
+ function smoothstep(a,b,x){const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)}
+ function surface(x,z){const t=abs(x)/w(z),hood=smoothstep(.708,.93,z)*(1-smoothstep(2.07,2.29,z));const shoulderRidge=.012*Math.exp(-Math.pow((t-.79)*11,2))*(1-hood);return deck(z)+(shoulder(z)-deck(z))*Math.pow(t,2+hood)-.011*t*t+shoulderRidge-.023*Math.pow(t,18)}
  for(const [lo,hi,width] of [[-2.34,-.81,0],[-.81,.708,.81],[.708,2.39,0]]){
   for(const s of [-1,1])grid(G,black,64,24,(u,v)=>{const z=mix(lo,hi,u),x=s*mix(width,sx(shoulder(z),z),v);return [x,surface(x,z),z]});
  }
@@ -157,7 +158,7 @@ root.KyronextOrbitModel=function(T){
  box(G,shade,0,.91,-1.315,1.34,.056,1.05);
  // Continuous transverse sections. Each row gives half width, centre height,
  // rise at the outer corner, centre depth, sweep and scanner recess.
- function mould(parent,mat,rows,round=.056){
+ function mould(parent,mat,rows,round=.056,scannerY=null){
   const rowsAt=rows.map((r,i)=>[i,...r]);
   function sample(u,t){
    const a=u*(rows.length-1),f=k=>interp(rowsAt,a,k);
@@ -165,10 +166,20 @@ root.KyronextOrbitModel=function(T){
    const sweep=(Math.sqrt(q*q+.005)-.071)*.989+.079*q*q;
    const pad=1-Math.min(1,Math.max(0,(abs(x)-.217-.061*f(6))/.036));
    return [x,f(2)+f(3)*q**1.42-round*(roll*.15+edge*.16)-.013*f(6)*pad,
-           f(4)-f(5)*sweep-round*(.37*roll+.63*edge)-f(6)*pad*.044]
+           f(4)-f(5)*sweep-round*(.37*roll+.63*edge)-f(6)*pad*.066]
   }
   const n=(rows.length-1)*4;
-  grid(parent,mat,n,86,(u,v)=>sample(u,2*v-1));
+  if(scannerY===null)grid(parent,mat,n,86,(u,v)=>sample(u,2*v-1));
+  else{
+   const k=86,points=[],indices=[];
+   for(let i=0;i<=n;i++)for(let j=0;j<=k;j++)points.push(...sample(i/n,2*j/k-1));
+   for(let i=0;i<n;i++)for(let j=0;j<k;j++){
+    const u=(i+.5)/n,v=2*(j+.5)/k-1,[x,y]=sample(u,v),recess=interp(rowsAt,u,6);
+    const opening=recess>.35&&abs(x)<.312&&abs(y-scannerY)<.044;
+    if(!opening){let a=i*(k+1)+j,b=a+k+1;indices.push(a,b,a+1,a+1,b,b+1)}
+   }
+   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(points,3));geo.setIndex(indices);geo.computeVertexNormals();add(parent,geo,mat)
+  }
   for(const s of [-1,1]){
    const centre=sample(.48,s);
    const root=[s*(abs(centre[0])-.044),rows.reduce((n,r)=>n+r[1],0)/rows.length,rows.reduce((n,r)=>n+r[3]-r[4],0)/rows.length-round];
@@ -184,15 +195,18 @@ root.KyronextOrbitModel=function(T){
   [.885,.473,.01,2.49,.16,.05],[.86,.453,0,2.456,.159,0],
   [.851,.325,.012,2.394,.147,0],[.856,.293,.006,2.245,.037,0],
   [.862,.299,.001,2.043,.009,0]
- ]);
- function scanner(p,y,z){
-  box(p,joint,0,y,z,.603,.068,.037);
+ ],.056,.536);
+ function scanner(p,y,noseZ,halfWidth=.91,curveDepth=.16,recess=.02){
+  const sweep=q=>(Math.sqrt(q*q+.005)-.071)*.989+.079*q*q;
+  const derivative=q=>q/Math.sqrt(q*q+.005)*.989+.158*q;
   for(let i=0;i<8;i++){
-   box(p,solid([0x95000a,0xc6000e,0xef0710,0xff1921,0xff3033,0xff0b13,0xde0008,0x9a0007][i]),(i-3.5)*.067,y,z+.021,.061,.038,.01);
-   box(p,solid(0xff5351),(i-3.5)*.067,y+.005,z+.028,.052,.006,.002)
+   const x=(i-3.5)*.067,q=Math.abs(x)/halfWidth,faceZ=noseZ-curveDepth*sweep(q)-recess,angle=Math.sign(x)*Math.atan(curveDepth*derivative(q)/halfWidth);
+   const backing=box(p,joint,x,y,faceZ-.0185,.078,.068,.037);backing.rotation.y=angle;
+   const cell=box(p,solid([0x95000a,0xc6000e,0xef0710,0xff1921,0xff3033,0xff0b13,0xde0008,0x9a0007][i]),x,y,faceZ-.005,.061,.038,.01);cell.rotation.y=angle;cell.renderOrder=12;cell.material.depthTest=false;cell.material.depthWrite=false;
+   const highlight=box(p,solid(0xff5351),x,y+.005,faceZ-.002,.052,.006,.002);highlight.rotation.y=angle;highlight.renderOrder=13;highlight.material.depthTest=false;highlight.material.depthWrite=false
   }
  }
- scanner(front,.536,2.461);
+ scanner(front,.536,2.49,.89,.185,.02);
  function lamps(p,z,y){
   for(const s of [-1,1]){
    const tray=group(p,'Fog lamps');tray.position.set(s*.495,y,z-.074);tray.rotation.y=s*.154;
@@ -237,7 +251,7 @@ root.KyronextOrbitModel=function(T){
   [.932,.664,.046,2.742,.198,.12],[.916,.654,.044,2.724,.19,0],
   [.895,.655,.034,2.533,.129,0],[.879,.602,.021,2.29,.052,0],
   [.873,.606,.008,2.153,.024,0],[.84,.719,.004,1.895,.016,0]
- ],.046);
+ ],.046,.803);
  box(airdam,joint,0,.487,2.195,1.74,.4,.085);
  grid(airdam,joint,42,5,(u,v)=>[(2*u-1)*.882,.553+.142*v,2.421-.1*Math.abs(2*u-1)]);
  for(const s of [-1,1]){
@@ -253,8 +267,8 @@ root.KyronextOrbitModel=function(T){
   grid(airdam,black,8,7,(u,v)=>[s*(.914-.152*u),.583+.023*v,2.392-.145*v]);
 
  }
- const inset=group(prow,'Scanner');inset.position.set(0,.788,2.575);inset.rotation.x=-.65;
- box(inset,joint,0,0,0,.59,.081,.031);scanner(inset,0,.015);
+ const inset=group(prow,'Scanner');inset.position.set(0,.788,2.546);inset.rotation.x=-.65;
+ scanner(inset,0,0,.93,.198/Math.cos(.65),.025);
  for(let s of [-1,1]){
   path(prow,trim,.008,[[s*.294,.814,2.568],[s*.258,.746,2.669],[s*.22,.665,2.721]]);
   const brace=box(airdam,black,s*.624,.607,2.491,.018,.248,.058);brace.rotation.x=-.15;
@@ -290,7 +304,7 @@ root.KyronextOrbitModel=function(T){
  chin(airdam,2.728,.281,.925);
  // The normal Turbo hood and the raised SPM intake share a swept footprint.
  const scoop=(u,v,lift)=>{
-  const span=.068+.479*(v*v*(3-2*v))+.028*v,x=.225+(u-.5)*span,z=2.009-1.162*v;
+  const span=.068+.479*(v*v*(3-2*v))+.028*v,xPassenger=mix(.259,-.0625,v),xDriver=.225+.5*span,x=mix(xPassenger,xDriver,u),z=2.009-1.162*v;
   const height=.031*v+.003*sin(pi*v)+lift*(.163*v-.043*sin(pi*v));
   return [x,surface(x,z)+.004+height*(.703+.297*(1-(2*u-1)**4)),z]
  };

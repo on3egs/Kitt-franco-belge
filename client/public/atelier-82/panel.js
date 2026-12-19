@@ -10,7 +10,7 @@ frein.addEventListener('click',()=>{
 });
 let comparing=false;
 const viewButtons=[...document.querySelectorAll('[data-vue], [data-zoom]')];
-const scripts=['three-r159.min.js','bord.js','model.js','viewer.js'].map(file=>file+'?v=atelier05');
+const scripts=['three-r159.min.js','bord.js','model.js','viewer.js'].map(file=>file+'?v=atelier06');
 const loaded=new Set();
 let player,loading=false,gone=false;
 // A deep link may start only this local Three.js demonstration, never hardware.
