@@ -1,0 +1,53 @@
+:root{color-scheme:dark;font:1rem system-ui;color:#fff4e3;background:#080b10}
+body{margin:0}main{max-width:65rem;margin:auto;padding:clamp(.65rem,2vw,2rem)}
+h1{margin:.25rem 0;font-size:clamp(1.6rem,6vw,2.7rem);letter-spacing:.07em;color:#ffbe66}h1 span{color:#fff4e3}
+header p,.aide{color:#decab1}#vue{height:clamp(15rem,51svh,32rem);position:relative;overflow:hidden;border:1px solid #794e2e;border-radius:.9rem;background:radial-gradient(ellipse at 50% 45%,#202e3a 0,#0a0e14 65%)}#vue canvas{width:100%;height:100%;display:block;touch-action:none}
+nav{display:flex;gap:.45rem;flex-wrap:wrap}button{background:#211b16;color:#fff4e3;border:1px solid #9a6a44;border-radius:.45rem;min-height:44px;padding:.55rem .8rem;cursor:pointer;font:inherit;font-weight:650}button[aria-pressed=true],#charge{background:#ffbe66;color:#22160b}button:disabled{opacity:.5;cursor:default}button:focus-visible{outline:2px solid #ffd4a2;outline-offset:3px}
+
+.retour{display:inline-flex;align-items:center;min-height:44px;color:#ffda99;font-weight:650} .retour:focus-visible{outline:2px solid #ffd4a2;outline-offset:3px}
+
+#vue.en-comparaison{height:clamp(17rem,54svh,32rem)}
+#vue.en-comparaison.comparaison-empilee{height:clamp(25rem,69svh,42rem)}
+#comparaison-badges[hidden],.comparaison-legende[hidden]{display:none}
+#comparaison-badges{position:absolute;inset:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));pointer-events:none;z-index:1}
+#comparaison-badges span{box-sizing:border-box;padding:.55rem .65rem;color:#ffe0a6;font:750 clamp(.73rem,2.4vw,.9rem)/1.2 system-ui;background:linear-gradient(#0b1019d9,transparent);text-shadow:0 1px 5px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#comparaison-badges span+span{border-left:1px solid #794e2e}
+.comparaison-empilee #comparaison-badges{grid-template-columns:1fr;grid-template-rows:repeat(2,minmax(0,1fr))}
+.comparaison-empilee #comparaison-badges span+span{border-left:0;border-top:1px solid #794e2e}
+.comparaison-legende{padding:.45rem .8rem .7rem;border:1px solid #674c31;margin:.8rem 0;border-radius:.75rem;background:#1a1613;color:#fff4e3}
+.comparaison-legende p{margin:.25rem 0 .6rem;color:#f1ddbd}
+.comparaison-pieces{display:flex;flex-wrap:wrap;gap:.45rem}
+.comparaison-pieces button[aria-pressed=true]{background:#ffbe66;color:#22160b}
+
+/* Mise en page de l'atelier 0.5 */
+:root{background:#0b0e13;color:#f3f4f6}
+body{background:radial-gradient(ellipse 75% 37rem at 50% 3rem,#19212b,transparent)}
+main{padding-top:clamp(.65rem,2svh,1.65rem)}
+h1{font-weight:850;font-style:italic;letter-spacing:.04em}
+h1 span{color:#f7f7f8}
+header p,.aide{color:#bcc5d0;font-size:.95rem;margin:.5rem 0 1rem}
+#vue{border:1px solid #48505b;background:radial-gradient(ellipse at 50% 43%,#354353,#121922 68%,#0b1118);box-shadow:0 12px 35px #0305094d}
+#vue canvas{cursor:grab}
+#vue canvas:active{cursor:grabbing}
+#vue.au-volant{background:linear-gradient(#3c4e60,#13191f 30%)}
+#etat{display:flex;align-items:center;font-size:.96rem;font-weight:600;gap:.625rem;margin:.77rem .08rem;color:#ffe0a6}
+#etat::before{content:"";width:2.1rem;height:.36rem;border-radius:.1rem;background:repeating-linear-gradient(90deg,#ff454f 0 14%,#521f25 14% 17%);box-shadow:0 0 .65rem #f63a454f}
+nav{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.5rem}
+button{color:#e1e6ec;background:#1a222e;border-color:#404c59;font-size:.95rem;font-weight:600;padding:.5rem .3rem;border-radius:.52rem}
+button:not(:disabled):hover{border-color:#ffbe66;box-shadow:0 0 0 1px #ffbe66}
+nav button[id]{grid-column:span 2}
+nav .division{display:none}
+#charge{grid-column:1/-1}
+#spm,#bord{border-color:#c58d49;color:#ffcc87;background:#2c231b}
+#spm[aria-pressed=true],#bord[aria-pressed=true],button[aria-pressed=true]{color:#24180b;background:#ffbe66;border-color:#ffbe66}
+.aide{margin-top:1rem}
+.retour{font-size:.92rem;color:#ffdca1}
+.retour:not([href]){color:#9ba9b7;font-weight:400}
+.comparaison-pieces button{padding-inline:.75rem}
+@media(max-width:54rem){
+ nav{grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem}
+ button{font-size:clamp(.8rem,3.55vw,.94rem)}
+ header p{margin-bottom:.75rem}
+ #vue:not(.en-comparaison){height:clamp(14.5rem,47svh,28rem)}
+}
+@media(max-width:21rem){nav{grid-template-columns:repeat(2,minmax(0,1fr))}}

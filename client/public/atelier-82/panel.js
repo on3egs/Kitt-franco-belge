@@ -10,7 +10,7 @@ frein.addEventListener('click',()=>{
 });
 let comparing=false;
 const viewButtons=[...document.querySelectorAll('[data-vue], [data-zoom]')];
-const scripts=['three-r159.min.js','bord.js','model.js','viewer.js'].map(file=>file+'?v=atelier06');
+const scripts=['three-r159.min.js','bord.js','model.js','viewer.js'].map(file=>file+'?v=atelier081');
 const loaded=new Set();
 let player,loading=false,gone=false;
 // A deep link may start only this local Three.js demonstration, never hardware.
@@ -56,6 +56,7 @@ let exterior='threeQuarter';
 function view(key){
  if(key==='bord'&&bordButton.getAttribute('aria-pressed')==='true')key=exterior;
  const inside=key==='bord';
+ bordButton.setAttribute('aria-pressed',String(inside));
  if(!inside)exterior=key;
  for(const b of viewButtons)if(b.dataset.vue)b.setAttribute('aria-pressed',String(b.dataset.vue===key));
  aide.textContent=inside?'Fais glisser la vue pour regarder autour du volant. Les valeurs sont simulées.':exteriorHint;

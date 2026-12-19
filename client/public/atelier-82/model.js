@@ -61,7 +61,7 @@ root.KyronextOrbitModel=function(T){
  function arch(z){const d=Math.min(...wheels.map(a=>abs(a-z)));return d<A?R+Math.sqrt(A*A-d*d):mix(R,.274,Math.min(1,(d-A)*45))}
  function sx(y,z){const a=shoulder(z)-y;return w(z)-.028*Math.exp(-Math.max(0,a)*25)-.058*Math.pow(Math.max(0,(.565-y)/.31),1.5)+.008*Math.cos((y-.56)*13)}
  function smoothstep(a,b,x){const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)}
- function surface(x,z){const t=abs(x)/w(z),hood=smoothstep(.708,.93,z)*(1-smoothstep(2.07,2.29,z));const shoulderRidge=.012*Math.exp(-Math.pow((t-.79)*11,2))*(1-hood);return deck(z)+(shoulder(z)-deck(z))*Math.pow(t,2+hood)-.011*t*t+shoulderRidge-.023*Math.pow(t,18)}
+ function surface(x,z){const t=abs(x)/w(z),hood=smoothstep(.708,.93,z)*(1-smoothstep(2.07,2.29,z));return deck(z)+(shoulder(z)-deck(z))*Math.pow(t,2+5*hood)-.011*t*t-.023*Math.pow(t,18)}
  for(const [lo,hi,width] of [[-2.34,-.81,0],[-.81,.708,.81],[.708,2.39,0]]){
   for(const s of [-1,1])grid(G,black,64,24,(u,v)=>{const z=mix(lo,hi,u),x=s*mix(width,sx(shoulder(z),z),v);return [x,surface(x,z),z]});
  }
@@ -234,7 +234,22 @@ root.KyronextOrbitModel=function(T){
   ];
   mould(parent,black,rows,.048)
  }
- chin(front,2.501,.247,.912);
+ chin(front,2.501,.247,.912); // Low central bumper prow beneath the scanner, kept between the headlamp blocks.
+ // A pair of shallow faceted surfaces rises from the fascia and tapers to a low center point.
+ const noseProfile=[[.325,.851,2.394,.147],[.453,.86,2.456,.159],[.473,.885,2.49,.16],[.51,.894,2.478,.179]];
+ const noseZ=(y,x)=>{
+  const width=interp(noseProfile,y,1),q=Math.abs(x)/width;
+  const sweep=(Math.sqrt(q*q+.005)-.071)*.989+.079*q*q;
+  const roll=q**18,edge=q**36;
+  return interp(noseProfile,y,2)-interp(noseProfile,y,3)*sweep-.056*(.37*roll+.63*edge)
+ };
+ const centerProw=(u,v,s)=>{
+  const y=.473-.151*v,half=.276*Math.pow(Math.max(0,1-v),.92),x=s*half*u;
+  const rise=.078*smoothstep(0,.18,v)*Math.pow(1-u,.82);
+  return [x,y,noseZ(y,x)+rise]
+ };
+ for(const s of [-1,1])grid(front,black,20,24,(u,v)=>centerProw(u,v,s));
+ path(front,trim,.0025,seq(16,v=>centerProw(0,v,1).map((x,i)=>i===0?0:x)));
  for(const s of [-1,1]){
   // Return of the normal chin around the corner lamp.
   grid(front,black,15,14,(u,v)=>{
@@ -265,7 +280,7 @@ root.KyronextOrbitModel=function(T){
   });
   grid(airdam,black,8,7,(u,v)=>[s*(.865-.108*u+.017*v),.579+.114*v,2.392+.055*v-.031*u]);
   grid(airdam,black,8,7,(u,v)=>[s*(.914-.152*u),.583+.023*v,2.392-.145*v]);
-
+  
  }
  const inset=group(prow,'Scanner');inset.position.set(0,.788,2.546);inset.rotation.x=-.65;
  scanner(inset,0,0,.93,.198/Math.cos(.65),.025);
@@ -304,7 +319,7 @@ root.KyronextOrbitModel=function(T){
  chin(airdam,2.728,.281,.925);
  // The normal Turbo hood and the raised SPM intake share a swept footprint.
  const scoop=(u,v,lift)=>{
-  const span=.068+.479*(v*v*(3-2*v))+.028*v,xPassenger=mix(.259,-.0625,v),xDriver=.225+.5*span,x=mix(xPassenger,xDriver,u),z=2.009-1.162*v;
+  const span=.068+.479*(v*v*(3-2*v))+.028*v,xPassenger=mix(.259,-.0625,v),xDriver=.225+.5*span,x=mix(xPassenger,xDriver,u)-.259*(1-v),z=2.34-1.493*v;
   const height=.031*v+.003*sin(pi*v)+lift*(.163*v-.043*sin(pi*v));
   return [x,surface(x,z)+.004+height*(.703+.297*(1-(2*u-1)**4)),z]
  };
@@ -392,7 +407,7 @@ root.KyronextOrbitModel=function(T){
   grid(brake,red,16,2,(u,v)=>[
    s*(.418+.013*Math.sin(Math.PI*u)),.231-.462*u,-.073+.165*v-.029*Math.sin(Math.PI*u)
   ]);
-
+  
   box(brake,darkRed,s*.421,-.123,.07,.008,.031,.065);
   // Louver pattern wraps the two creases of each flank and the C-pillar.
   const slider=group(side,'Écopes');slides.push([slider,s]);
@@ -445,3 +460,4 @@ root.KyronextOrbitModel=function(T){
  animate(0);return {group:G,parts,animate,bord}
 };
 })(globalThis);
+
