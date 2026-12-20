@@ -62,8 +62,8 @@ root.makeKyronextOrbit=function(T,host,theme,onUpdate,preferReduced){
    shadow.visible=false;
    const tight=camera.aspect<1.17;
    camera.position.set(.366-(tight?.001:.157),1.166,-.324);
-   camera.lookAt(.366-(tight?.001:.185)-look,.844+tilt,.282);
-   camera.fov=360/Math.PI*Math.atan(Math.max(.478,(tight?.597:.799)/camera.aspect)/scale);
+   camera.lookAt(.366-(tight?.001:.185)-look,.797+tilt,.282);
+   camera.fov=360/Math.PI*Math.atan(Math.max(.514,(tight?.614:.855)/camera.aspect)/scale);
    camera.updateProjectionMatrix();return
   }
   const a=Math.abs(Math.sin(yaw)),q=Math.cos(pitch);

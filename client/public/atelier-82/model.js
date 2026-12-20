@@ -1,6 +1,6 @@
 (function(root){
 'use strict';
-// Atelier 82 · 0.5. X transverse, Y up, +Z nose. Profile landmarks scaled from view 09.
+// Atelier 82 · 0.8.3 extérieur. X transverse, Y up, +Z nose. Profile landmarks scaled from view 09.
 root.KyronextOrbitModel=function(T){
  const group=(p,name)=>{let g=new T.Group();g.name=name;if(p)p.add(g);return g};
  const G=group(null,'Trans Am / 82'), parts={};
@@ -56,7 +56,7 @@ root.KyronextOrbitModel=function(T){
  }
  const wallMap=new T.CanvasTexture(sidewall);wallMap.colorSpace=T.SRGBColorSpace;
  const letters=new T.MeshBasicMaterial({map:wallMap,alphaTest:.38,toneMapped:false});
- const alloys=paint(0x484648,.3,.67), bright=paint(0xdcdad4,.24,.31);
+ const alloys=paint(0x343338,.30,.68), bright=paint(0xdddcd5,.24,.30), anodised=paint(0xc3bfc0,.235,.73), satin=paint(0x74767a,.36,.38);
  const wheels=[-1.37,1.35],R=.353,A=.397;
  function arch(z){const d=Math.min(...wheels.map(a=>abs(a-z)));return d<A?R+Math.sqrt(A*A-d*d):mix(R,.274,Math.min(1,(d-A)*45))}
  function sx(y,z){const a=shoulder(z)-y;return w(z)-.028*Math.exp(-Math.max(0,a)*25)-.058*Math.pow(Math.max(0,(.565-y)/.31),1.5)+.008*Math.cos((y-.56)*13)}
@@ -76,15 +76,15 @@ root.KyronextOrbitModel=function(T){
    grid(wheel,rubber,64,profile.length-1,(u,v,i,j)=>[cos(u*2*pi)*profile[j][0],sin(u*2*pi)*profile[j][0],profile[j][1]]);
    const disk=(r,z,m,x=0,y=0)=>{add(wheel,new T.CylinderGeometry(r,r,.012,48),m,x,y,z).rotation.x=pi/2};
    function ring(r,t,z,m){add(wheel,new T.TorusGeometry(r,t,6,64),m,0,0,z)}
-   disk(.224,.114,chrome);disk(.209,.122,joint);ring(.216,.009,.124,bright);ring(.19,.005,.128,bright);
+   disk(.224,.114,anodised);disk(.212,.122,joint);ring(.216,.009,.124,bright);ring(.184,.0025,.128,anodised);
    for(const r of [.247,.314,.321])ring(r,.0015,.12,shade);
-   for(let i=0;i<28;i++){let a=i*pi/14;box(wheel,bright,.201*cos(a),.201*sin(a),.131,.024,.006,.005).rotation.z=a+.18}
-   oval(wheel,alloys,0,0,.128,.19,.19,.031);
+   for(let i=0;i<28;i++){let a=i*pi/14;box(wheel,anodised,.201*cos(a),.201*sin(a),.131,.019,.0043,.0035).rotation.z=a+.18}
+   oval(wheel,alloys,0,0,.127,.188,.188,.023);
    ring(.181,.002,.138,trim);
    for(const z of [-.059,-.027,0,.027,.059]){
     add(wheel,new T.TorusGeometry(.3525,.0029,5,72),joint,0,0,z)
    }
-   for(let i=0;i<5;i++){let a=i*.4*pi+pi/2;disk(.023,.155,joint,.075*cos(a),.075*sin(a))}
+   for(let i=0;i<5;i++){let a=i*.4*pi+pi/2;disk(.020,.148,joint,.075*cos(a),.075*sin(a))}
    disk(.026,.158,trim);ring(.024,.002,.164,shade);add(wheel,new T.PlaneGeometry(.663,.663),letters,0,0,.125)
   }
   grid(G,trim,36,3,(u,v)=>{const z=mix(-.955,.937,u),y=mix(.29,.54,v);return [s*(sx(y,z)+.0017),y,z]});
@@ -131,12 +131,21 @@ root.KyronextOrbitModel=function(T){
  });
  const uv=[];for(let i=0;i<=48;i++)for(let j=0;j<=4;j++)uv.push(i/48,j/4);
  stripe.geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
- grid(G,black,32,20,roof);
+ // A real central T bar, header and rails surround independent tinted glass.
+ const roofPanel=paint(0x16282d,.14,.42);
+ Object.assign(roofPanel,{transparent:true,opacity:.66,depthWrite:false,forceSinglePass:true});
+ const roofPatch=(m,u0,u1,v0,v1,dy=0,n=14,k=14)=>grid(G,m,n,k,(u,v)=>{
+  const a=roof(mix(u0,u1,u),mix(v0,v1,v));a[1]+=dy;return a
+ });
+ for(const [u0,u1,v0,v1] of [[0,1,0,.082],[0,1,.785,1],[0,.025,.082,.785],[.455,.545,.082,.785],[.975,1,.082,.785]]){
+  roofPatch(black,u0,u1,v0,v1)
+ }
  for(const s of [-1,1]){
-  const U=(s+1)/2;
-  grid(G,glass,15,10,(u,v)=>{let [x,y,z]=roof(.5+s*(.04+.442*u),.077+.71*v);return [x,y+.005,z]});
+  const U=(s+1)/2, u0=s<0?.025:.545,u1=s<0?.455:.975;
+  roofPatch(roofPanel,u0,u1,.082,.785,-.001,18,16);
   path(G,black,.021,seq(18,t=>roof(U,t)));
-  path(G,trim,.005,seq(16,t=>roof(.5+s*.04,t)));
+  for(const u of [u0,u1])path(G,trim,.0046,seq(18,t=>roof(u,mix(.082,.785,t))));
+  for(const v of [.082,.785])path(G,trim,.0048,seq(18,t=>roof(mix(u0,u1,t),v)));
   const pillar=t=>[s*mix(.833,.677,t),mix(.902,1.289,t),mix(-.794,-.756,t)];
   grid(G,glass,20,15,(u,v)=>{const a=wind(U,v),b=pillar(v);return a.map((x,i)=>mix(x,b[i],u)+(i===0?s*.018*sin(pi*u):0))});
   path(G,black,.034,seq(8,pillar));
@@ -201,9 +210,9 @@ root.KyronextOrbitModel=function(T){
   const derivative=q=>q/Math.sqrt(q*q+.005)*.989+.158*q;
   for(let i=0;i<8;i++){
    const x=(i-3.5)*.067,q=Math.abs(x)/halfWidth,faceZ=noseZ-curveDepth*sweep(q)-recess,angle=Math.sign(x)*Math.atan(curveDepth*derivative(q)/halfWidth);
-   const backing=box(p,joint,x,y,faceZ-.0185,.078,.068,.037);backing.rotation.y=angle;
-   const cell=box(p,solid([0x95000a,0xc6000e,0xef0710,0xff1921,0xff3033,0xff0b13,0xde0008,0x9a0007][i]),x,y,faceZ-.005,.061,.038,.01);cell.rotation.y=angle;cell.renderOrder=12;cell.material.depthTest=false;cell.material.depthWrite=false;
-   const highlight=box(p,solid(0xff5351),x,y+.005,faceZ-.002,.052,.006,.002);highlight.rotation.y=angle;highlight.renderOrder=13;highlight.material.depthTest=false;highlight.material.depthWrite=false
+   const backing=box(p,joint,x,y,faceZ-.028,.078,.068,.037);backing.rotation.y=angle;
+   const cell=box(p,solid([0x820009,0xbe0513,0xeb091b,0xf5262e,0xff262d,0xf1111f,0xcb0819,0x89000b][i]),x,y,faceZ+.001,.061,.032,.01);cell.rotation.y=angle;
+   const highlight=box(p,solid(0xff5351),x,y+.004,faceZ+.0071,.050,.0037,.0012);highlight.rotation.y=angle;
   }
  }
  scanner(front,.536,2.49,.89,.185,.02);
@@ -257,53 +266,49 @@ root.KyronextOrbitModel=function(T){
    return [s*(.879+.025*sin(v*pi)-.04*u**4+.015*(1-u)),y,z-.027*(1-v)]
   });
  }
- // Raised hood lip, dipped scanner pocket and the V-shaped two outer wings.
+ // SPM: upper element ends in a cut-back face. The separated lower chin and thin stays remain visible.
  mould(prow,black,[
-  [.823,.733,.002,1.889,.016,0],[.879,.787,.008,2.119,.098,0],
-  [.913,.817,.004,2.314,.122,0],[.938,.825,.008,2.453,.132,0],
+  [.916,.729,.004,2.402,.13,0],[.927,.784,.006,2.397,.127,0],
+  [.931,.820,.008,2.399,.126,0],
+  [.938,.825,.008,2.453,.132,0],
   [.947,.819,.015,2.519,.136,.11],[.956,.792,.027,2.585,.154,.95],
   [.951,.733,.044,2.675,.184,.95],[.938,.681,.048,2.733,.197,.61],
   [.932,.664,.046,2.742,.198,.12],[.916,.654,.044,2.724,.19,0],
-  [.895,.655,.034,2.533,.129,0],[.879,.602,.021,2.29,.052,0],
-  [.873,.606,.008,2.153,.024,0],[.84,.719,.004,1.895,.016,0]
+  [.895,.655,.028,2.533,.129,0],[.907,.686,.015,2.433,.130,0],
+  [.911,.713,.008,2.402,.130,0]
  ],.046,.803);
- box(airdam,joint,0,.487,2.195,1.74,.4,.085);
- grid(airdam,joint,42,5,(u,v)=>[(2*u-1)*.882,.553+.142*v,2.421-.1*Math.abs(2*u-1)]);
+ // Set the interior bulkhead well behind the split, not between the two exposed lips.
+ box(airdam,joint,0,.468,2.165,1.70,.30,.06);
+ grid(airdam,shade,32,8,(u,v)=>[(2*u-1)*.851,.561+.082*v,2.290-.073*abs(2*u-1)]);
+ // Silver filler only on each outer shoulder; open centre and support cut-outs.
  for(const s of [-1,1]){
-  grid(airdam,black,16,7,(u,v)=>{
-   const z=1.898+.389*u+.062*v;
-   return [s*(.849+.084*u+.018*Math.sin(Math.PI*v)),.724+.086*u-(.057+.164*u)*v,z]
-  });
-  grid(airdam,black,8,7,(u,v)=>{
-   const z=2.21+.182*u+.055*v;
-   return [s*(.914+.012*Math.sin(v*Math.PI)-.048*u),.568+.123*v+.009*u,z]
-  });
-  grid(airdam,black,8,7,(u,v)=>[s*(.865-.108*u+.017*v),.579+.114*v,2.392+.055*v-.031*u]);
-  grid(airdam,black,8,7,(u,v)=>[s*(.914-.152*u),.583+.023*v,2.392-.145*v]);
-  
+   grid(airdam,anodised,18,4,(u,v)=>{
+     const x=s*mix(.459,.886,u), taper=.019+.011*sin(u*pi);
+     return [x,.584+.015*u+taper*v,2.569-.149*u-.014*v]
+   });
+   grid(airdam,satin,18,2,(u,v)=>[s*mix(.451,.888,u),.589+.018*u,2.574-.149*u-.105*v]);
  }
- const inset=group(prow,'Scanner');inset.position.set(0,.788,2.546);inset.rotation.x=-.65;
- scanner(inset,0,0,.93,.198/Math.cos(.65),.025);
+ const inset=group(prow,'Scanner');inset.position.set(0,.796,2.621);inset.rotation.x=-.19;
+ scanner(inset,0,0,.93,.192/Math.cos(.19),.020);
  for(let s of [-1,1]){
-  path(prow,trim,.008,[[s*.294,.814,2.568],[s*.258,.746,2.669],[s*.22,.665,2.721]]);
-  const brace=box(airdam,black,s*.624,.607,2.491,.018,.248,.058);brace.rotation.x=-.15;
-  // Wrap the side of the front extension around the leading edge of the fender.
+  // Faint crease surrounding the recessed scanner; lower trapezoid is actual surface.
+ const lips=[[s*.298,.794,2.561],[s*.269,.741,2.647],[s*.225,.680,2.704]];
+ path(prow,trim,.005,lips);
+ grid(prow,black,16,5,(u,v)=>{
+   const x=s*mix(.044,mix(.271,.225,v),u);
+   return [x,.767-.090*v+.013*u,2.587+.137*v-.027*u-.015*u*u];
+ });
+  const brace=box(airdam,black,s*.666,.636,2.451,.075,.173,.041);brace.rotation.x=-.19;
+ grid(airdam,satin,6,2,(u,v)=>[s*(.634+.008*v),.565+.142*u,2.475+.026*u-.015*v]);
+  // Lower side cheek has its own sharp top and rear edge, not a cape over the fender.
   const cheek=(u,v)=>{
-   const z=mix(2.132,2.407,u)+.073*v,y=mix(.292+.008*u,.579+.032*u,v);
-   return [s*(.938+.008*sin(u*pi)-.011*v-.015*u**5),y,z]
+   const z=mix(2.170,2.407,u)+.033*v,y=mix(.292+.008*u,.551+.032*u,v);
+   return [s*(.938+.004*sin(u*pi)-.007*v-.012*u**5),y,z]
   };
   grid(airdam,white,14,9,cheek);
-  grid(airdam,black,15,8,(u,v)=>{
-   const z=mix(2.024,2.245,u)+.049*v;
-   return [s*(.92+.015*u),mix(.553+.076*u,.686+.054*u,v),z]
-  });
   grid(airdam,trim,12,4,(u,v)=>{const a=cheek(u,1);return [mix(a[0],s*.754,v),a[1]-.017*v,a[2]-.013*v]});
   grid(airdam,white,9,6,(u,v)=>{const a=cheek(1,u);return [mix(a[0],s*.82,v),a[1]-.033*v,a[2]-.043*v]});
   grid(airdam,black,10,8,(u,v)=>{const a=cheek(0,u);return [mix(a[0],s*.89,v),a[1],a[2]-.063*v]});
-  grid(airdam,black,8,8,(u,v)=>{
-   const a=cheek(u,.9);
-   return [mix(a[0]-.024*s,s*.73,v),.575+.101*u-.011*v,2.36-.16*u-.039*v]
-  });
   box(airdam,chrome,s*.969,.538,2.035,.209,.024,.068);
   oval(airdam,white,s*1.074,.538,2.035,.012,.055,.088);
   oval(airdam,trim,s*1.083,.531,2.07,.008,.036,.062);
@@ -399,7 +404,7 @@ root.KyronextOrbitModel=function(T){
   path(rear,trim,.006,[[s*.866,.612,-2.498],[s*.866,.844,-2.498],[s*.85,.854,-2.498],[s*.026,.854,-2.498]]);
   const brake=group(rear,'Aérofrein');flaps.push([brake,s]);brake.position.set(s*.876,.647,-2.097);
   box(brake,black,s*.205,0,0,.418,.486,.188);
-  box(brake,red,s*.172,0,-.103,.351,.457,.021);
+  box(brake,darkRed,s*.172,0,-.103,.351,.457,.021);
   box(brake,white,s*.381,0,-.098,.078,.481,.053);
   grid(brake,white,16,2,(u,v)=>[
    s*(.416+.007*Math.sin(Math.PI*u)),.241-.482*u,-.102+.045*v
@@ -420,7 +425,11 @@ root.KyronextOrbitModel=function(T){
    };
    const n=k===2?6:10;
    grid(slider,white,2,n*4,f);
-   for(let j=0;j<n;j++)grid(slider,joint,1,4,(u,v)=>{const a=f(.087+.826*u,(j+.08+.84*v)/n);a[0]+=.003*s;a[2]+=.003*(k===0?-1:1);return a});
+   // Physically separated satin frame, charcoal slots and exposed ribs.
+   const offset=(u,v,e)=>{const a=f(u,v);a[0]+=e*s;a[2]+=e*(k===0?-1:1);return a};
+   for(let j=0;j<n;j++)grid(slider,joint,4,4,(u,v)=>offset(.083+.834*u,(j+.076+.848*v)/n,.005));
+   for(const u of [.029,.971])path(slider,anodised,.0026,seq(20,t=>offset(u,t,.005)));
+   for(let j=0;j<=n;j++)path(slider,anodised,.0023,seq(3,t=>offset(.04+.92*t,j/n,.007)));
    if(k===2){
     grid(slider,black,8,8,(u,v)=>{
      const [x,y,z]=f(0,v);
