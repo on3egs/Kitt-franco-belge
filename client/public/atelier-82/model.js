@@ -1,6 +1,6 @@
 (function(root){
 'use strict';
-// Atelier 82 · 0.8.3 extérieur. X transverse, Y up, +Z nose. Profile landmarks scaled from view 09.
+// Atelier 82 · 0.8.4 extérieur. X transverse, Y up, +Z nose. Profile landmarks scaled from view 09.
 root.KyronextOrbitModel=function(T){
  const group=(p,name)=>{let g=new T.Group();g.name=name;if(p)p.add(g);return g};
  const G=group(null,'Trans Am / 82'), parts={};
@@ -9,7 +9,7 @@ root.KyronextOrbitModel=function(T){
  const paint=(color,roughness=.33,metalness=.32)=>new T.MeshStandardMaterial({color,roughness,metalness,side:T.DoubleSide});
  const solid=color=>new T.MeshBasicMaterial({color,side:T.DoubleSide,toneMapped:false});
  const black=paint(0x202126,.226,.5),trim=paint(0x272829,.37,.43),joint=paint(0x070709,.75,.1),rubber=paint(0x181819,.84,.04),chrome=paint(0xb7bdc3,.28,.74),white=paint(0xe0deda,.33,.19),tan=paint(0xb67d4c,.76,.02),shade=paint(0x101214,.6),red=solid(0xe41128),darkRed=paint(0x790d12),amber=solid(0xffad39),lens=paint(0xffedd0,.16,.18);
- const glass=paint(0x28383b,.155,.27);Object.assign(glass,{transparent:true,opacity:.36,depthWrite:false,forceSinglePass:true});
+ const glass=paint(0x28383b,.155,.27);Object.assign(glass,{transparent:true,opacity:.31,depthWrite:false,forceSinglePass:true});
  const pi=Math.PI, sin=Math.sin,cos=Math.cos,abs=Math.abs, mix=(a,b,t)=>a+(b-a)*t;
  const add=(p,g,m,x=0,y=0,z=0)=>{const q=new T.Mesh(g,m);q.position.set(x,y,z);p.add(q);return q};
  function box(p,m,x,y,z,w,h,d){
@@ -132,7 +132,7 @@ root.KyronextOrbitModel=function(T){
  const uv=[];for(let i=0;i<=48;i++)for(let j=0;j<=4;j++)uv.push(i/48,j/4);
  stripe.geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
  // A real central T bar, header and rails surround independent tinted glass.
- const roofPanel=paint(0x16282d,.14,.42);
+ const roofPanel=paint(0x151f25,.14,.42),roofSeal=paint(0x0d0e10,.62,.06),roofEdge=paint(0x303335,.39,.27);
  Object.assign(roofPanel,{transparent:true,opacity:.66,depthWrite:false,forceSinglePass:true});
  const roofPatch=(m,u0,u1,v0,v1,dy=0,n=14,k=14)=>grid(G,m,n,k,(u,v)=>{
   const a=roof(mix(u0,u1,u),mix(v0,v1,v));a[1]+=dy;return a
@@ -144,12 +144,23 @@ root.KyronextOrbitModel=function(T){
   const U=(s+1)/2, u0=s<0?.025:.545,u1=s<0?.455:.975;
   roofPatch(roofPanel,u0,u1,.082,.785,-.001,18,16);
   path(G,black,.021,seq(18,t=>roof(U,t)));
-  for(const u of [u0,u1])path(G,trim,.0046,seq(18,t=>roof(u,mix(.082,.785,t))));
-  for(const v of [.082,.785])path(G,trim,.0048,seq(18,t=>roof(mix(u0,u1,t),v)));
-  const pillar=t=>[s*mix(.833,.677,t),mix(.902,1.289,t),mix(-.794,-.756,t)];
-  grid(G,glass,20,15,(u,v)=>{const a=wind(U,v),b=pillar(v);return a.map((x,i)=>mix(x,b[i],u)+(i===0?s*.018*sin(pi*u):0))});
-  path(G,black,.034,seq(8,pillar));
-  path(G,black,.019,seq(14,u=>[s*.829,mix(.874,.901,u),mix(.723,-.794,u)]));
+  // Both glass leaves sit in a rubber extrusion with a narrow flush panel bead.
+  for(const u of [u0,u1]){
+   path(G,roofSeal,.0048,seq(18,t=>roof(u,mix(.082,.785,t))));
+   const inside=u+(u===u0?.007:-.007);
+   path(G,roofEdge,.0017,seq(18,t=>{const a=roof(inside,mix(.093,.774,t));a[1]+=.0006;return a}));
+  }
+  for(const v of [.082,.785])path(G,roofSeal,.005,seq(18,t=>roof(mix(u0,u1,t),v)));
+  const rail=t=>roof(U,.78*t),start=rail(0),end=rail(1);
+  const pillar=t=>[mix(s*.833,end[0],t),mix(.902,end[1],t),mix(-.794,end[2],t)];
+  const sideGlass=(u,v)=>{
+   const a=wind(U,v),b=pillar(v),t=rail(u);
+   return a.map((x,i)=>mix(x,b[i],u)+(t[i]-mix(start[i],end[i],u))*v**2+(i===0?s*.015*sin(pi*u)*(1-v*v):0));
+  };
+  grid(G,glass,24,16,sideGlass);
+  path(G,black,.027,seq(9,pillar));
+  path(G,black,.016,seq(16,u=>sideGlass(u,0)));
+  path(G,roofSeal,.006,seq(16,u=>{const a=sideGlass(u,.025);a[0]+=s*.0019;return a}));
   grid(G,black,20,18,(u,v)=>{const a=pillar(v),b=hatch(U,1-v);return a.map((x,i)=>mix(x,b[i],u)+(i===0?s*.039*sin(pi*u):0))});
   path(G,black,.025,seq(12,t=>[s*.834,.91,-.795-t*1.19]));
   // Fillet at the A-pillar and the forward edge of the roof.
@@ -157,13 +168,25 @@ root.KyronextOrbitModel=function(T){
    const a=wind(U,.79+.21*u),b=roof(U,.105*u);
    return [s*(.684-.016*u+.003*v),mix(a[1],b[1],v)-.028*(1-u)**2,mix(a[2],b[2],v)]
   });
-  oval(G,black,s*.932,.929,.501,.117,.056,.102);
-  oval(G,chrome,s*.934,.93,.442,.093,.042,.027);
-  path(G,black,.026,[[s*.82,.875,.51],[s*.926,.921,.516]]);
+  // Third-gen aero mirror: triangular door base, tapered shell and recessed rearward glass.
+  quad(G,black,[s*.819,.872,.433],[s*.829,.873,.602],[s*.778,.989,.494],[s*.790,.973,.461]);
+  const mirror=group(G,'Coque rétro profilée');
+  const shell=(u,v)=>{
+   const z=mix(.432,.585,v),angle=u*2*pi,r=Math.max(.015,Math.pow(1-v*v,.52));
+   return [s*(.925+.099*r*cos(angle)-.015*v),.918+.045*r*sin(angle)+.007*cos(angle),z-.013*r*cos(angle)];
+  };
+  grid(mirror,black,26,12,shell);
+  for(const [mat,scale,offset] of [[roofSeal,.98,-.002],[chrome,.87,-.004]]){
+   grid(mirror,mat,26,3,(u,v)=>{const [x,y,z]=shell(u,0);return [mix(s*.925,x,v*scale),mix(.918,y,v*scale),mix(.432,z,v*scale)+offset]});
+  }
+  path(mirror,black,.020,[[s*.816,.884,.527],[s*.873,.902,.520],[s*.909,.908,.518]]);
+  // The park position hides both blades at the base of the windscreen.
+  const bladeAt=(u,v)=>{const a=wind(u,v);return [a[0],a[1]+.006,a[2]+.004]};
+  const a=s<0?.075:.535,b=s<0?.445:.917;
+  path(G,roofSeal,.0028,[bladeAt(a,.014),bladeAt(mix(a,b,.56),.031),bladeAt(b,.051)]);
+  path(G,black,.0048,seq(9,t=>bladeAt(mix(a,b,mix(.40,1,t)),mix(.069,.051,t))));
  }
  const bord=root.AtelierConsole(T,{G,group,add,box,oval,grid,path,paint,solid,trim,shade,joint,black,chrome});
- box(G,black,0,1.215,.063,.224,.059,.049);
- box(G,chrome,0,1.216,.036,.201,.039,.005);
  box(G,shade,0,.91,-1.315,1.34,.056,1.05);
  // Continuous transverse sections. Each row gives half width, centre height,
  // rise at the outer corner, centre depth, sweep and scanner recess.
@@ -368,7 +391,14 @@ root.KyronextOrbitModel=function(T){
  });
  box(blade,black,0,-.007,-2.206,1.728,.019,.543);
  for(const s of [-1,1]){
-  box(tail,darkRed,s*.532,.72,-2.405,.551,.037,.009);
+  // Horizontal smoked lamp extends around the rear corner; embossing remains subtle under the tint.
+  box(tail,darkRed,s*.532,.726,-2.404,.552,.039,.009);
+  for(const y of [.715,.726,.737]){
+   path(tail,joint,.0013,[[s*.259,y,-2.411],[s*.518,y,-2.413],[s*.791,y,-2.411]]);
+  }
+  quad(tail,roofSeal,[s*.806,.702,-2.393],[s*.866,.701,-2.346],[s*.866,.748,-2.344],[s*.806,.749,-2.393]);
+  // Cool-edge airbrake fins and dark inner face remain separated from the wing.
+  path(rear,satin,.0024,[[s*.89,.531,-2.520],[s*.70,.526,-2.538],[s*.27,.522,-2.546]]);
   box(rear,white,s*.673,.249,-2.217,.139,.148,.237).rotation.x=.26;
   // The swept sail and the deck share the same edge all the way to the hatch.
   const shoulderLine=[[0,.792,1.112,-2.49],[.28,.838,1.078,-2.062],[.56,.867,1.022,-1.614],[.69,.871,1.003,-1.46],[.82,.854,1.018,-1.329],[1,.76,1.188,-1.105]];

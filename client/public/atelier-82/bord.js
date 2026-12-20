@@ -133,6 +133,10 @@ root.AtelierConsole = function(T, {G,group,add,box,oval,grid,path,paint,solid,tr
   p.position.set(x,y,z);p.rotation.y=ang;p.rotation.z=roll;
   box(p,liner,0,0,-.058,w+.020,h+.038,.121);
   box(p,i===3?moulding:onyx,0,0,.002,w+.014,h+.017,.018);
+  if(i<3){
+   path(p,moulding,.003,[[-w*.508,-h*.52,.012],[-w*.506,h*.52,.012],[w*.505,h*.52,.012],[w*.505,-h*.52,.012]]);
+   for(const a of [-1,1]) oval(p,moulding,a*w*.512,-h*.455,.012,.0033,.0033,.0013);
+  }
   return p
  }
  const left=moduleAt(0),voice=moduleAt(1),right=moduleAt(2),crt=moduleAt(3);
@@ -141,6 +145,10 @@ root.AtelierConsole = function(T, {G,group,add,box,oval,grid,path,paint,solid,tr
  box(desk,liner,.061,.001,.010,.082,.189,.064).rotation.y=-.06;
  box(desk,liner,-.061,-.013,.019,.069,.170,.061).rotation.y=.11;
  box(desk,liner,.023,-.181,.044,.420,.125,.075);
+ // Inner upper valance: close the open strip above the raked pods. Keep it
+ // behind the displays so the instruments remain recessed rather than covered.
+ grid(desk,liner,samples,4,(u,t,i)=>[coord(i,0),coord(i,1)-.087*t,coord(i,3)-.045-.043*t]);
+ path(desk,moulding,.004,opening.map(([x,yt,yb,zt,zb])=>[x,yt-.014,zt-.006]));
  const contour=[[-.143,-.078],[-.121,-.100],[.124,-.100],[.145,-.078],[.145,.080],[.123,.099],[-.121,.099],[-.143,.080],[-.143,-.078]];
  const inner=contour.map(([x,y])=>[x*.948,y*.924,.014]);
  path(crt,moulding,.010,contour.map(([x,y])=>[x,y,.030]));
@@ -154,7 +162,7 @@ root.AtelierConsole = function(T, {G,group,add,box,oval,grid,path,paint,solid,tr
   const pts=[[83,104,0],[116,136,Math.PI/2],[83,168,Math.PI],[50,136,-Math.PI/2]];
   for(let i=0;i<pts.length;i++){
    const [x,y,t]=pts[i];rect(x-13,y-13,26,26,'#302c2c');ctx.save();ctx.translate(x,y);ctx.rotate(t);
-   ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(9,8);ctx.lineTo(-9,8);ctx.closePath();ctx.fillStyle=i===0?'#eadfc9':'#7c7770';ctx.fill();ctx.restore()
+   ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(9,8);ctx.lineTo(0,5);ctx.lineTo(-9,8);ctx.closePath();ctx.fillStyle=i===0?'#eadfc9':'#7c7770';ctx.fill();ctx.restore()
   }
   label('N',82,74,16,'#a9a39c');label('COMPASS',84,204,16,'#c7c0ad');
   for(let i=0;i<3;i++){rect(162,122+i*44,91,16,'#55444a');rect(163,123+i*44,60+13*i,14,red)}
@@ -176,7 +184,8 @@ root.AtelierConsole = function(T, {G,group,add,box,oval,grid,path,paint,solid,tr
   for(const x of [9,187])for(let i=0;i<6;i++){
    rect(x,89+i*36,30,23,'#494648');rect(x+3,92+i*36,24,17,i<2?'#ce7e29':'#c22432');
   }
-  rect(19,323,190,49,s>0?'#d62035':'#26704a');label(s>0?'S P M':'NORM',114,360,34,'#fff')
+  rect(19,323,190,49,'#151616');rect(22,326,184,43,s>0?'#721c21':'#284133');
+  label(s>0?'S P M':'N O R M',114,358,25,'#eee0cc')
  });
  display(right,.349,.141,0,0,.013,868,({ctx,rect,label,line,digit,leds},s,brake)=>{
   rect(0,0,868,351,'#222023');
@@ -229,7 +238,7 @@ root.AtelierConsole = function(T, {G,group,add,box,oval,grid,path,paint,solid,tr
  // diagonal right wing with its red bird roundel. No steering rim or rectangular stalk in front.
  const yoke=group(desk,'Volant KITT saison 4');
  yoke.position.set(0,-.154,.255);yoke.rotation.x=-.26;
- const wheelGloss=paint(0x1a191b,.27,.25),wheelGrip=paint(0x181719,.55,.09),rib=paint(0x313035,.31,.29);
+ const wheelGloss=paint(0x1a191b,.24,.25),wheelGrip=paint(0x1a191b,.31,.23),rib=paint(0x262529,.35,.20);
  function shapePart(parent,mat,points,depth,z,bevel=.004){
   const shape=new T.Shape();
   points.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();
@@ -238,7 +247,9 @@ root.AtelierConsole = function(T, {G,group,add,box,oval,grid,path,paint,solid,tr
  add(desk,new T.CylinderGeometry(.040,.034,.198,18),liner,0,-.171,.119).rotation.x=Math.PI/2+.17;
  shapePart(yoke,wheelGloss,[[-.230,-.063],[-.222,-.028],[-.197,-.020],[-.143,.010],[-.085,.045],[-.057,.077],[-.028,.084],[.028,.084],[.055,.073],[.079,.045],[.132,.014],[.193,-.014],[.226,-.025],[.232,-.069],[.211,-.094],[-.206,-.094]],.049,-.031,.006);
  shapePart(yoke,wheelGloss,[[-.069,-.064],[-.058,.064],[-.039,.078],[.039,.078],[.057,.066],[.069,-.064]],.018,.021,.005);
- shapePart(yoke,rib,[[-.043,-.055],[-.037,.051],[.037,.051],[.044,-.055]],.003,.045,.002);
+ shapePart(yoke,rib,[[-.037,-.053],[-.033,.048],[.033,.048],[.037,-.053]],.002,.045,.002);
+ path(yoke,wheelGloss,.006,[[-.035,-.054],[-.037,.018],[-.033,.052],[0,.057],[.033,.052],[.036,.018],[.038,-.054]]);
+ path(yoke,wheelGloss,.006,[[-.215,-.089],[-.102,-.090],[0,-.091],[.104,-.090],[.216,-.089]]);
  path(yoke,rib,.002,[[-.192,-.027],[-.139,.004],[-.079,.042],[-.057,.074]]);
  path(yoke,rib,.002,[[.057,.074],[.078,.041],[.139,.004],[.194,-.026]]);
  path(yoke,moulding,.003,[[-.193,-.074],[-.097,-.075],[0,-.076],[.097,-.075],[.192,-.074]]);
@@ -254,31 +265,50 @@ root.AtelierConsole = function(T, {G,group,add,box,oval,grid,path,paint,solid,tr
    box(bank,cap[[0,2,2,1,0,0][i]],x,y,.021,.031,.016,.006);
    box(bank,shade,x,y,.0245,.018,.002,.001)
   }
-  const handleSections=[[-.083,.206,-.004,.020,.024],[-.080,.224,.005,.028,.030],[-.059,.234,.015,.029,.028],[-.025,.246,.024,.024,.025],[.016,.251,.027,.022,.023],[.055,.251,.021,.020,.022],[.084,.247,.012,.021,.023],[.093,.246,.010,.017,.020]];
+  const handleSections=[[-.082,.208,-.008,.020,.022],[-.079,.224,.004,.022,.024],[-.063,.237,.011,.022,.024],[-.027,.247,.016,.018,.021],[.015,.255,.016,.017,.020],[.053,.260,.010,.017,.020],[.086,.263,.004,.020,.022],[.096,.263,.003,.018,.020]];
   grid(yoke,wheelGrip,handleSections.length-1,18,(u,v,i)=>{
    const [y,x,z,rx,rz]=handleSections[i],r=2*Math.PI*v;
    return [s*(x+rx*Math.cos(r)),y+.004*Math.cos(r),z+rz*Math.sin(r)]
   });
-  const end=oval(yoke,wheelGloss,s*.246,.091,.010,.019,.009,.023);end.rotation.z=-s*.12;
+  const end=oval(yoke,wheelGloss,s*.263,.095,.003,.019,.007,.021);end.rotation.z=-s*.14;
   oval(yoke,wheelGloss,s*.207,-.082,-.004,.026,.014,.026);
  }
- const crest=group(yoke,'Médaillon rouge');crest.position.set(.131,-.029,.025);
+ const crest=group(yoke,'Médaillon rouge');crest.position.set(.140,-.028,.025);
  const ruby=paint(0xa32a25,.35,.08);
  oval(crest,ruby,0,0,0,.020,.020,.003);
  add(crest,new T.TorusGeometry(.019,.0013,6,26),ruby,0,0,.004);
  shapePart(crest,onyx,[[-.014,-.001],[-.012,.011],[-.003,.014],[.008,.010],[.015,.007],[.005,.004],[.000,.002],[.012,-.011],[.003,-.015],[-.003,-.005],[-.007,.001]],.001,.0035,.0002);
- // Overhead control insert, hidden in the outer silhouette and seen when looking up inside.
- const roof=group(cockpit,'Console pavillon');roof.position.set(0,1.254,.282);roof.rotation.x=Math.PI/2-.23;
- box(roof,liner,0,.016,-.016,.529,.172,.030);
- box(roof,liner,-.132,-.069,-.017,.193,.137,.031);
- box(roof,dashtop,0,.048,0,.422,.076,.029);
+ // The central hanger forms a real connection to the underside of the T-bar.
+ // The complete assembly is aft of the front glass seam, never above the roof.
+ // The casing is a bevelled asymmetric T as on the screen-used series-4 insert.
+ const roof=group(cockpit,'Console pavillon');
+ roof.position.set(0,1.256,-.149);roof.rotation.x=Math.PI/2+.088;
+ const headliner=paint(0x393336,.79,.07),trimInside=paint(0x252326,.65,.14);
+ const outline=[[-.267,-.055],[-.250,-.086],[-.088,-.086],[-.066,-.139],[-.021,-.159],[.064,-.157],[.088,-.138],[.096,-.080],[.200,-.079],[.258,-.054],[.261,.028],[.236,.066],[-.240,.066],[-.266,.036]];
+ shapePart(roof,headliner,outline,.031,-.018,.006);
+ shapePart(roof,trimInside,[[-.221,-.018],[-.206,-.037],[.213,-.037],[.228,-.020],[.228,.038],[-.225,.038]],.012,.011,.004);
+ // Two short black pedestals meet the central opaque roof spine, not the glass.
+ const mounts=group(cockpit,'Montage pavillon');
+ box(mounts,headliner,0,1.282,-.099,.098,.038,.045);
+ box(mounts,headliner,0,1.291,-.246,.073,.040,.026);
+ const roofKeys=group(roof,'Touches du pavillon');roofKeys.position.set(0,.002,.025);
+ box(roofKeys,onyx,-.012,0,0,.382,.057,.006);
  for(let i=0;i<9;i++){
-  const x=(i-4)*.041;box(roof,trim,x,.066,.015,.030,.026,.005);
-  box(roof,cap[i<3?0:i<7?1:2],x,.066,.018,.024,.019,.003)
+  const x=(i-4)*.038;
+  box(roofKeys,moulding,x,.003,.006,.029,.028,.009);
+  box(roofKeys,cap[[1,1,1,0,0,1,2,2,1][i]],x,.003,.011,.023,.020,.004);
  }
- const mirror=group(cockpit,'Rétroviseur intérieur');mirror.position.set(0,1.210,.324);
- box(mirror,liner,0,0,0,.213,.051,.030);
- box(mirror,paint(0x584b42,.15,.69),0,0,-.016,.195,.037,.005);
+ for(const x of [-.205,.204])oval(roofKeys,chrome,x,0,.003,.0036,.0036,.0018);
+ const pocket=group(roof,'Module de pavillon');pocket.position.set(.012,-.099,.016);
+ box(pocket,onyx,0,0,0,.112,.053,.009);
+ box(pocket,graphite,0,0,.007,.094,.035,.005);
+ for(let i=0;i<5;i++) box(pocket,trim,-.032+.016*i,0,.011,.006,.022,.002);
+ const mirror=group(cockpit,'Rétroviseur intérieur');mirror.position.set(0,1.201,-.047);
+ path(mounts,headliner,.010,[[0,1.277,-.083],[0,1.254,-.060],[0,1.223,-.060]]);
+ const mirrorShell=[[-.105,-.017],[-.096,-.026],[.093,-.025],[.106,-.015],[.102,.015],[.092,.022],[-.091,.022],[-.105,.013]];
+ mirror.rotation.x=-.14;mirror.rotation.y=.084;
+ shapePart(mirror,liner,mirrorShell,.020,-.006,.0025);
+ shapePart(mirror,paint(0x59575c,.22,.71),mirrorShell.map(([x,y])=>[x*.92,y*.77]),.002,-.010,.0008);
  const consoleKeys=group(cockpit,'Console centrale');consoleKeys.position.set(0,.691,-.119);consoleKeys.rotation.x=-Math.PI/2+.11;
  box(consoleKeys,graphite,0,-.043,-.004,.204,.147,.027);
  for(let i=0;i<5;i++)for(let j=0;j<3;j++){
@@ -288,6 +318,9 @@ root.AtelierConsole = function(T, {G,group,add,box,oval,grid,path,paint,solid,tr
  }
  const selector=group(cockpit,'Sélecteur');selector.position.set(0,.687,.155);
  box(selector,onyx,0,0,0,.133,.029,.152);
+ box(selector,moulding,0,.017,0,.124,.006,.129);
+ box(selector,liner,0,.022,.015,.033,.004,.089);
+ for(let i=0;i<6;i++)box(selector,trim,.036,.023,-.043+i*.016,.010,.0018,.0045);
  path(selector,graphite,.012,[[0,.013,0],[0,.06,.021],[0,.098,.028]]);
  oval(selector,onyx,0,.101,.029,.025,.023,.027);
  const spmPlate=group(desk,'Commandes SPM et EBS');spmPlate.position.set(.225,-.139,.093);spmPlate.rotation.x=-.235;

@@ -143,7 +143,7 @@ root.makeKyronextOrbit=function(T,host,theme,onUpdate,preferReduced){
  function down(e){if(!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0))return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture?.(e.pointerId);}
  function move(e){if(drag?.id!==e.pointerId)return;const x=e.clientX,y=e.clientY;if(inside){
    look=Math.min(.57,Math.max(-.34,look+(drag.x-x)*.0015));
-   tilt=Math.min(.21,Math.max(-.14,tilt+(y-drag.y)*.001));
+   tilt=Math.min(.43,Math.max(-.14,tilt+(y-drag.y)*.001));
    drag.x=x;drag.y=y;dirty=true;request();return
   }yaw-=(x-drag.x)*.012;pitch=Math.max(-1.32,Math.min(1.43,pitch+(y-drag.y)*.009));drag.x=x;drag.y=y;dirty=true;request();}
  function up(e){if(drag?.id===e.pointerId)drag=null;}
