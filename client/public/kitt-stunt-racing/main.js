@@ -1529,7 +1529,8 @@ function buildLevel(level, offsetX, opsOverride) {
         'DÉPART / ARRIVÉE',
         challengeTheme ? challengeTheme.label : '#ff0000');
 
-    const stunt = !opsOverride && (level === 7?RacerTracks.coastalFigureEight(trackPath):RacerTracks.stuntCauseway(level,trackPath));
+    const featured = !opsOverride && RacerTracks.featuredCircuit(level,trackPath);
+    const stunt = featured || (!opsOverride && (level === 7?RacerTracks.coastalFigureEight(trackPath):RacerTracks.stuntCauseway(level,trackPath)));
     if (stunt) {
         const {points,crossing,checkpointIndices} = stunt;
         const cpIndices = new Set(checkpointIndices);
@@ -1539,14 +1540,20 @@ function buildLevel(level, offsetX, opsOverride) {
             // Enough deck overlap for the wheel rays, but no pylon through the lower road.
             const supports = i%4===0 && (!crossing || Math.hypot(x-crossing.x,z-crossing.z)>25);
             const yaw=Math.atan2(dx,dz), bank=((a.bank||0)+(b.bank||0))/2;
-            buildRoadPiece(x,(a.y+b.y)/2,z,yaw,Math.hypot(dx,dz)+.45,b.y-a.y,supports,bank,.45);
+            const span=Math.hypot(dx,dz);
+            // More deck overlap on a true hairpin keeps the wheel rays over solid road.
+            const curveAngle=Math.abs(Math.atan2(Math.sin(b.yaw-a.yaw),Math.cos(b.yaw-a.yaw)));
+            const overlap=featured ? Math.min(span*.45,.45+CONFIG.trackWidth*Math.sin(curveAngle*.5)) : .45;
+            buildRoadPiece(x,(a.y+b.y)/2,z,yaw,span+overlap,b.y-a.y,supports,bank,overlap);
             trackLine.push(bank?{x:b.x,y:b.y,z:b.z,normal:{x:-Math.cos(yaw)*Math.sin(bank),y:Math.cos(bank),z:Math.sin(yaw)*Math.sin(bank)}}:{x:b.x,y:b.y,z:b.z});
             Object.assign(trackPath,b);
-            if (cpIndices.has(i)) addCheckpoint();
+            if (cpIndices.has(i)) addCheckpoint(stunt.checkpointLabels?.get(i));
         }
     } else if (opsOverride) customLayoutFromOps(opsOverride);
     else if (level !== 4) RacerTracks.build(level,{straight:addStraight,curve:addCurve,checkpoint:addCheckpoint,loop:addLoop});
     else customLayoutFromOps(defaultCustomOps());
+
+    if (featured?.tunnel) addMonacoTunnel(featured.points, featured.tunnel);
 
     const closureLength = stunt ? 0 : RacerTracks.closePath(trackPath,{x:offsetX,y:0,z:0},trackLine,
         (x,y,z,yaw,len,dy) => buildRoadPiece(x,y,z,yaw,len,dy,true,0,.12));
@@ -1571,6 +1578,7 @@ function buildLevel(level, offsetX, opsOverride) {
         checkpoints: checkpoints,
         finish: finishZone,
         spawn: { x: offsetX, y: 1.0, z: 18, yaw: 0 },
+        routeId: featured?.id || null,
         group: lvlGroup,
         bodies: currentLevelBodies,
         turboPickups: levelTurboPickups,
@@ -2498,16 +2506,65 @@ function buildRoadPiece(cx, cy, cz, yaw, len, dy, supports = true, bank = 0, ove
     }
 }
 
-function addCheckpoint() {
+// Monaco's tunnel is original batched scenery aligned to the deck, no collision body.
+function addMonacoTunnel(points, range) {
+    const [start,end]=range;
+    if (end<=start+1) return;
+    const pos=[],rgb=[];
+    const colors={
+        wall:new THREE.Color(0x758699), rim:new THREE.Color(0xb9afa0),
+        roof:new THREE.Color(0x354252), curb:new THREE.Color(0x465463),
+        lamps:new THREE.Color(0xffe6bc)
+    };
+    const half=CONFIG.trackWidth*.5+1.05, roof=9.0;
+    function frame(i){
+        const p=points[i], yaw=p.yaw;
+        const sample=(x,y)=>[p.x+Math.cos(yaw)*x,p.y+y,p.z-Math.sin(yaw)*x];
+        return sample;
+    }
+    const quad=(c,a,b,d,e)=>{
+        for(const v of [a,b,d,a,d,e]){pos.push(...v);rgb.push(c.r,c.g,c.b);}
+    };
+    for(let i=start;i<end;i++){
+        const a=frame(i),b=frame(i+1);
+        for(const side of [-1,1]){
+            const x=half*side;
+            quad(colors.curb,a(x,.12),a(x,1.55),b(x,1.55),b(x,.12));
+            quad(colors.wall,a(x,1.55),a(x,roof-.72),b(x,roof-.72),b(x,1.55));
+            quad(colors.rim,a(x,roof-.72),a(x-.65*side,roof),b(x-.65*side,roof),b(x,roof-.72));
+            if(i%2===0)quad(colors.lamps,a(side*2.85,roof-.045),a(side*3.13,roof-.045),
+                b(side*3.13,roof-.045),b(side*2.85,roof-.045));
+        }
+        quad(colors.roof,a(-half+.65,roof),a(half-.65,roof),b(half-.65,roof),b(-half+.65,roof));
+    }
+    for(const i of [start,end]){
+        const v=frame(i);
+        for(const side of [-1,1]){
+            const x=side*half;
+            quad(colors.rim,v(x,.15),v(x+side*.78,.15),v(x+side*.78,roof+.65),v(x,roof+.65));
+        }
+        quad(colors.rim,v(-half,roof-.15),v(half,roof-.15),v(half,roof+.65),v(-half,roof+.65));
+    }
+    const geometry=new THREE.BufferGeometry();
+    geometry.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    geometry.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
+    const tunnel=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));
+    tunnel.name='monaco-tunnel';
+    lvlAdd(tunnel);
+}
+
+function addCheckpoint(label) {
     const cp = {
         x: trackPath.x,
         y: trackPath.y,
         z: trackPath.z,
-        yaw: trackPath.yaw
+        yaw: trackPath.yaw,
+        label: label || null
     };
     checkpoints.push(cp);
     const theme = CHALLENGE_THEMES[buildingLevel];
     addArch(cp.x, cp.y, cp.z, cp.yaw,
+        label ? label + ' // CP ' + checkpoints.length :
         theme ? theme.name + ' // CP ' + checkpoints.length : 'CHECKPOINT ' + checkpoints.length,
         theme ? theme.label : '#00e5ff');
     if (theme) addChallengeSetPiece(buildingLevel, cp);

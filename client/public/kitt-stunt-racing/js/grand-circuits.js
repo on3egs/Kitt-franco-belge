@@ -1,8 +1,8 @@
 /* Tracés fermés, raccords et thèmes originaux du Grand Tour KYRONEXT. */
 window.RacerTracks=(()=>{
     const themes={
-        1:{country:"BE",destination:"Belgique · Bruxelles",name:'GRAND PRIX BELGE',subtitle:'Atomium · stands · grandes courbes',accent:0xffbc6f,secondary:0x61dae3,fog:0x10182b,kind:'belgium'},
-        2:{country:"FR",destination:"France · Paris",name:'MIDNIGHT CITY',subtitle:'Métropole · néons · boulevard nocturne',accent:0x4ee7ff,secondary:0xff557f,fog:0x0b132b,kind:'city'},
+        1:{country:"BE",destination:"Belgique · Ardennes",name:'SPA-FRANCORCHAMPS',subtitle:'La Source · Raidillon · Kemmel · tracé arcade inspiré',accent:0xffbc6f,secondary:0x61dae3,fog:0x10182b,kind:'belgium'},
+        2:{country:"MC",destination:"Monaco · Monte-Carlo",name:'MONACO',subtitle:'Casino · épingle · tunnel · port · tracé arcade inspiré',accent:0x4ee7ff,secondary:0xff557f,fog:0x0b132b,kind:'city'},
         3:{country:"US",destination:"États-Unis · Arizona",name:'CANYON LOOP',subtitle:'Roches cuivrées · looping · belvédère',accent:0xff945b,secondary:0x63e5f0,fog:0x291b28,kind:'canyon'},
         4:{country:"NL",destination:"Atelier · Pays-Bas",name:'MON CIRCUIT',subtitle:'Ton tracé · raccord automatique · By Manix',accent:0x83f4bd,secondary:0x7baaff,fog:0x101f28,kind:'studio'},
         5:{country:"NL",destination:"Pays-Bas · Moulins",name:'WINDMILL PARK',subtitle:'Digue suspendue · bosses jumelles · virages en S',accent:0x71cdff,secondary:0xb9a2ff,fog:0x12192f,kind:'storm'},
@@ -43,6 +43,72 @@ window.RacerTracks=(()=>{
             c(radius,90,0);
             if(side<3)check();
         }
+    }
+
+    // Tracés originaux inspirés des secteurs et du relief, pas des copies à l'échelle.
+    // Les coordonnées d'arcade sont indépendantes des fonds de carte et des données GPS.
+    const featuredRoutes = {
+        1: {
+            id:'spa', targetStep:6.4, maxPieces:228,
+            points:[
+                [0,0,0],[0,0,48],[0,2,92],[-15,5,120,'LA SOURCE'],[-42,6,117],
+                [-58,5,92],[-58,3,50],[-50,1,13],[-55,.45,-21,'EAU ROUGE'],
+                [-82,5,-53],[-112,12,-73,'RAIDILLON'],[-148,16,-103],
+                [-218,17,-151],[-294,17,-204,'KEMMEL'],[-351,16,-230],
+                [-374,14,-251,'LES COMBES'],[-405,11,-246],[-428,8,-284],
+                [-405,5,-326],[-358,2,-352],[-313,1.3,-350,'POUHON'],
+                [-260,1.6,-335],[-209,2,-356],[-157,4,-382],[-108,7,-361],
+                [-66,9,-322],[-49,9,-267],[-59,7,-216,'BLANCHIMONT'],
+                [-43,3,-163],[-12,1.2,-119],[-22,.3,-93,'CHICANE FINALE'],
+                [-15,0,-68],[0,0,-45],[0,0,-21]
+            ]
+        },
+        2: {
+            id:'monaco', targetStep:5.2, maxPieces:199, tunnel:[19,23],
+            points:[
+                [0,0,0],[0,0,43],[0,1.2,77],[-19,4,104,'SAINTE-DÉVOTE'],
+                [-54,8.5,131],[-95,12,143],[-141,13,139,'CASINO'],
+                [-161,12,115],[-159,10,89],[-185,8,67],[-220,6,58],
+                [-247,4,39],[-258,3.8,14,'ÉPINGLE'],[-239,3.4,-5],
+                [-214,3,2],[-190,2.4,13],[-168,1.8,-1],[-164,1.15,-29],
+                [-171,1,-57],[-160,1,-83,'TUNNEL'],[-143,1,-111],[-122,1,-138],
+                [-95,1,-158],[-68,.6,-174],[-43,.2,-190,'CHICANE DU PORT'],
+                [-18,0,-190],[1,0,-174],[-7,0,-151],[-13,0,-132],
+                [4,0,-115,'PISCINE'],[18,0,-99],[14,0,-79],[-8,0,-65,'RASCASSE'],
+                [-12,0,-51],[0,0,-33],[0,0,-15]
+            ]
+        }
+    };
+    function featuredCircuit(level, origin) {
+        const route = featuredRoutes[level];
+        if (!route) return null;
+        const knots = route.points.map(([x,y,z]) => new THREE.Vector3(origin.x+x,origin.y+y,origin.z+z));
+        const curve = new THREE.CatmullRomCurve3(knots,true,'centripetal');
+        curve.arcLengthDivisions = route.points.length*30;
+        const segments = Math.min(route.maxPieces,Math.max(96,Math.ceil(curve.getLength()/route.targetStep)));
+        const points = curve.getSpacedPoints(segments).map(p=>({x:p.x,y:Math.max(origin.y,p.y),z:p.z,yaw:0,bank:0}));
+        points[0] = {...origin,yaw:0,bank:0};
+        points[segments] = {...points[0]};
+        for(let i=1;i<segments;i++){
+            const a=points[i-1],b=points[i],c=points[i+1];
+            const iy=Math.atan2(b.x-a.x,b.z-a.z),oy=Math.atan2(c.x-b.x,c.z-b.z);
+            const turn=Math.atan2(Math.sin(oy-iy),Math.cos(oy-iy));
+            b.yaw=Math.atan2(c.x-a.x,c.z-a.z);
+            b.bank=Math.max(-.052,Math.min(.052,-turn*.23));
+        }
+        function pointIndex(knotIndex){
+            const knot=knots[knotIndex];let best=1,dist=Infinity;
+            for(let i=1;i<segments;i++){
+                const p=points[i], d=(p.x-knot.x)**2+(p.y-knot.y)**2+(p.z-knot.z)**2;
+                if(d<dist){dist=d;best=i;}
+            }
+            return best;
+        }
+        const labels = new Map();
+        route.points.forEach((point,i)=>{if(point[3])labels.set(pointIndex(i),point[3]);});
+        const checkpointIndices=Array.from(labels.keys()).sort((a,b)=>a-b);
+        const tunnel=route.tunnel ? route.tunnel.map(pointIndex) : null;
+        return {points,checkpointIndices,checkpointLabels:labels,tunnel,id:route.id};
     }
 
     // Courbe fermée, tangente de départ +Z. Un seul véritable croisement
@@ -139,5 +205,5 @@ window.RacerTracks=(()=>{
         if(best){ops[best.a.index].len=+(best.a.len+best.da).toFixed(2);ops[best.b.index].len=+(best.b.len+best.db).toFixed(2)}
         return ops;
     }
-    return {themes,template,build,closePath,distance,balance,coastalFigureEight,stuntCauseway};
+    return {themes,template,build,closePath,distance,balance,featuredCircuit,coastalFigureEight,stuntCauseway};
 })();
