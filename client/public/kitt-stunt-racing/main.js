@@ -3515,22 +3515,37 @@ function updateMusicButtons(on) {
 // ============================================
 // CONTRÔLES & UI
 // ============================================
+// Use the typed letter, not its physical QWERTY position.
+function raceControlCode(event) {
+    const letter = (event.key || '').toLowerCase();
+    return ({q:'KeyA', a:'KeyA', z:'KeyW', w:'KeyW', d:'KeyD', s:'KeyS',
+        g:'KeyG', ' ':'Space', spacebar:'Space'})[letter] || event.code;
+}
+function jumpPlayer() {
+    if (!carBody || !wasGrounded || paused || state !== 'racing') return false;
+    wasGrounded = false;
+    carBody.velocity.y = Math.max(0, carBody.velocity.y) + 5.2;
+    return true;
+}
 function setupControls() {
     window.addEventListener('keydown', (e) => {
         if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
         const target = e.target instanceof Element ? e.target : null;
         if (target?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
-        if ((e.code === 'Space' || e.code === 'Enter') && target?.closest('button, a[href], [role="button"]')) return;
-        keys[e.code] = true;
+        const code = raceControlCode(e);
+        const control = target?.closest('button, a[href], [role="button"]');
+        if ((code === 'Space' || code === 'Enter') && control?.getClientRects().length) return;
+        keys[code] = true;
 
-        if (state === 'racing' && (e.code === 'Space' || e.code.startsWith('Arrow'))) e.preventDefault();
+        if (state === 'racing' && (code === 'Space' || code.startsWith('Arrow'))) e.preventDefault();
 
         // Musique : partout
         if (e.code === 'KeyP' && !e.repeat) toggleMusic();
 
         if (state === 'racing') {
-            if (e.code === 'Space' && !e.repeat) activateTurbo();
-            if (e.code === 'KeyQ' && !e.repeat) toggleSPM();
+            if (code === 'Space' && !e.repeat) jumpPlayer();
+            if ((code === 'ShiftLeft' || code === 'ShiftRight') && !e.repeat) activateTurbo();
+            if (code === 'KeyG' && !e.repeat) toggleSPM();
             if (e.code === 'KeyF') e.preventDefault(); // tir maintenu, cadence limitée dans updateKarrCombat
             if (e.code === 'KeyX' && !e.repeat) activateScanner();
             if (e.code === 'KeyR' && !e.repeat) {
@@ -3579,7 +3594,7 @@ function setupControls() {
         }
     });
     window.addEventListener('keyup', (e) => {
-        keys[e.code] = false;
+        keys[raceControlCode(e)] = false;
     });
     const suspendDriving = () => {
         if (state === 'racing') pauseGame(false);
@@ -3682,11 +3697,11 @@ function disableMobileGyro() {
 }
 
 const RACER_TUTORIAL_STEPS = [
-    { title:'1 / ACCÉLÉRER', body:'Sur clavier : flèche ↑ ou W. Sur téléphone : maintiens ▲ ACCÉLÉRER. Relâche pour laisser la voiture rouler.' },
-    { title:'2 / TOURNER', body:'Flèches ← → ou A / D. Sur téléphone : maintiens ◀ ou ▶. Le braquage se recentre progressivement quand tu relâches.' },
+    { title:'1 / ACCÉLÉRER', body:'Sur clavier : flèche ↑, Z ou W. Sur téléphone : maintiens ▲ ACCÉLÉRER. Relâche pour laisser la voiture rouler.' },
+    { title:'2 / TOURNER', body:'Flèches ← → ou Q / D (A / D sur QWERTY). Sur téléphone : maintiens ◀ ou ▶. Le braquage se recentre progressivement quand tu relâches.' },
     { title:'3 / FREINER', body:'Flèche ↓ ou S ; sur téléphone, maintiens ▼. Une petite impulsion suffit avant un virage : évite de braquer à fond à grande vitesse.' },
-    { title:'4 / TURBO', body:'Espace au clavier ou touche la jauge TURBO à gauche sur mobile. Garde-le pour une ligne droite ; il se recharge automatiquement.' },
-    { title:'5 / OUTILS KITT', body:'F tire sur KARR, Q déploie le SPM, X active le scanner et R te replace au dernier checkpoint. Échap met la course en pause.' },
+    { title:'4 / TURBO', body:'Maj au clavier ou touche la jauge TURBO à gauche sur mobile. Garde-le pour une ligne droite ; il se recharge automatiquement.' },
+    { title:'5 / OUTILS KITT', body:'F tire sur KARR, G déploie le SPM, X active le scanner et R te replace au dernier checkpoint. Échap met la course en pause.' },
     { title:'6 / TÉLÉPHONE', body:'Les commandes tactiles sont actives par défaut. GYRO est optionnel : si aucun capteur ne répond, les boutons tactiles reprennent automatiquement.' }
 ];
 let racerTutorialIndex = 0;
@@ -3696,7 +3711,7 @@ const TUTORIAL_ACTIONS = [
     { label:'Maintiens accélérer', keys:['ArrowUp','KeyW'], targets:['[data-drive="accelerate"]'] },
     { label:'Tourne à gauche ou à droite', keys:['ArrowLeft','ArrowRight','KeyA','KeyD'], targets:['[data-drive="left"]','[data-drive="right"]'] },
     { label:'Freine', keys:['ArrowDown','KeyS'], targets:['[data-drive="brake"]'] },
-    { label:'Déclenche le turbo', keys:['Space'], targets:['#mobile-turbo-bar'] },
+    { label:'Déclenche le turbo', keys:['ShiftLeft','ShiftRight'], targets:['#mobile-turbo-bar'] },
     { label:'Utilise le tir KITT', keys:['KeyF'], targets:['#fire-toggle'] }
 ];
 
@@ -3808,7 +3823,7 @@ function setupUI() {
         tutorialPractice = false;
         document.getElementById('tutorial-coach')?.classList.add('hidden');
     });
-    document.addEventListener('keydown', event => registerTutorialAction(event.code, null), true);
+    document.addEventListener('keydown', event => registerTutorialAction(raceControlCode(event), null), true);
     document.addEventListener('pointerdown', event => registerTutorialAction(null, event.target), true);
     for (let level = 5; level <= 10; level++) {
         document.getElementById('btn-level' + level)?.addEventListener('click', () => startRace(level));
@@ -5067,16 +5082,17 @@ function updateRace(dt) {
         const mobileThrottle = mobileInput.accelerate ? 1 : (mobileInput.brake ? -1 : 0);
         if (keys['ArrowUp'] || keys['KeyW'] || mobileThrottle > 0) throttle = 1;
         if (keys['ArrowDown'] || keys['KeyS'] || mobileThrottle < 0) throttle = -1;
+        // With +Z forward, positive Cannon yaw turns left in the chase view.
         let steerIn = 0;
-        if (keys['ArrowLeft'] || keys['KeyA']) steerIn -= 1;
-        if (keys['ArrowRight'] || keys['KeyD']) steerIn += 1;
+        if (keys['ArrowLeft'] || keys['KeyA']) steerIn += 1;
+        if (keys['ArrowRight'] || keys['KeyD']) steerIn -= 1;
         if (mobileControlMode === 'gyro') {
             // Une inclinaison à droite produit maintenant le même braquage
             // qu'une pression sur la touche directionnelle droite.
-            steerIn = clamp((gyroGamma - gyroNeutral) / 24, -1, 1);
+            steerIn = clamp((gyroNeutral - gyroGamma) / 24, -1, 1);
         } else {
-            if (mobileInput.left) steerIn -= 1;
-            if (mobileInput.right) steerIn += 1;
+            if (mobileInput.left) steerIn += 1;
+            if (mobileInput.right) steerIn -= 1;
         }
         // Braquage progressif, mais assez prompt pour placer la voiture dans
         // les nouveaux enchaînements sans donner un volant brusque à haute vitesse.
