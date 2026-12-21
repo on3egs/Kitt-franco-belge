@@ -309,3 +309,13 @@ body:has(#main-menu:not(.hidden),#driver-select:not(.hidden)) #btn-home{display:
 }
 /* A filtered visual order must not imply different keyboard numbers. */
 #driver-select:has(#driver-search:not(:placeholder-shown),.driver-filter-row button:not([data-driver-filter=all])[aria-pressed=true]) .driver-card::before{display:none}
+
+/* Keep portrait motion from crossing the selected-state text. */
+#driver-select .driver-card:is(:hover,.selected) .driver-portrait{
+ transform:none;
+}
+#driver-select .driver-card-selected{
+ display:block;width:max-content;max-width:100%;margin:1px auto 2px;padding:2px 6px;
+ border-radius:3px;background:#ffca9e;color:#2b1d17;
+ font:850 9px/1.35 system-ui,sans-serif;letter-spacing:.07em;
+}
