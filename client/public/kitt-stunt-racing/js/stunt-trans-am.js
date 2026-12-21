@@ -102,9 +102,15 @@ root.StuntTransAm = function(T, compact, mobile, karr=false){
  const wallMap=new T.CanvasTexture(sidewall);wallMap.encoding=T.sRGBEncoding;
  const letters=new T.MeshBasicMaterial({map:wallMap,alphaTest:.38,toneMapped:false});
  const wheels=[-1.36,1.36],R=.355,A=.409;
- const cast=paint(0x8c8d8a,.37,.69),lipMetal=paint(0xb7b9b6,.26,.73),aeroCap=paint(0x16181d,.25,.44);
- cast.envMapIntensity=.57;lipMetal.envMapIntensity=.73;aeroCap.envMapIntensity=.58;
- rubber.color.setHex(0x373a3d);rubber.map=treadMap(T);
+ const cast=paint(0x8a8881,.62,.41),lipMetal=paint(0xd5d3c8,.26,.50);
+ const finMetal=paint(0xc9c7bc,.31,.43),cavityMetal=paint(0x292a29,.73,.22);
+ const aeroCap=paint(0x08090a,.22,.21),capBevel=paint(0x1e2021,.31,.34);
+ cast.envMapIntensity=.48;lipMetal.envMapIntensity=.66;finMetal.envMapIntensity=.60;
+ aeroCap.envMapIntensity=.42;capBevel.envMapIntensity=.52;
+ // Preserve contrast in night circuits even where the environment map is faint.
+ lipMetal.emissive.setHex(0x7d776d);lipMetal.emissiveIntensity=.12;
+ finMetal.emissive.setHex(0x766e60);finMetal.emissiveIntensity=.10;
+ rubber.color.setHex(0x2d3031);rubber.map=treadMap(T);
  function tyre(parent){
   const sections=[
    [.197,.10,0],[.225,.115,.045],[.257,.122,.075],[.305,.118,.10],
@@ -122,22 +128,29 @@ root.StuntTransAm = function(T, compact, mobile, karr=false){
    const [r,z]=sections[j],a=u*2*pi;return [cos(a)*r,sin(a)*r,z];
   });
  }
- function turboPorts(parent,side){
-  const recess=[],fins=[];
+ function turboPorts(parent){
+  const cavities=[],finSides=[],finFaces=[];
   const point=(r,a,z)=>[cos(a)*r,sin(a)*r,z];
   const face=(arr,a,b,c,d)=>arr.push(...a,...b,...c,...a,...c,...d);
-  // Turbocast profile: compact aluminium fan with a machined lip under a smooth black dome.
-  const count=25; // Counted on the 15 x 7 original rim, not the 14-inch variant.
+  // From the 15 x 7 rim and installed-cap references: 25 straight radial ribs
+  // divide the cast pockets and physically meet the continuous polished outer lip.
+  const count=25,step=2*pi/count;
   for(let i=0;i<count;i++){
-   const a=i/count*2*pi, sweep=side*.014;
-   const p=point(.186,a+sweep-.046,.140),q=point(.186,a+sweep+.046,.140);
-   const r=point(.211,a+.049,.128),s=point(.211,a-.049,.128);
-   face(recess,p,q,r,s);
-   const u=point(.185,a+sweep+.032,.150),v=point(.185,a+sweep+.050,.147);
-   const w=point(.218,a+.053,.134),tip=point(.218,a+.034,.137);
-   face(fins,u,v,w,tip);
+   const a=i*step;
+   const corners=(ri,ro,wi,wo,zi,zo)=>[
+    point(ri,a-wi,zi),point(ri,a+wi,zi),point(ro,a+wo,zo),point(ro,a-wo,zo)
+   ];
+   const inner=.182,outer=.222;
+   const base=corners(inner,outer,.026,.023,.131,.129);
+   const top=corners(inner,outer,.016,.014,.150,.144);
+   face(finFaces,...top);
+   face(finSides,base[0],top[0],top[3],base[3]);
+   face(finSides,base[1],base[2],top[2],top[1]);
+   const a0=a+.030,a1=a+step-.030;
+   face(cavities,point(.182,a0,.135),point(.182,a1,.135),point(.201,a1,.125),point(.201,a0,.125));
+   face(cavities,point(.201,a0,.125),point(.201,a1,.125),point(.213,a1,.131),point(.213,a0,.131));
   }
-  for(const [vertices,material] of [[recess,joint],[fins,cast]]){
+  for(const [vertices,material] of [[cavities,cavityMetal],[finSides,cast],[finFaces,finMetal]]){
    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
    geo.computeVertexNormals();add(parent,geo,material);
   }
@@ -164,21 +177,23 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
    wheel.userData.side=s;
    runningGear[(s>0?1:0)+(z0>0?0:2)]=wheel;
    tyre(wheel);
-   wheelRevolve(wheel,cast,[[.178,.145],[.189,.137],[.204,.131],[.216,.124],[.222,.119]]);
-   wheelRevolve(wheel,lipMetal,[[.211,.132],[.215,.133],[.222,.130],[.225,.126],[.225,.117],[.220,.115]]);
-   wheelRevolve(wheel,aeroCap,[[0,.175],[.033,.175],[.074,.174],[.113,.171],[.147,.165],[.174,.157],[.183,.149],[.186,.145]]);
-   wheelRevolve(wheel,joint,[[.180,.151],[.184,.149],[.187,.145],[.187,.140]]);
-   // Five shallow fastener pockets; no raised modern center badge on the TV-car cap.
+   wheelRevolve(wheel,cast,[[.178,.136],[.191,.125],[.201,.122],[.215,.130],[.222,.141]]);
+   wheelRevolve(wheel,lipMetal,[[.220,.143],[.225,.145],[.229,.141],[.229,.126],[.224,.119]]);
+   wheelRevolve(wheel,aeroCap,[[0,.173],[.038,.174],[.077,.173],[.115,.170],[.150,.165],[.174,.157],[.180,.151]]);
+   wheelRevolve(wheel,capBevel,[[.174,.157],[.180,.153],[.183,.148],[.183,.140]]);
+   // The installed cap covers the spokes, with five recessed steel fasteners.
    for(let i=0;i<5;i++){
-    const a=pi*.5+i*pi*.4,x=.066*cos(a),y=.066*sin(a);
-    oval(wheel,shade,x,y,.172,.015,.015,.004);
-    oval(wheel,joint,x,y,.175,.011,.011,.002);
-    oval(wheel,cast,x,y,.177,.005,.005,.001);
+    const a=pi*.5+i*pi*.4,x=.068*cos(a),y=.068*sin(a);
+    oval(wheel,capBevel,x,y,.172,.017,.017,.004);
+    oval(wheel,cast,x,y,.176,.013,.013,.002);
+    oval(wheel,joint,x,y,.178,.009,.009,.0015);
+    oval(wheel,cast,x,y,.179,.005,.005,.001);
    }
-   box(wheel,joint,.210,0,.132,.013,.008,.009);
-   turboPorts(wheel,s);
-   // Subtle sidewall bead instead of a bright ring around the entire tyre.
-   wheelRevolve(wheel,shade,[[.307,.121],[.314,.120],[.318,.118]]);
+   box(wheel,joint,.210,0,.138,.011,.008,.010);
+   turboPorts(wheel);
+   // Moulded bead and shoulder ribs read as rubber, not a second polished ring.
+   wheelRevolve(wheel,shade,[[.236,.118],[.244,.123],[.249,.121]]);
+   wheelRevolve(wheel,shade,[[.307,.121],[.314,.121],[.320,.119]]);
    add(wheel,new T.PlaneGeometry(.663,.663),letters,0,0,.126);
    compact(wheel)
   }
