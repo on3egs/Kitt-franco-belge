@@ -5,7 +5,11 @@ window.RacerWorld=(()=>{
     function random(seed){return()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}}
     let furnitureMaterial;
     function roadFurniture(group,width,height,length,accent){
-        const T=THREE, p=[], colors=[], idx=[], spans={}, tint=new T.Color(), deck=height*.5, edge=width*.5;
+        group.userData.roadside={width,height,length,accent};
+    }
+    function roadsidePart(data,turn,steep){
+        const {width,height,length,accent}=data, T=THREE;
+        const p=[],colors=[],idx=[],spans={},tint=new T.Color(),deck=height*.5,edge=width*.5;
         const shades=[.96,.79,1,.63,.87,.82];
         function prism(x,y,z,w,h,d,c){
             const l=x-w*.5,r=x+w*.5,b=y-h*.5,t=y+h*.5,f=z+d*.5,k=z-d*.5;
@@ -14,34 +18,60 @@ window.RacerWorld=(()=>{
                 [l,t,f,l,t,k,r,t,k,r,t,f],[l,b,k,l,b,f,r,b,f,r,b,k],
                 [r,b,f,l,b,f,l,t,f,r,t,f],[l,b,k,r,b,k,r,t,k,l,t,k]
             ];
-            face.forEach((v,j)=>{const u=p.length/3,m=shades[j];p.push(...v);tint.setHex(c);for(let i=0;i<4;i++) colors.push(tint.r*m,tint.g*m,tint.b*m);idx.push(u,u+2,u+1,u,u+3,u+2);});
+            tint.setHex(c);
+            face.forEach((v,j)=>{const u=p.length/3,m=shades[j];p.push(...v);for(let i=0;i<4;i++) colors.push(tint.r*m,tint.g*m,tint.b*m);idx.push(u,u+2,u+1,u,u+3,u+2);});
         }
-        // Ribbed metallic W-beam, steel uprights and a concrete drainage/plinth strip.
-        // Art only: its inner edge lines up with the pre-existing containment collider.
         for(const side of [-1,1]){
+            // Outer bends and steep approaches get amber reflectors and a visible shoulder stripe.
+            // These are cues, not collision changes. A short gap never gets a decorative bridge.
+            const hazard=steep || side===-Math.sign(turn) && Math.abs(turn)>.13;
             prism(side*(edge+.24),deck-.17,0,.62,.27,length,0x69767e);
             prism(side*(edge+.29),deck-.05,0,.13,.025,length,0x283039);
+            if(hazard)prism(side*(edge-.23),deck+.023,0,.14,.012,length*.94,0xf5c776);
             const railStart=idx.length;
-            prism(side*(edge+.34),deck+.63,0,.19,.28,length,0x8b9ba8);
-            prism(side*(edge+.32),deck+.78,0,.24,.055,length,0xa6b1b8);
-            prism(side*(edge+.30),deck+.52,0,.24,.048,length,0x536d7a);
-            const n=Math.max(1,Math.min(12,Math.ceil(length/8)));
+            // Flat front of the double rib matches the existing containment face, at edge+.10.
+            prism(side*(edge+.23),deck+.63,0,.26,.26,length,0x82919b);
+            prism(side*(edge+.22),deck+.772,0,.24,.055,length,0xd1d8da);
+            prism(side*(edge+.24),deck+.518,0,.27,.055,length,0x4c6069);
+            const n=Math.max(1,Math.min(12,Math.ceil(length/(hazard?5.5:8))));
             for(let i=0;i<n;i++){
                 const z=-length*.5+(i+.5)*length/n;
-                prism(side*(edge+.45),deck+.31,z,.17,.75,.19,0x46525f);
-                prism(side*(edge+.20),deck+.71,z,.035,.086,.36,i%2===0?accent:0xe6b473);
+                prism(side*(edge+.43),deck+.36,z,.18,.84,.19,0x46525f);
+                prism(side*(edge+.081),deck+.688,z,.047,.142,.47,hazard?0x292f33:0x505c63);
+                prism(side*(edge+.052),deck+.692,z,.024,.108,.39,hazard?0xffc64a:(side<0?0xf9eed2:accent));
+                if(hazard)prism(side*(edge+.036),deck+.692,z,.017,.108,.063,0x5d502b);
             }
             spans[side]=[railStart,idx.length];
         }
-        group.userData.roadside={p,colors,idx,spans};
+        return {p,colors,idx,spans};
     }
     function batchRoadFurniture(level){
-        const T=THREE,p=[],colors=[],idx=[],sections=[],v=new T.Vector3();
-        for(const road of level.children){
-            const data=road.userData.roadside;if(!data)continue;delete road.userData.roadside;
+        const T=THREE,p=[],colors=[],idx=[],sections=[],v=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3();
+        const roads=level.children.filter(road=>road.userData.roadside);
+        const adjacent=(left,right)=>left.position.distanceTo(right.position)<=(left.userData.roadside.length+right.userData.roadside.length)*.5+1;
+        let hazards=0;
+        for(let i=0;i<roads.length;i++){
+            const road=roads[i],prev=roads[i-1],next=roads[i+1];
+            a.set(0,0,1).applyQuaternion(road.quaternion);
+            const steep=Math.abs(a.y)>.15;
+            let turn=0;
+            if(next&&adjacent(road,next)){
+                b.set(0,0,1).applyQuaternion(next.quaternion);
+                // Yaw delta is robust across the -pi/+pi seam; don't infer turns through vertical loops.
+                if(Math.hypot(a.x,a.z)>.55&&Math.hypot(b.x,b.z)>.55)turn=Math.atan2(a.z*b.x-a.x*b.z,a.x*b.x+a.z*b.z);
+            }
+            if(prev&&adjacent(prev,road)){
+                b.set(0,0,1).applyQuaternion(prev.quaternion);
+                if(Math.hypot(a.x,a.z)>.55&&Math.hypot(b.x,b.z)>.55){
+                    const d=Math.atan2(b.z*a.x-b.x*a.z,b.x*a.x+b.z*a.z);
+                    if(Math.abs(d)>Math.abs(turn))turn=d;
+                }
+            }
+            if(steep||Math.abs(turn)>.13)hazards++;
+            const data=roadsidePart(road.userData.roadside,turn,steep);
             const start=p.length/3;
-            for(let i=0;i<data.p.length;i+=3){
-                v.fromArray(data.p,i).applyQuaternion(road.quaternion).add(road.position);
+            for(let j=0;j<data.p.length;j+=3){
+                v.fromArray(data.p,j).applyQuaternion(road.quaternion).add(road.position);
                 p.push(v.x,v.y,v.z);
             }
             for(const rgb of data.colors)colors.push(rgb);
@@ -52,14 +82,17 @@ window.RacerWorld=(()=>{
                 if(rail&&span)sections.push([rail,offset+span[0],offset+span[1]]);
             }
         }
+        for(const road of roads)delete road.userData.roadside;
         if(!p.length)return;
-        furnitureMaterial ||= new T.MeshStandardMaterial({vertexColors:true,roughness:.76,metalness:.19});
+        furnitureMaterial ||= new T.MeshStandardMaterial({vertexColors:true,roughness:.72,metalness:.18});
         furnitureMaterial.userData.shared=true;
         const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));
         g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(idx);g.computeVertexNormals();
         g.index.setUsage(T.DynamicDrawUsage);
         for(const [rail,start,end] of sections){rail.index=g.index;rail.start=start;rail.end=end;}
-        const mesh=new T.Mesh(g,furnitureMaterial);mesh.name='ROAD_SHOULDER_RAILS';level.add(mesh);
+        const mesh=new T.Mesh(g,furnitureMaterial);mesh.name='ROAD_SHOULDER_RAILS';
+        mesh.userData.hazardSegments=hazards;
+        level.add(mesh);
     }
     function railVisible(rail,visible){
         if(!rail?.index)return;
@@ -70,7 +103,11 @@ window.RacerWorld=(()=>{
         }else if(visible&&rail.original){
             index.array.set(rail.original,start);rail.original=null;
         }else return;
-        index.updateRange.offset=visible?0:start;index.updateRange.count=visible?-1:end-start;index.needsUpdate=true;
+        // Several neighbouring rails can break or be restored before one frame is rendered.
+        // Keep the entire dirty interval instead of dropping the first edits.
+        const range=index.updateRange, dirtyStart=range.count<0?start:Math.min(start,range.offset);
+        const dirtyEnd=range.count<0?end:Math.max(end,range.offset+range.count);
+        range.offset=dirtyStart;range.count=dirtyEnd-dirtyStart;index.needsUpdate=true;
     }
     // A compact facade tile does the work of individually modelled window boxes.
     const facadeMaps=[];
