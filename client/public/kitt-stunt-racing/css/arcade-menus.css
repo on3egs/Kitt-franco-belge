@@ -66,3 +66,160 @@
 
 body:has(#main-menu:not(.hidden),#driver-select:not(.hidden)) #btn-home{display:none}
 #driver-select .driver-card::before{content:counter(driver-card,decimal-leading-zero)}
+
+/* Grand Tour V7 : habillage direction de course, uniquement dans les écrans de menu. */
+:is(#main-menu,#driver-select,#pause-menu,#results-screen,#scores-screen){
+ --arcade-bg:#0d121a;
+ --arcade-panel:#1a222e;
+ --arcade-ink:#fff5e9;
+ --arcade-muted:#c4cbd7;
+ --arcade-accent:#ff7959;
+ --arcade-rule:#414b5b;
+ --arcade-type:system-ui,-apple-system,sans-serif;
+ --arcade-meter:ui-monospace,Consolas,monospace;
+ color-scheme:dark;
+}
+#main-menu>.menu-box,#driver-select .driver-select-shell{
+ background:var(--arcade-bg);border:1px solid var(--arcade-rule);border-radius:16px;
+ box-shadow:0 12px 32px #000b;animation:none;color:var(--arcade-ink)
+}
+#main-menu .arcade-hero{
+ isolation:isolate;grid-template-columns:58% 42%;min-height:clamp(174px,24vw,310px);
+ background:radial-gradient(ellipse at 74% 69%,#4c3b39 0%,transparent 55%),linear-gradient(112deg,#253348,#131b29 53%,#0b111a);
+ border-radius:11px;border-color:#536278
+}
+#main-menu .arcade-hero::before{
+ inset:auto 0 0;height:32%;background:repeating-linear-gradient(102deg,#adbbd426 0 1px,transparent 1px 52px),
+ repeating-linear-gradient(0deg,#adbbd42a 0 1px,transparent 1px 12px);opacity:.68;
+ transform:perspective(160px) rotateX(42deg);transform-origin:bottom
+}
+#main-menu .arcade-hero::after{
+ content:"";position:absolute;inset:auto 0 0;height:3px;z-index:2;pointer-events:none;
+ background:linear-gradient(90deg,#ff7659 0 15%,#ffb37d 15% 23%,#5a3f40 23% 59%,#596578 59% 100%)
+}
+#main-menu .arcade-hero-car{
+ width:132%;margin-left:-20%;margin-bottom:5%;max-width:none;z-index:0
+}
+#main-menu .arcade-hero-copy{padding:clamp(13px,3.8vw,48px)}
+#main-menu .arcade-hero h1{font-size:clamp(1.7rem,5.6vw,5.25rem);max-width:12ch;line-height:.91}
+#main-menu .arcade-hero h1 em{color:#ffb08d}
+#main-menu .arcade-kicker span{box-shadow:0 0 6px #ff5f54}
+#main-menu .arcade-section-head{padding-bottom:8px;border-bottom:1px solid var(--arcade-rule)}
+#main-menu #grand-course-grid>.course-choice{
+ display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto;gap:4px;
+ position:relative;background:linear-gradient(153deg,#232f40,#141c29 77%);
+ min-height:176px;padding:12px;border-radius:7px;isolation:isolate
+}
+#main-menu #grand-course-grid>.course-choice::after{
+ content:"";position:absolute;right:9px;top:11px;width:11px;height:7px;pointer-events:none;
+ border-top:2px solid var(--course-accent,#ff7959);border-right:2px solid var(--course-accent,#ff7959)
+}
+#main-menu .course-map{margin:0;max-height:68px;width:100%;background:
+ repeating-linear-gradient(0deg,#a4baff16 0 1px,transparent 1px 13px),
+ repeating-linear-gradient(90deg,#a4baff16 0 1px,transparent 1px 13px),#101824}
+#main-menu .course-number,#main-menu .course-distance{font-family:var(--arcade-meter);font-variant-numeric:tabular-nums}
+#main-menu .course-choice>strong{font-weight:820}
+#main-menu .course-distance{color:#c1cedd;font-size:10px}
+#main-menu #grand-course-grid>.course-choice:is(:hover,:focus-visible){
+ border-color:#ffb08d;background:linear-gradient(145deg,#334054,#1b2635 80%)
+}
+#main-menu .arcade-tools :is(#btn-editor,#btn-scores){min-height:49px;border-radius:7px;border-color:#556579}
+#main-menu .arcade-tools #btn-editor{border-left:3px solid #ff7959}
+#main-menu .arcade-tools #btn-scores{border-left:3px solid #ffc783}
+#main-menu .arcade-links a,#main-menu .arcade-links button{overflow-wrap:anywhere}
+#main-menu :is(.course-choice,.menu-btn,.mini-btn,.game-portal,.arcade-links a):focus-visible{
+ outline:2px solid #ffd4ae;outline-offset:3px
+}
+
+#driver-select .driver-select-header{
+ text-align:left;padding:6px 0 14px 14px;border:0;border-left:3px solid var(--arcade-accent);
+ background:linear-gradient(90deg,#2b2733,transparent 76%);margin:0 0 16px
+}
+#driver-select .driver-select-header h1{
+ margin:6px 0;font:900 clamp(1.45rem,4vw,2.7rem)/1.02 var(--arcade-type);letter-spacing:-.025em
+}
+#driver-select .driver-card{
+ border-radius:8px;padding:9px 5px;background:linear-gradient(180deg,#233143,#151d2a);
+ transform:none;box-shadow:none
+}
+#driver-select .driver-card:is(:hover,:focus-visible){border-color:#eca77d;transform:none;box-shadow:none}
+#driver-select .driver-card.selected{
+ border-color:#ffb18d;background:linear-gradient(165deg,#4a342f,#232d3d 58%);
+ box-shadow:inset 0 3px #ff8b67;transform:none
+}
+#driver-select .driver-card-name{font-family:var(--arcade-type);font-weight:800;text-shadow:none;overflow-wrap:anywhere}
+#driver-select .driver-card-region,#driver-select .driver-card-car{overflow-wrap:anywhere}
+#driver-select .driver-detail-panel{border-color:#536278;border-radius:10px}
+#driver-select .driver-car-stage{
+ min-height:200px;background:
+ linear-gradient(0deg,#143048c2,transparent 56%),
+ repeating-linear-gradient(90deg,#839eb121 0 1px,transparent 1px 17px),
+ repeating-linear-gradient(0deg,#839eb124 0 1px,transparent 1px 17px),
+ radial-gradient(ellipse at 50% 64%,#414b61,#121b29 76%);
+ border:1px solid #4f6073;border-radius:7px
+}
+#driver-select .driver-car-stage::before{color:#e1e9f1;letter-spacing:.14em;inset:10px auto auto 12px}
+#driver-select .driver-car-stage::after{inset:auto 8% 30px;height:2px;opacity:.62}
+#driver-select .driver-car-preview:is(.manix,.kitt,.karr-black,.karr-cedric){width:min(100%,360px);height:124px}
+#driver-select .driver-detail-copy h2{color:#fff3e6;font-family:var(--arcade-type);text-shadow:none}
+#driver-select .driver-detail-panel .driver-stat{border-color:#536278}
+#driver-select .driver-actions{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+#driver-select .driver-actions :is(.driver-start,.driver-back){
+ font:750 11px/1.26 var(--arcade-type);min-width:0;white-space:normal;overflow-wrap:anywhere
+}
+#driver-select .driver-back{background:#172335;color:#eef3fb;border-color:#65768b;border-radius:7px}
+#driver-select .driver-back:is(:hover,:focus-visible){background:#2b3b50;color:#fff4e8}
+
+:is(#pause-menu,#results-screen,#scores-screen){overflow:auto;overscroll-behavior:contain}
+:is(#pause-menu,#results-screen)>.menu-box,#scores-screen>.scores-box{
+ background:linear-gradient(135deg,#243245,var(--arcade-bg) 62%);
+ border:1px solid #65758b;border-top:4px solid var(--arcade-accent);border-radius:11px;
+ box-shadow:0 18px 34px #000b;animation:none;padding:clamp(12px,4vw,26px)
+}
+:is(#pause-menu,#results-screen)>.menu-box::after{display:none}
+:is(#pause-menu,#results-screen,#scores-screen) h1{
+ font:900 clamp(1.32rem,4vw,2.1rem)/1.15 var(--arcade-type);
+ color:var(--arcade-ink);text-shadow:none;letter-spacing:-.025em
+}
+:is(#pause-menu,#results-screen,#scores-screen) .menu-btn{animation:none}
+:is(#pause-menu,#results-screen,#scores-screen) .menu-btn:hover{border-color:#ffb08d;background:#293b52;transform:none}
+:is(#btn-resume,#btn-restart,#btn-scores-close).menu-btn{
+ background:#ffc69b;color:#291a19;border-color:#ffe6d2;font-family:var(--arcade-type);font-weight:800
+}
+:is(#btn-resume,#btn-restart,#btn-scores-close).menu-btn:hover{background:#ffe0c4;color:#291a19}
+#pause-menu #btn-music-pause{min-height:44px;background:#151f2d;color:#eef3fa;border-color:#586981}
+#results-screen .results-time{
+ font:900 clamp(2.15rem,8vw,4.2rem)/1.15 var(--arcade-meter);font-variant-numeric:tabular-nums;
+ color:#ffc69b;text-shadow:none;margin:10px 0 12px
+}
+#results-screen .results-line:not(:empty){
+ padding:7px 9px;margin:2px 0;background:#162131;border-radius:4px;color:#edebeb
+}
+#scores-screen .scores-box{max-width:min(660px,100%);box-sizing:border-box}
+#scores-screen .scores-level h2{color:#ffc99e;border-bottom-color:#536278;overflow-wrap:anywhere}
+#scores-screen .scores-row{min-width:0;gap:clamp(4px,1vw,10px);box-sizing:border-box}
+#scores-screen .scores-time{font-variant-numeric:tabular-nums;white-space:nowrap;color:#fff3e7}
+#scores-screen .scores-detail{color:#d2dbe8;overflow-wrap:anywhere}
+#scores-screen .scores-empty{color:#c5cfdf}
+#scores-screen #btn-scores-reset{min-height:44px;color:#ffbaa8}
+:is(#pause-menu,#results-screen,#scores-screen) :is(.credits,.creator){color:#c2ccda}
+:is(#pause-menu,#results-screen,#scores-screen) button:focus-visible{
+ outline:2px solid #ffd4ae;outline-offset:3px
+}
+@media(min-width:1050px){
+ #driver-select .driver-detail-panel{position:sticky;top:10px}
+}
+@media(max-width:600px){
+ #main-menu .arcade-hero{grid-template-columns:62% 38%;min-height:156px}
+ #main-menu .arcade-hero-car{width:165%;margin-left:-44%;margin-bottom:10%}
+ #main-menu .arcade-kicker b{display:none}
+ #main-menu #grand-course-grid>.course-choice{min-height:148px;padding:8px;gap:3px}
+ #main-menu .course-map{max-height:47px}
+ #driver-select .driver-card{padding-inline:3px}
+ #driver-select .driver-car-stage{min-height:149px}
+ #driver-select .driver-car-preview:is(.manix,.kitt,.karr-black,.karr-cedric){height:100px}
+ #scores-screen .scores-row{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){
+ :is(#main-menu,#driver-select,#pause-menu,#results-screen,#scores-screen) :is(button,.menu-box,.scores-box){animation:none;transition:none}
+}
