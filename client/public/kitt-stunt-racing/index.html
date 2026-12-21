@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="css/driver-panel.css?v=20261114-2">
     <link rel="stylesheet" href="css/grand-tour.css?v=20261114-grand1">
     <link rel="stylesheet" href="css/driver-trans-am.css?v=20261221-garage-v5">
+    <link rel="stylesheet" href="css/arcade-menus.css?v=20261221-menus-v6">
     <link rel="stylesheet" href="css/instruments.css?v=20261218-82">
 <link rel="stylesheet" href="/site-assets/project-donate.css">
 <script defer src="/site-assets/project-donate.js"></script>
@@ -50,12 +51,20 @@
     <!-- Menu principal -->
     <div id="main-menu" class="hidden">
         <div class="menu-box">
-            <h1>KITT STUNT RACING</h1>
-            <p class="subtitle">GRAND TOUR KYRONEXT • 10 CIRCUITS FERMÉS • DUEL KITT / KARR</p>
+            <header class="arcade-hero">
+                <div class="arcade-hero-copy">
+                    <div class="arcade-kicker"><span aria-hidden="true"></span> KYRONEXT ARCADE <b>ATELIER 82</b></div>
+                    <h1>KITT <em>STUNT RACING</em></h1>
+                    <p class="subtitle">Grand Tour · 10 circuits · Duel KITT / KARR</p>
+                </div>
+                <img src="assets/garage-kitt.webp" width="740" height="341" alt="" class="arcade-hero-car" decoding="async">
+            </header>
+            <div class="arcade-section-head">
+                <h2>Choisis ton circuit</h2>
+                <a id="game-portal" class="game-portal" href="https://kitt-franco-belge.be/arcade" target="_top">Retour à l’arcade <span aria-hidden="true">↗</span></a>
+            </div>
             <p class="menu-best hidden" id="menu-best"></p>
-            <a id="game-portal" class="game-portal" href="https://kitt-franco-belge.be/arcade" target="_top">← ACCUEIL KITT FRANCO-BELGE</a>
             <button id="btn-level1" class="menu-btn">▶ NIVEAU 1 — Classique</button>
-<span class="ky-project-donate"><a class="ky-project-donate-link" href="https://www.paypal.com/donate/?hosted_button_id=EHFTL4Y6975TU" target="_blank" rel="noopener noreferrer" aria-label="Faire un don à Kyronext sur PayPal (nouvel onglet)"><span aria-hidden="true">&#9825;</span> Faire un don</a></span>
             <button id="btn-level2" class="menu-btn">🌃 NIVEAU 2 — Nuit rapide</button>
             <button id="btn-level3" class="menu-btn">🔁 NIVEAU 3 — Looping</button>
             <div class="level-grid" aria-label="Niveaux avancés">
@@ -67,8 +76,12 @@
                 <button id="btn-level10" class="menu-btn">🏆 NIVEAU 10 — Finale</button>
             </div>
             <button id="btn-custom" class="menu-btn">🛠️ CIRCUIT PERSONNALISÉ</button>
+            <div class="arcade-tools">
             <button id="btn-editor" class="menu-btn">🧱 CONSTRUCTION DE CIRCUIT</button>
             <button id="btn-scores" class="menu-btn">🏆 SCORES</button>
+            </div>
+            <div class="arcade-links">
+            <span class="ky-project-donate"><a class="ky-project-donate-link" href="https://www.paypal.com/donate/?hosted_button_id=EHFTL4Y6975TU" target="_blank" rel="noopener noreferrer" aria-label="Faire un don à Kyronext sur PayPal (nouvel onglet)"><span aria-hidden="true">&#9825;</span> Faire un don</a></span>
             <div class="download-desktop"><a href="/kyronext-grand-tour-windows/" target="_top">↓ VERSION WINDOWS · INSTALLATEUR ET PORTABLE · BY MANIX</a></div>
             <div class="menu-row">
                 <button id="btn-music" class="mini-btn" title="Musique (P)">🎵 MUSIQUE : OFF</button>
@@ -77,11 +90,15 @@
                 <button type="button" class="mini-btn" id="btn-standalone-fullscreen" aria-pressed="false" hidden>⛶ PLEIN ÉCRAN</button>
                 <span id="fullscreen-status" role="status"></span>
             </div>
+            </div>
+            <details class="arcade-controls">
+                <summary>Commandes clavier</summary>
             <div class="controls-help">
                 <p><strong>Z</strong> : accélérer &nbsp;•&nbsp; <strong>Q / D</strong> : tourner &nbsp;•&nbsp; <strong>Espace</strong> : turbo &nbsp;•&nbsp; <strong>J</strong> : sauter</p>
                 <p><strong>S</strong> : transformation SPM &nbsp;•&nbsp; <strong>F</strong> : tir KITT &nbsp;•&nbsp; <strong>X</strong> : scanner &nbsp;•&nbsp; <strong>R</strong> : retour checkpoint</p>
                 <p><strong>P</strong> : musique &nbsp;•&nbsp; <strong>Échap</strong> : pause</p>
             </div>
+            </details>
             <div class="credits">Un hommage au groupe <span>KITT FRANCO BELGE</span></div>
             <div class="creator">By Manix</div>
         </div>
@@ -98,10 +115,12 @@
             <div class="driver-select-layout">
                 <div id="driver-grid" class="driver-grid"></div>
                 <aside class="driver-detail-panel">
+                    <div class="driver-actions">
+                        <button type="button" id="driver-start" class="driver-start">▶ DÉMARRER LA COURSE</button>
+                        <button type="button" id="driver-back" class="driver-back">← RETOUR AU MENU</button>
+                    </div>
                     <div id="driver-detail"></div>
-                    <div class="driver-3d-hint">VÉHICULE PRÊT // PROFIL VISUEL CHARGÉ</div>
-                    <button type="button" id="driver-start" class="driver-start">▶ DÉMARRER LA COURSE</button>
-                    <button type="button" id="driver-back" class="driver-back">← RETOUR AU MENU</button>
+                    <div class="driver-3d-hint">Aperçu du véhicule sélectionné</div>
                 </aside>
             </div>
         </div>
@@ -239,7 +258,7 @@
     <script src="js/arcade-config.js?v=20260917-network1"></script>
     <script src="js/arcade-relay.js?v=20260917-network1"></script>
     <script src="js/grand-circuits.js?v=20261220-elevation"></script>
-    <script src="js/grand-scenery.js?v=20261221-live-c0847d4"></script>
+    <script src="js/grand-scenery.js?v=20261221-paddock-v6"></script>
     <script src="js/world-motion.js?v=20261212-stunt-garage"></script>
     <script src="js/grand-ui.js?v=20261114-grand1"></script>
     <script src="js/legacy-models.js?v=20261212-stunt-unified-1"></script>
@@ -248,6 +267,6 @@
     <script src="js/flag-road-events.js?v=20261212-flag1"></script>
     <script src="js/impact-dynamics.js?v=20261212-stunt-unified-1"></script>
     <script src="js/compatible-2d.js?v=20261221-stunt-v3"></script>
-    <script src="main.js?v=20261221-live-c0847d4"></script>
+    <script src="main.js?v=20261221-menu-core-v6"></script>
 </body>
 </html>

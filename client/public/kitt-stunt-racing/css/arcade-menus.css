@@ -1,0 +1,68 @@
+/* KYRONEXT ARCADE : le garage fait partie du jeu, pas du moteur WebGL. */
+#main-menu,#driver-select{overflow-x:hidden;scrollbar-color:#58677a #111823}
+#main-menu>.menu-box{border-color:#415165;background:#101721;padding:clamp(12px,2.4vw,27px);text-align:left;animation:none}
+#main-menu>.menu-box::after{display:none}
+.arcade-hero{position:relative;display:grid;grid-template-columns:58% 42%;min-height:clamp(132px,17vw,224px);align-items:center;overflow:hidden;border:1px solid #536176;border-radius:12px;background:radial-gradient(ellipse at 73% 80%,#343643 0,transparent 58%),linear-gradient(125deg,#1d2735,#0b1220 70%)}
+.arcade-hero::before{content:"";position:absolute;inset:auto 0 0;height:18%;background:repeating-linear-gradient(110deg,transparent 0 19px,#8ea0ba30 20px 21px);opacity:.62;pointer-events:none}
+.arcade-hero-copy{position:relative;z-index:1;padding:clamp(12px,3vw,34px)}
+.arcade-kicker{display:flex;align-items:center;gap:7px;flex-wrap:wrap;color:#fee9cf;font:750 clamp(9px,1vw,12px)/1.35 system-ui,sans-serif;letter-spacing:.11em}
+.arcade-kicker span{width:7px;height:7px;background:#ff7460;border-radius:50%;box-shadow:0 0 9px #ff5f54}
+.arcade-kicker b{border:1px solid #856871;border-radius:4px;padding:2px 6px;font-size:.81em}
+#main-menu .arcade-hero h1{margin:8px 0;color:#fffbf0;font:900 clamp(1.65rem,5vw,4.2rem)/.95 system-ui,sans-serif;letter-spacing:-.05em;text-shadow:0 3px #090e16;white-space:normal}
+#main-menu .arcade-hero h1 em{display:block;color:#ffac88;font-style:normal}
+#main-menu .arcade-hero .subtitle{margin:12px 0 0;color:#e5e9f1;font:650 clamp(11px,1.35vw,15px)/1.5 system-ui,sans-serif;letter-spacing:0;text-transform:none}
+.arcade-hero-car{position:relative;align-self:end;width:113%;max-width:none;height:auto;margin-left:-9%;margin-bottom:8%;pointer-events:none}
+.arcade-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:20px 0 12px}
+#main-menu .arcade-section-head h2{margin:0;color:#f6eadf;font:750 clamp(16px,2.6vw,23px)/1.3 system-ui,sans-serif}
+#main-menu .arcade-section-head .game-portal{display:flex;align-items:center;gap:6px;min-height:44px;margin:0;padding:0 9px;color:#d9e3f2;font:650 12px/1.35 system-ui,sans-serif;letter-spacing:0;text-align:right}
+#main-menu .arcade-section-head .game-portal:focus-visible,#main-menu summary:focus-visible{outline:2px solid #ffbd7f;outline-offset:3px}
+#main-menu #grand-course-grid{gap:10px;margin:12px 0 18px}
+#main-menu #grand-course-grid>.course-choice{contain:layout paint;border-color:#48586d;border-top:2px solid var(--course-accent,#f77769);border-radius:8px;min-height:162px;padding:10px;background:linear-gradient(150deg,#233143,#101824 78%);box-shadow:none}
+#main-menu #grand-course-grid>.course-choice:is(:hover,:focus-visible){background:#28374b;border-color:#ffc587;transform:none;outline-offset:2px}
+#main-menu .course-number{color:#c1cada;font-size:10px;letter-spacing:.06em}
+#main-menu .course-map{margin:5px 0 8px;max-height:62px;border-radius:5px;background:repeating-linear-gradient(0deg,#a4baff16 0 1px,transparent 1px 14px),#101a28}
+#main-menu .course-map polyline{filter:none;stroke-width:3.3}
+#main-menu .course-choice>strong{color:#fff3e5;font:750 clamp(12px,1.35vw,16px)/1.2 system-ui,sans-serif;letter-spacing:0}
+#main-menu .course-country{color:#e0e6f0;font-size:11px;line-height:1.55}
+#main-menu .course-distance{color:#d8e1eb;font-size:9px;white-space:normal}
+.arcade-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0 10px}
+#main-menu .arcade-tools :is(#btn-editor,#btn-scores){width:100%;min-width:0;min-height:46px;margin:0;color:#ecedf2;padding:10px 8px;background:#202d40;border-color:#596a81;font:700 13px/1.4 system-ui,sans-serif;white-space:normal}
+#main-menu .arcade-tools :is(#btn-editor,#btn-scores):hover{background:#324259;border-color:#ffbf91}
+.arcade-controls{border:1px solid #3c4d64;border-radius:8px;padding:0 12px;background:#121d2b;color:#e3eaf5}
+.arcade-controls summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;cursor:pointer;font:700 13px/1.35 system-ui,sans-serif;list-style:none}
+.arcade-controls summary::-webkit-details-marker{display:none}
+.arcade-controls summary::after{content:"+";color:#ffc18c;font-size:17px}
+.arcade-controls[open] summary::after{content:"−"}
+.arcade-controls .controls-help{margin:0;padding:0 0 10px;color:#d4deed;text-align:left;font-size:12px}
+#main-menu .credits,#main-menu .creator{text-align:center}
+#main-menu .arcade-links{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;margin-top:12px}
+#main-menu .arcade-links .download-desktop,#main-menu .arcade-links .menu-row{margin:0}
+#driver-select .driver-select-header{padding:10px 0 14px;border-bottom:1px solid #495a71;margin-bottom:14px}
+#driver-select .driver-kicker{color:#fbbf99}
+#driver-select .driver-select-header h1{color:#fff4e8;text-shadow:none}
+#driver-select .driver-select-header p{color:#d9e4f2}
+#driver-select .driver-card{min-width:0}
+#driver-select .driver-card.selected{border-color:#ffb98a;box-shadow:inset 0 3px #ff976f}
+#driver-select .driver-start{background:#ffc69b;color:#291a19;border:1px solid #ffe6d2;font:800 14px/1.3 system-ui,sans-serif}
+#driver-select .driver-start:is(:hover,:focus-visible){background:#ffe0c4;color:#291a19}
+#driver-select :is(.driver-start,.driver-back):focus-visible{outline:2px solid #ffba86;outline-offset:3px}
+#driver-select .driver-actions{display:grid;gap:8px;width:100%;margin-bottom:4px}
+:is(#pause-menu,#results-screen)>.menu-box,#scores-screen>.scores-box{border-color:#596b81;border-radius:12px;background:linear-gradient(135deg,#26354a,#101824);box-shadow:0 12px 34px #000b}
+:is(#pause-menu,#results-screen,#scores-screen) .menu-btn{background:#233349;border-color:#65758a;color:#fff4e9;white-space:normal;min-height:44px}
+:is(#pause-menu,#results-screen,#scores-screen) .menu-btn:focus-visible{outline:2px solid #ffba86;outline-offset:3px}
+@media(max-width:600px){
+ #main-menu{padding:8px}
+ .arcade-hero{min-height:148px}
+ .arcade-hero-car{width:135%;margin-left:-23%;margin-bottom:15%}
+ #main-menu .arcade-section-head .game-portal{max-width:45%;font-size:11px}
+ #main-menu #grand-course-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #main-menu #grand-course-grid>.course-choice{min-height:139px;padding:8px}
+ #main-menu .course-map{max-height:48px}
+ #driver-select .driver-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+}
+@media(prefers-reduced-motion:reduce){
+ #main-menu :is(.menu-box,.menu-btn),#driver-select :is(.driver-select-shell,.driver-card){animation:none;transition:none}
+}
+
+body:has(#main-menu:not(.hidden),#driver-select:not(.hidden)) #btn-home{display:none}
+#driver-select .driver-card::before{content:counter(driver-card,decimal-leading-zero)}

@@ -239,7 +239,80 @@ window.RacerWorld=(()=>{
         };
         update(0);return update;
     }
-    function decorate(level,parent,line,env){
+    const billboardCopy={
+        cedric:['CÉDRIC MOMO RIDER','LOCATION DE VOITURES DE FILM','ÉCURIE CINÉMA'],
+        kr95:['KR95','TRANS AM / CONCEPT','RÉPLIQUES & CASCADES'],
+        'pascal-ki':['PASCAL K-INDUSTRIES','VENEZ CHOISIR VOS PIÈCES','RÉPLIQUES K2000'],
+        dadoo:['DADOO','DESIGN DU COCKPIT','ÉCURIE KARR'],
+        manix:['MANIX','KYRONEXT ATELIER 82','ÉCURIE KITT']
+    };
+    const boardColors=['#ed715d','#ffbf62','#67cbeb','#bb9cf5','#8ed8ac','#dce9ff'];
+    let paddockAtlas;
+    function pilotBoards(T,profiles){
+        if(paddockAtlas?.profiles===profiles)return paddockAtlas;
+        const canvas=document.createElement('canvas'), cols=4, cw=512, ch=192, rows=Math.ceil(profiles.length/cols);
+        canvas.width=cw*cols;canvas.height=2**Math.ceil(Math.log2(ch*rows));
+        const g=canvas.getContext('2d'),slots=profiles.map((p,i)=>{
+            const x=(i%cols)*cw,y=Math.floor(i/cols)*ch,t=boardColors[i%boardColors.length],v=billboardCopy[p.id]||[p.name.toUpperCase(),p.car.toUpperCase(),'PILOTE DU GRAND TOUR'];
+            g.save();g.translate(x,y);
+            g.fillStyle='#0a111d';g.fillRect(0,0,cw,ch);
+            g.strokeStyle=t;g.lineWidth=4;g.strokeRect(12,12,cw-24,ch-24);
+            g.fillStyle=t;g.fillRect(16,16,cw-32,29);g.fillRect(16,ch-30,cw-32,14);
+            g.fillStyle='#101522';g.font='800 16px system-ui';g.textAlign='left';g.fillText('KYRONEXT // '+v[2],28,36,cw-103);
+            g.textAlign='right';g.fillText(String(i+1).padStart(2,'0'),cw-27,36);
+            g.textAlign='center';g.fillStyle='#fff4e8';g.font='900 48px system-ui';g.fillText(v[0],cw/2,104,cw-48);
+            g.fillStyle=t;g.font='800 25px system-ui';g.fillText(v[1],cw/2,142,cw-45);
+            g.restore();
+            return {id:p.id,u0:(x+8)/canvas.width,u1:(x+cw-8)/canvas.width,v0:1-(y+ch-8)/canvas.height,v1:1-(y+8)/canvas.height};
+        });
+        const texture=new T.CanvasTexture(canvas);texture.encoding=T.sRGBEncoding;texture.userData={shared:true};
+        paddockAtlas={profiles,slots,texture};
+        return paddockAtlas;
+    }
+    function addPilotBoards(T,group,line,atRoad,safe,instance,level,profiles){
+        if(!profiles?.length||line.length<18)return [];
+        const {slots,texture}=pilotBoards(T,profiles);
+        const vertices=[],uv=[],ids=[],points=[],count=Math.min(6,Math.floor(line.length/12)),total=line.length;
+        const taken=new Set();
+        for(let i=0;i<count;i++){
+            const mid=Math.round(total*(.075+.84*i/Math.max(1,count-1))), side=(i+level)%2?1:-1;
+            let chosen=null;
+            for(const step of [0,2,-2,4,-4,7,-7,11,-11]){
+                const j=Math.min(total-4,Math.max(3,mid+step));
+                if(taken.has(j))continue;
+                const a=line[j-3],b=line[j+3];
+                if(Math.abs(b.y-a.y)>.23*Math.hypot(a.x-b.x,a.z-b.z))continue;
+                for(const offset of [26,35,43]){
+                    const p=atRoad(j,side,offset);
+                    if(safe(p.x,p.z,9)&&points.every(q=>Math.hypot(q.x-p.x,q.z-p.z)>28)){chosen=p;taken.add(j);break;}
+                }
+                if(chosen)break;
+            }
+            if(!chosen)continue;
+            points.push(chosen);
+            const first=['cedric','kr95','pascal-ki'], key=i===0?first[(level-1)%first.length]:null;
+            const tile=slots.find(s=>s.id===key)||slots[((level-1)*5+i-1)%slots.length];
+            const yaw=chosen.yaw+Math.PI+side*.20, ux=Math.cos(yaw),uz=-Math.sin(yaw);
+            const {x,y,z}=chosen,w=16,h=5.1,cy=y+5.1;
+            for(const [sx,sy,tu,tv] of [[-1,-1,tile.u0,tile.v0],[1,-1,tile.u1,tile.v0],[1,1,tile.u1,tile.v1],[-1,-1,tile.u0,tile.v0],[1,1,tile.u1,tile.v1],[-1,1,tile.u0,tile.v1]]){
+                vertices.push(x+sx*w*.5*ux,cy+sy*h*.5,z+sx*w*.5*uz);
+                uv.push(tu,tv);
+            }
+            for(const sidePost of [-1,1])instance('box',x+sidePost*5.2*ux,y-.1,z+sidePost*5.2*uz,.48,6.0,.48,0x596777,yaw);
+            ids.push(tile.id);
+        }
+        if(!ids.length)return ids;
+        const geom=new T.BufferGeometry();
+        geom.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+        geom.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+        geom.computeBoundingSphere();
+        const boards=new T.Mesh(geom,new T.MeshBasicMaterial({map:texture,side:T.FrontSide}));
+        boards.name='PILOT_PADDOCK_BOARDS';
+        boards.userData.pilots=ids.slice();
+        group.add(boards);
+        return ids;
+    }
+    function decorate(level,parent,line,env,pilots){
         const T=THREE,theme=level===4?{...RacerTracks.themes[Number(localStorage.getItem('kx-builder-world'))||5],name:'MON CIRCUIT'}:RacerTracks.themes[level],rng=random(level*821+601),group=new T.Group();group.name='WORLD_'+theme.kind;parent.add(group);
         const xs=line.map(p=>p.x),zs=line.map(p=>p.z),minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs);
         const batches=new Map(),dummy=new T.Object3D();
@@ -397,6 +470,7 @@ window.RacerWorld=(()=>{
                 }
             }
         }
+        const pilotSigns=addPilotBoards(T,group,line,atRoad,safe,instance,level,pilots);
         // Stands et tribunes, avec public et drapeaux franco-belges.
         const start=line[0];
         for(const side of [-1,1]){
@@ -475,7 +549,7 @@ window.RacerWorld=(()=>{
                 mesh.castShadow=!glow;mesh.receiveShadow=!glow;group.add(mesh);instances+=cluster.length;
             }
         }
-        group.userData.stats={instances,lamps,theme:theme.name,signs:group.children.filter(o=>o.geometry?.type==='PlaneGeometry').length};worlds.set(level,{group,theme,motion});
+        group.userData.stats={instances,lamps,theme:theme.name,pilotSigns,signs:group.children.filter(o=>o.geometry?.type==='PlaneGeometry').length};worlds.set(level,{group,theme,motion});
         return group.userData.stats;
     }
     function select(level,scene){
