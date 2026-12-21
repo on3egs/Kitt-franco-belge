@@ -16,6 +16,12 @@ window.RacerTracks=(()=>{
     const curve=(radius,angle=90)=>({type:'curve',radius,angle,dy:0});
     const cp=()=>({type:'checkpoint'});
     function template(name='grandprix'){
+        if(name==='grandprix'){
+            // Preset only: saved editor operations still load verbatim.
+            return balance([straight(86),curve(46,75),cp(),straight(58),curve(58,35),
+                straight(46),curve(55,-20),straight(52),curve(43,100),cp(),
+                straight(136),curve(60,70),curve(37,25),cp(),straight(105),curve(47,75)]);
+        }
         const length=name==='sprint'?55:name==='stunt'?80:90,radius=name==='sprint'?35:50;
         const result=[straight(length),curve(radius),cp(),straight(65),curve(radius),cp(),straight(length),curve(radius),cp(),straight(65),curve(radius)];
         if(name==='stunt')result.splice(1,0,{type:'loop'});
@@ -23,7 +29,19 @@ window.RacerTracks=(()=>{
     }
     function build(level,api){
         const {straight:s,curve:c,checkpoint:check,loop}=api;
-        if(level===3){s(75,0);check();loop(11);s(45,0);c(55,90,0);check();s(115,1.4);c(55,90,0);check();s(212.2,-1.4);c(55,90,0);check();s(115,0);c(55,90,0);return}
+        if(level===3){
+            // Preserve the actual stunt loop, then open into an asymmetric canyon descent.
+            const ops=balance([straight(72),cp(),{type:'loop'},straight(28),curve(52,85),
+                straight(82,3),curve(68,20),curve(66,-28),curve(66,13),cp(),curve(57,95),
+                straight(170),curve(56,83),cp(),straight(105,-3),curve(57,92),cp()]);
+            for(const op of ops){
+                if(op.type==='straight')s(op.len,op.dy);
+                if(op.type==='curve')c(op.radius,op.angle,op.dy);
+                if(op.type==='loop')loop(11);
+                if(op.type==='checkpoint')check();
+            }
+            return;
+        }
         const lengths={1:[135,95],2:[170,110],5:[160,135],6:[125,95],7:[210,125],8:[145,105],9:[155,145],10:[220,165]};
         const [long,short]=lengths[level]||[135,100];
         const radius=level===10?65:level===2?58:level===7?62:level===6?46:52;
@@ -78,6 +96,16 @@ window.RacerTracks=(()=>{
                 [-12,0,-51],[0,0,-33],[0,0,-15]
             ]
         },
+        5: {
+            id:'windmill',targetStep:6.25,maxPieces:184,
+            points:[
+                [0,0,0],[0,0,31],[0,3.8,62],[0,1.1,91],[-3,5.5,128,'BOSSES DES DIGUES'],
+                [-34,3,155],[-77,2,160],[-117,1,145],[-139,1,105,'PASSAGE DES MOULINS'],
+                [-124,2,68],[-148,4,26],[-188,5,11],[-228,5,-15],[-252,4,-60,'CHICANE DU CANAL'],
+                [-227,2,-102],[-174,1,-111],[-134,1,-138],[-119,2,-190,'LEVÉE DU POLDER'],
+                [-84,3,-216],[-34,2,-213],[-7,1,-175],[0,0,-99],[0,0,-32]
+            ]
+        },
         6: {
             id:'kyoto',targetStep:6.25,maxPieces:194,
             points:[
@@ -86,6 +114,17 @@ window.RacerTracks=(()=>{
                 [283,1,-1],[287,1,-64],[250,2,-105],[208,2,-117],[167,2,-110,'RIVE DU CANAL'],
                 [133,2,-133],[107,1,-198],[67,1,-230],[24,.5,-218,'JARDINS'],
                 [-10,0,-176],[-11,0,-108],[0,0,-65],[0,0,-24]
+            ]
+        },
+        8: {
+            id:'industrial',targetStep:6.4,maxPieces:212,
+            points:[
+                [0,0,0],[0,0,52],[-9,4,109],[-58,11,149,'RAMPE DE LA FONDERIE'],
+                [-136,18,151],[-216,24,138],[-286,31,96],[-318,33,45,'VIADUC INDUSTRIEL'],
+                [-307,30,-15],[-254,27,-66],[-200,24,-64],[-164,23,-92],
+                [-156,19,-144],[-195,17,-177,'COURBES DES SILOS'],[-247,16,-180],
+                [-286,14,-205],[-279,12,-249],[-216,8,-278,'DESCENTE DE LA RUHR'],
+                [-149,5,-270],[-97,4,-229],[-59,2,-182],[-22,0,-124],[0,0,-74],[0,0,-28]
             ]
         },
         9: {
@@ -146,22 +185,31 @@ window.RacerTracks=(()=>{
     // Courbe fermée, tangente de départ +Z. Un seul véritable croisement
     // en plan, parcouru chaque fois à une altitude différente.
     function coastalFigureEight(origin) {
-        const lobes = 128, sweep = 86, count = 160;
+        const lobes = 128, sweep = 86, count = 174;
         const crossing = { x: origin.x - lobes, z: origin.z };
         const points = [];
         for (let i=0; i<=count; i++) {
             const t = Math.PI/2 + 2*Math.PI*i/count;
             const s = Math.sin(t), c = Math.cos(t);
-            const lift = 2*(1-s) + 11*Math.max(0,c)**2 + 2.7*Math.sin(2*t)**2;
+            // Larger port-side lobe; same exact x/z at the two overpass centres.
+            const lift = 2.7*(1-s) + 12.5*Math.max(0,c)**2 + 3.4*Math.sin(2*t)**2 + 1.8*Math.max(0,-s)**2;
             points.push({
-                x: origin.x + lobes*(s-1),
-                z: origin.z - sweep*Math.sin(2*t),
+                x: origin.x + lobes*(s-1) + 12*(1-s*s)*s,
+                z: origin.z - sweep*Math.sin(2*t)*(1+.21*s+.1*s*s),
                 y: origin.y + lift,
-                yaw: Math.atan2(lobes*c, -2*sweep*Math.cos(2*t))
+                yaw: 0
             });
         }
-        points[0] = points[count] = {...origin,yaw:0};
-        return {points,crossing,checkpointIndices:[21,58,101,142]};
+        points[0] = {...origin,yaw:0};
+        points[count] = {...points[0]};
+        for(let i=1;i<count;i++){
+            const a=points[i-1],b=points[i],c=points[i+1];
+            b.yaw=Math.atan2(c.x-a.x,c.z-a.z);
+            const ti=Math.atan2(b.x-a.x,b.z-a.z),to=Math.atan2(c.x-b.x,c.z-b.z);
+            b.bank=Math.max(-.052,Math.min(.052,-Math.atan2(Math.sin(to-ti),Math.cos(to-ti))*.28));
+        }
+        const checkpointLabels=new Map([[22,'RAMPE DU PORT'],[64,'TABLIER HAUT'],[109,'VIRAGE DE LA RIVIERA'],[151,'RETOUR AU QUAI']]);
+        return {points,crossing,checkpointIndices:Array.from(checkpointLabels.keys()),checkpointLabels};
     }
 
     // Two closed profiles: low Dutch dikes with reverse bends, and a
