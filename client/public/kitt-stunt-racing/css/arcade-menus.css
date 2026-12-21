@@ -223,3 +223,13 @@ body:has(#main-menu:not(.hidden),#driver-select:not(.hidden)) #btn-home{display:
 @media(prefers-reduced-motion:reduce){
  :is(#main-menu,#driver-select,#pause-menu,#results-screen,#scores-screen) :is(button,.menu-box,.scores-box){animation:none;transition:none}
 }
+
+/* Finitions constatées en situation : le véhicule ne recouvre ni texte ni légende. */
+#driver-select .driver-car-preview:is(.manix,.kitt,.karr-black,.karr-cedric) b{
+ left:auto;right:5px;bottom:-13px;padding:2px 6px;border:1px solid #536278;
+ border-radius:3px;background:#111b29;text-shadow:none
+}
+:is(#pause-menu,#results-screen)>.menu-box{max-height:calc(100% - 20px);overflow:auto}
+@media(max-width:600px){
+ #main-menu .arcade-hero .subtitle{max-inline-size:16ch}
+}
