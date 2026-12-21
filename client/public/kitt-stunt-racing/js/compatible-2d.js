@@ -10,7 +10,7 @@ function initFallback2D() {
 
     const fallback = {
         active: false, level: 1, lane: 0, speed: 0, distance: 0,
-        elapsed: 0, spawn: 0, score: 0, lives: 3, turbo: 100, jumpTime: 0,
+        elapsed: 0, spawn: 0, score: 0, lives: 3, turbo: 100, jumpTime: 0, spm: false,
         obstacles: [], keys: new Set(), touchKeys: new Set(), turboKeyHeld: false, turboRequested: false, muted: true, lastTime: 0,
         best: Number(localStorage.getItem('kx-stunt-2d-best') || 0),
         audio: null, hitFlash: 0, hitSide: 0, dentLeft: 0, dentRight: 0
@@ -85,6 +85,7 @@ function initFallback2D() {
         fallback.lives = 3;
         fallback.turbo = 100;
         fallback.jumpTime = 0;
+        setSpm2D(false);
         fallback.obstacles = [];
         fallback.hitFlash = fallback.hitSide = fallback.dentLeft = fallback.dentRight = 0;
         state = 'racing';
@@ -127,6 +128,15 @@ function initFallback2D() {
         return width * 0.5 + bend * (1 - t * 0.58);
     }
 
+    const setSpm2D = (enabled) => {
+        fallback.spm = enabled;
+        document.body.classList.toggle('spm-on', enabled);
+        document.getElementById('spm-toggle')?.setAttribute('aria-pressed', String(enabled));
+    };
+    const toggleSpm2D = () => {
+        if (state === 'racing') setSpm2D(!fallback.spm);
+    };
+
     function drawCar(x, y, w, h, color = '#10141c', player = false) {
         ctx.save();
         if(player && !motion.matches){
@@ -135,6 +145,20 @@ function initFallback2D() {
             y+=pulse*2;
         }
         ctx.translate(x, y);
+        if (player && fallback.spm) {
+            ctx.fillStyle = '#344558';
+            ctx.strokeStyle = '#92c7eb';
+            ctx.lineWidth = Math.max(1, w * .019);
+            for (const side of [-1, 1]) {
+                ctx.beginPath();
+                ctx.moveTo(side * w * .25, -h * .33);
+                ctx.lineTo(side * w * .54, -h * .19);
+                ctx.lineTo(side * w * .56, h * .33);
+                ctx.lineTo(side * w * .28, h * .48);
+                ctx.closePath(); ctx.fill(); ctx.stroke();
+            }
+            ctx.scale(1.05, 1.12);
+        }
         ctx.fillStyle = '#030508';
         ctx.fillRect(-w * 0.42, h * 0.28, w * 0.2, h * 0.32);
         ctx.fillRect(w * 0.22, h * 0.28, w * 0.2, h * 0.32);
@@ -239,9 +263,9 @@ function initFallback2D() {
             fallback.elapsed += dt;
             fallback.distance += (18 + fallback.speed) * dt;
             const accel = hasInput('ArrowUp') || hasInput('KeyW');
-            const brake = hasInput('ArrowDown') || hasInput('KeyS');
+            const brake = hasInput('ArrowDown');
             fallback.jumpTime = Math.max(0, fallback.jumpTime - dt);
-            const turboRequested=fallback.touchKeys.has('Space')||fallback.turboKeyHeld||hasInput('ShiftLeft')||hasInput('ShiftRight');
+            const turboRequested=hasInput('Space')||hasInput('ShiftLeft')||hasInput('ShiftRight');
             const turbo=turboRequested&&fallback.turbo>0;
             if(turbo&&!fallback.turboRequested&&!fallback.muted)playManualTurboGuyVoice(false);
             fallback.turboRequested=turboRequested;
@@ -249,7 +273,7 @@ function initFallback2D() {
             if (brake) fallback.speed -= 28 * dt;
             if (turbo) { fallback.speed += 24 * dt; fallback.turbo = Math.max(0, fallback.turbo - 25 * dt); }
             else fallback.turbo = Math.min(100, fallback.turbo + 9 * dt);
-            fallback.speed = Math.max(0, Math.min(turbo ? 64 : 43, fallback.speed));
+            fallback.speed = Math.max(0, Math.min(turbo ? (fallback.spm ? 70 : 64) : (fallback.spm ? 49 : 43), fallback.speed));
             if(!fallback.muted&&window.KA?.ready())window.KA.setEngine(fallback.speed*3.6,accel?1:0,true,turbo);
             const left = hasInput('ArrowLeft') || hasInput('KeyA');
             const right = hasInput('ArrowRight') || hasInput('KeyD');
@@ -310,10 +334,11 @@ function initFallback2D() {
         if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || isGameInput(e)) return;
         const code = raceControlCode(e);
         const control = e.target?.closest?.('button, a[href], [role="button"]');
-        if ((code === 'Space' || code === 'Enter') && control?.getClientRects().length) return;
+        if ((code === 'Enter' || (code === 'Space' && state !== 'racing')) && control?.getClientRects().length) return;
         const controlled = ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(code);
         if (controlled && state === 'racing') e.preventDefault();
-        if (code === 'Space' && !e.repeat && state === 'racing' && fallback.jumpTime === 0) fallback.jumpTime = .55;
+        if (code === 'KeyJ' && !e.repeat && state === 'racing' && fallback.jumpTime === 0) fallback.jumpTime = .55;
+        if ((code === 'KeyS' || code === 'KeyG') && !e.repeat) toggleSpm2D();
         fallback.keys.add(code);
         if (e.code === 'Escape' && !e.repeat) pauseRace();
         if (e.code === 'KeyP' && !e.repeat) document.getElementById('btn-music')?.click();
@@ -369,15 +394,16 @@ function initFallback2D() {
     }
     document.getElementById('btn-music-pause')?.addEventListener('click', () => document.getElementById('btn-music')?.click());
     document.getElementById('btn-resume')?.addEventListener('click', pauseRace);
-    document.getElementById('btn-quit')?.addEventListener('click', () => { paused=false; fallback.active=false; state='menu'; setScreen('menu'); });
+    document.getElementById('btn-quit')?.addEventListener('click', () => { paused=false; fallback.active=false; setSpm2D(false); state='menu'; setScreen('menu'); });
     document.getElementById('btn-restart')?.addEventListener('click', () => startRace(fallback.level));
-    document.getElementById('btn-menu')?.addEventListener('click', () => { fallback.active=false; state='menu'; setScreen('menu'); });
+    document.getElementById('btn-menu')?.addEventListener('click', () => { fallback.active=false; setSpm2D(false); state='menu'; setScreen('menu'); });
     document.getElementById('btn-scores-close')?.addEventListener('click', () => setScreen('menu'));
     const setTouch=(code,active)=>{if(active)fallback.touchKeys.add(code);else fallback.touchKeys.delete(code);};
     document.querySelectorAll('#mobile-race-controls [data-drive]').forEach(button=>{
         const code={left:'ArrowLeft',right:'ArrowRight',accelerate:'ArrowUp',brake:'ArrowDown'}[button.dataset.drive];
         if(code)bindRacePointerControl(button,active=>setTouch(code,active));
     });
+    document.getElementById('spm-toggle')?.addEventListener('click', toggleSpm2D);
     const turboBar=document.getElementById('mobile-turbo-bar');
     bindRacePointerControl(turboBar,active=>setTouch('Space',active));
     const setTurboPressed=(event,pressed)=>{
@@ -391,11 +417,11 @@ function initFallback2D() {
     const subtitle = menu.querySelector('.subtitle');
     if (subtitle) subtitle.textContent = 'Course arcade en mode 2D compatible — WebGL désactivé sur cet appareil.';
     const controlsHelp = menu.querySelector('.controls-help');
-    if (controlsHelp) controlsHelp.innerHTML = '<p><strong>Départ</strong> : choisis un niveau · <strong>Flèches / ZQSD / WASD</strong> : conduire · <strong>↑ / Z / W</strong> : accélérer · <strong>↓ / S</strong> : freiner</p><p><strong>Espace</strong> : saut · <strong>Maj</strong> : turbo · <strong>P</strong> : sons activés/coupés · <strong>Échap</strong> : pause</p><p><strong>R</strong> : rejouer après la course · Le bouton <strong>SONS</strong> règle les effets audio.</p>';
+    if (controlsHelp) controlsHelp.innerHTML = '<p><strong>Départ</strong> : choisis un niveau · <strong>Flèches / Q / D</strong> : conduire · <strong>↑ / Z / W</strong> : accélérer · <strong>↓</strong> : freiner</p><p><strong>Espace</strong> : turbo · <strong>S</strong> : SPM · <strong>J</strong> : saut · <strong>P</strong> : sons activés/coupés · <strong>Échap</strong> : pause</p><p><strong>R</strong> : rejouer après la course · Le bouton <strong>SONS</strong> règle les effets audio.</p>';
     const hint = document.createElement('p');
     hint.className = 'compatibility-note';
     hint.setAttribute('role','status');
-    hint.textContent = 'MODE PC COMPATIBLE · Flèches / ZQSD / WASD conduite · ↑ / Z / W accélérer · ↓ / S freiner · Espace saut · Maj turbo · P sons · Échap pause · R rejouer';
+    hint.textContent = 'MODE PC COMPATIBLE · Flèches / Q / D conduite · ↑ / Z / W accélérer · ↓ freiner · Espace turbo · S SPM · J saut · P sons · Échap pause · R rejouer';
     subtitle?.insertAdjacentElement('afterend', hint);
     if (editorButton) { editorButton.disabled = true; editorButton.title = 'L’éditeur 3D nécessite WebGL'; }
     state = 'menu';

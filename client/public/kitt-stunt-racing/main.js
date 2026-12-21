@@ -762,6 +762,29 @@ const PARTICLES = { pool: [], active: [] };
 // ============================================
 let SHARED = null;
 let poleCounter = 0;
+const ROAD_MARKING_REPEAT_METRES = 16;
+let roadTextureDistance = 0;
+
+// Draw markings at a fixed world scale, continuously across small curves and loop pieces.
+function createRaceDeckGeometry(segLen) {
+    const geometry = new THREE.BoxGeometry(CONFIG.trackWidth, CONFIG.trackHeight, segLen);
+    const uv = geometry.attributes.uv;
+    const phase = (roadTextureDistance % ROAD_MARKING_REPEAT_METRES) / ROAD_MARKING_REPEAT_METRES;
+    const span = segLen / ROAD_MARKING_REPEAT_METRES;
+    roadTextureDistance += segLen;
+    for (let i = 0; i < uv.count; i++) {
+        if (i >= 8 && i < 12) uv.setY(i, phase + (1 - uv.getY(i)) * span);
+        else { uv.setX(i, .25); uv.setY(i, .52); }
+    }
+    return geometry;
+}
+
+function sharedRaceDeckMaterial() {
+    const s = shared();
+    s.grandRoadMaterial ||= new THREE.MeshStandardMaterial({map:s.roadTex,roughness:.86,metalness:.035});
+    s.grandRoadMaterial.userData.shared = true;
+    return s.grandRoadMaterial;
+}
 
 function shared() {
     if (SHARED) return SHARED;
@@ -787,17 +810,20 @@ function shared() {
     rg.fillStyle=wear;rg.fillRect(0,0,256,512);
     // Warm white edge lines are wider than an aliased screen-space line.
     // Pale continuous edges and a single segmented center line read at high speed.
-    rg.fillStyle='#ced3c4';rg.fillRect(13,0,3,512);rg.fillRect(240,0,3,512);
-    rg.fillStyle='#11233b60';rg.fillRect(17,0,5,512);rg.fillRect(234,0,5,512);
-    for(let i=0;i<8;i++){
-        const y=i*64;
-        rg.fillStyle=i%2?'#533e3e':'#8c8672';
-        rg.fillRect(2,y+2,8,60);rg.fillRect(246,y+2,8,60);
+    rg.fillStyle='#252a31';rg.fillRect(0,0,13,512);rg.fillRect(243,0,13,512);
+    rg.fillStyle='#eee9d9';rg.fillRect(13,0,5,512);rg.fillRect(238,0,5,512);
+    rg.fillStyle='#111c286a';rg.fillRect(18,0,4,512);rg.fillRect(234,0,4,512);
+    for (let i = 0; i < 8; i++) {
+        const y = i * 64;
+        rg.fillStyle = i % 2 ? '#ad4241' : '#cbbfac';
+        rg.fillRect(2,y+1,9,62);rg.fillRect(245,y+1,9,62);
+        rg.fillStyle = i % 2 ? '#ff8b6a58' : '#fff4d05c';
+        rg.fillRect(10,y+1,1,62);rg.fillRect(245,y+1,1,62);
     }
-    rg.fillStyle='#d5c090';
-    for(let start=14;start<512;start+=256){
-        rg.fillRect(126,start,3,147);
-        rg.fillStyle='#d6c69ba0';rg.fillRect(129,start,1,147);rg.fillStyle='#d5c090';
+    // A wide amber line stays readable through distant bends; shoulder paint stays neutral.
+    for (let start=14; start<512; start+=256) {
+        rg.fillStyle='#171d25a0';rg.fillRect(124,start-1,8,148);
+        rg.fillStyle='#e2c47d';rg.fillRect(125,start,6,146);
     }
     // Fine seams and two worn rubber bands are part of the one shared texture.
     rg.fillStyle='#10192345';rg.fillRect(18,0,220,1);rg.fillRect(18,256,220,1);
@@ -1454,6 +1480,7 @@ function buildTrack() {
 
 function buildLevel(level, offsetX, opsOverride) {
     buildingLevel = level;
+    roadTextureDistance = 0;
     // Les tracés livrés étaient très courts. Les pièces intégrées sont étirées
     // en longueur et les virages gagnent du rayon; l'éditeur reste à l'échelle
     // exacte choisie par l'utilisateur.
@@ -1983,7 +2010,6 @@ function addLoop(radius) {
     const fwd = { x: Math.sin(trackPath.yaw), z: Math.cos(trackPath.yaw) };
     const exitSpan = radius * 2.2;
     const segs = 24;
-    const s = shared();
     const railCurves = [[], []];
     const right = { x: fwd.z, z: -fwd.x };
 
@@ -2006,13 +2032,7 @@ function addLoop(radius) {
         group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(rightAxis, upAxis, forwardAxis));
         group.position.set(mid.x, mid.y, mid.z);
 
-        const roadTex = s.roadTex.clone();
-        roadTex.needsUpdate = true;
-        roadTex.repeat.set(1, Math.max(1, Math.round(chord / 8)));
-        const road = new THREE.Mesh(
-            new THREE.BoxGeometry(CONFIG.trackWidth, CONFIG.trackHeight, chord + 0.25),
-            new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.9, metalness: 0.1 })
-        );
+        const road = new THREE.Mesh(createRaceDeckGeometry(chord + 0.25), sharedRaceDeckMaterial());
         group.add(road);
         // Rambardes visuelles ; leurs courbes suivront exactement la sortie.
         const railGeo = new THREE.BoxGeometry(0.12, 0.5, chord + 0.25);
@@ -2202,16 +2222,7 @@ function buildRoadPiece(cx, cy, cz, yaw, len, dy, supports = true, bank = 0) {
     group.name = 'ROAD_STATIC';
     // Surface and one inexpensive, vertex-coloured roadside mesh.
     const s = shared();
-    s.grandRoadMaterial ||= new THREE.MeshStandardMaterial({map:s.roadTex,roughness:.86,metalness:.035});
-    s.grandRoadMaterial.userData.shared=true;
-    const roadGeometry=new THREE.BoxGeometry(CONFIG.trackWidth,CONFIG.trackHeight,segLen);
-    const roadUv=roadGeometry.attributes.uv;
-    for(let i=0;i<roadUv.count;i++){
-        // BoxGeometry top face runs along the segment in its V coordinate.
-        if(i>=8 && i<12) roadUv.setY(i,roadUv.getY(i)*Math.max(1,segLen/14));
-        else {roadUv.setX(i,.25);roadUv.setY(i,.52);}
-    }
-    const road = new THREE.Mesh(roadGeometry,s.grandRoadMaterial);
+    const road = new THREE.Mesh(createRaceDeckGeometry(segLen), sharedRaceDeckMaterial());
     road.receiveShadow = true;
     road.castShadow = true;
     group.add(road);
@@ -3519,7 +3530,7 @@ function updateMusicButtons(on) {
 function raceControlCode(event) {
     const letter = (event.key || '').toLowerCase();
     return ({q:'KeyA', a:'KeyA', z:'KeyW', w:'KeyW', d:'KeyD', s:'KeyS',
-        g:'KeyG', ' ':'Space', spacebar:'Space'})[letter] || event.code;
+        g:'KeyG', j:'KeyJ', ' ':'Space', spacebar:'Space'})[letter] || event.code;
 }
 function jumpPlayer() {
     if (!carBody || !wasGrounded || paused || state !== 'racing') return false;
@@ -3534,7 +3545,7 @@ function setupControls() {
         if (target?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
         const code = raceControlCode(e);
         const control = target?.closest('button, a[href], [role="button"]');
-        if ((code === 'Space' || code === 'Enter') && control?.getClientRects().length) return;
+        if ((code === 'Enter' || (code === 'Space' && state !== 'racing')) && control?.getClientRects().length) return;
         keys[code] = true;
 
         if (state === 'racing' && (code === 'Space' || code.startsWith('Arrow'))) e.preventDefault();
@@ -3543,9 +3554,9 @@ function setupControls() {
         if (e.code === 'KeyP' && !e.repeat) toggleMusic();
 
         if (state === 'racing') {
-            if (code === 'Space' && !e.repeat) jumpPlayer();
-            if ((code === 'ShiftLeft' || code === 'ShiftRight') && !e.repeat) activateTurbo();
-            if (code === 'KeyG' && !e.repeat) toggleSPM();
+            if (code === 'KeyJ' && !e.repeat) jumpPlayer();
+            if ((code === 'Space' || code === 'ShiftLeft' || code === 'ShiftRight') && !e.repeat) activateTurbo();
+            if ((code === 'KeyS' || code === 'KeyG') && !e.repeat) toggleSPM();
             if (e.code === 'KeyF') e.preventDefault(); // tir maintenu, cadence limitée dans updateKarrCombat
             if (e.code === 'KeyX' && !e.repeat) activateScanner();
             if (e.code === 'KeyR' && !e.repeat) {
@@ -3699,9 +3710,9 @@ function disableMobileGyro() {
 const RACER_TUTORIAL_STEPS = [
     { title:'1 / ACCÉLÉRER', body:'Sur clavier : flèche ↑, Z ou W. Sur téléphone : maintiens ▲ ACCÉLÉRER. Relâche pour laisser la voiture rouler.' },
     { title:'2 / TOURNER', body:'Flèches ← → ou Q / D (A / D sur QWERTY). Sur téléphone : maintiens ◀ ou ▶. Le braquage se recentre progressivement quand tu relâches.' },
-    { title:'3 / FREINER', body:'Flèche ↓ ou S ; sur téléphone, maintiens ▼. Une petite impulsion suffit avant un virage : évite de braquer à fond à grande vitesse.' },
-    { title:'4 / TURBO', body:'Maj au clavier ou touche la jauge TURBO à gauche sur mobile. Garde-le pour une ligne droite ; il se recharge automatiquement.' },
-    { title:'5 / OUTILS KITT', body:'F tire sur KARR, G déploie le SPM, X active le scanner et R te replace au dernier checkpoint. Échap met la course en pause.' },
+    { title:'3 / FREINER', body:'Flèche ↓ ; sur téléphone, maintiens ▼. Une petite impulsion suffit avant un virage : évite de braquer à fond à grande vitesse.' },
+    { title:'4 / TURBO', body:'Espace au clavier ou touche la jauge TURBO à gauche sur mobile. Garde-le pour une ligne droite ; il se recharge automatiquement.' },
+    { title:'5 / OUTILS KITT', body:'F tire sur KARR, S déploie le SPM, X active le scanner et R te replace au dernier checkpoint. Échap met la course en pause.' },
     { title:'6 / TÉLÉPHONE', body:'Les commandes tactiles sont actives par défaut. GYRO est optionnel : si aucun capteur ne répond, les boutons tactiles reprennent automatiquement.' }
 ];
 let racerTutorialIndex = 0;
@@ -3710,8 +3721,8 @@ let tutorialCoachIndex = 0;
 const TUTORIAL_ACTIONS = [
     { label:'Maintiens accélérer', keys:['ArrowUp','KeyW'], targets:['[data-drive="accelerate"]'] },
     { label:'Tourne à gauche ou à droite', keys:['ArrowLeft','ArrowRight','KeyA','KeyD'], targets:['[data-drive="left"]','[data-drive="right"]'] },
-    { label:'Freine', keys:['ArrowDown','KeyS'], targets:['[data-drive="brake"]'] },
-    { label:'Déclenche le turbo', keys:['ShiftLeft','ShiftRight'], targets:['#mobile-turbo-bar'] },
+    { label:'Freine', keys:['ArrowDown'], targets:['[data-drive="brake"]'] },
+    { label:'Déclenche le turbo', keys:['Space','ShiftLeft','ShiftRight'], targets:['#mobile-turbo-bar'] },
     { label:'Utilise le tir KITT', keys:['KeyF'], targets:['#fire-toggle'] }
 ];
 
@@ -5081,7 +5092,7 @@ function updateRace(dt) {
         }
         const mobileThrottle = mobileInput.accelerate ? 1 : (mobileInput.brake ? -1 : 0);
         if (keys['ArrowUp'] || keys['KeyW'] || mobileThrottle > 0) throttle = 1;
-        if (keys['ArrowDown'] || keys['KeyS'] || mobileThrottle < 0) throttle = -1;
+        if (keys['ArrowDown'] || mobileThrottle < 0) throttle = -1;
         // With +Z forward, positive Cannon yaw turns left in the chase view.
         let steerIn = 0;
         if (keys['ArrowLeft'] || keys['KeyA']) steerIn += 1;
