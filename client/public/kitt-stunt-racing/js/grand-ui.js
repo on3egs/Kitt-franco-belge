@@ -41,7 +41,7 @@ window.GrandUI = (() => {
             const card = event.target.closest('button[data-driver]');
             if (!card || card !== document.activeElement) return;
             const id = card.dataset.driver;
-            queueMicrotask(() => {
+            requestAnimationFrame(() => {
                 if (document.activeElement !== document.body) return;
                 const current = [...roster.querySelectorAll('button[data-driver]')]
                     .find(item => item.dataset.driver === id);
