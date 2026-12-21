@@ -759,6 +759,7 @@ let currentLevelBodies = null;
 
 // V7 — particules (pool de sprites)
 const PARTICLES = { pool: [], active: [] };
+let raceTyreMarks = null;
 
 // ============================================
 // ASSETS PARTAGÉS (textures/matières créées une fois)
@@ -960,10 +961,6 @@ function shared() {
             map: radial('rgba(255,240,180,1)', 'rgba(255,120,0,0)'),
             blending: THREE.AdditiveBlending, depthWrite: false, transparent: true
         })),
-        trailTex: markShared(new THREE.SpriteMaterial({
-            map: radial('rgba(0,229,255,0.8)', 'rgba(0,100,255,0)'),
-            blending: THREE.AdditiveBlending, depthWrite: false, transparent: true
-        })),
         // RACER PREMIUM - Nouveaux matériaux
         turboWaveTex: markShared(new THREE.SpriteMaterial({
             map: radial('rgba(255,60,60,0.9)', 'rgba(255,0,0,0)'),
@@ -1066,6 +1063,7 @@ function init() {
         createRaceTrafficFleet();
         createEnvironment();
         initParticles();
+        if (window.StuntTyreMarks) raceTyreMarks=StuntTyreMarks.create(THREE,scene,LOW_POWER_MODE);
         setupControls();
         setupUI();
         const portal=document.getElementById('game-portal');
@@ -4347,6 +4345,7 @@ function beginRace(level) {
     prevVelY = 0;
     landingEffectCooldown = 0;
     trailEmissionTimer = 0;
+    raceTyreMarks?.clear();
     turboSparkTimer = 0;
     turboSmokeTimer = 0;
     paused = false;
@@ -4865,6 +4864,7 @@ function activateScanner() {
 
 function resetCarTo(p) {
     if (!carBody || !carMesh) return;
+    raceTyreMarks?.cut();
     carBody.position.set(p.x, p.y + 0.8, p.z);
     carBody.velocity.set(0, 0, 0);
     carBody.angularVelocity.set(0, 0, 0);
@@ -4905,68 +4905,53 @@ function respawnCar() {
 // ============================================
 function initParticles() {
     if (PARTICLES.pool.length) return;
-    const s = shared();
-    for (let i = 0; i < 160; i++) {
+    const s = shared(), capacity=LOW_POWER_MODE?64:112;
+    for (let i=0; i<capacity; i++) {
         const spr = new THREE.Sprite(s.dustTex.clone());
         spr.visible = false;
         scene.add(spr);
-        PARTICLES.pool.push(spr);
+        PARTICLES.pool.push({spr,vx:0,vy:0,vz:0,life:0,age:0,grow:0,size:0,width:0,opacity:0});
     }
 }
 
-// Émet une particule. Chaque sprite conserve son matériau propre : modifier son
-// opacité ne décolore donc plus toutes les flammes ou fumées à la fois.
-function spawnParticle(mat, x, y, z, vx, vy, vz, life, size, grow, spreadSize) {
-    let spr = null;
-    for (const p of PARTICLES.pool) {
-        if (!p.visible) { spr = p; break; }
-    }
-    if (!spr) return;
+// Free-list O(1); sprites and states are recycled rather than scanned/allocated.
+function spawnParticle(mat,x,y,z,vx,vy,vz,life,size,grow,spreadSize) {
+    const p=PARTICLES.pool.pop();if(!p)return;
+    const spr=p.spr;
     spr.material.copy(mat);
-    spr.material.opacity = mat.opacity;
-    spr.position.set(x, y, z);
-    spr.scale.set(size, size, 1);
-    spr.visible = true;
-    PARTICLES.active.push({
-        spr, vx, vy, vz,
-        life, age: 0, grow: grow || 0, size,
-        sx: spreadSize || size
-    });
+    spr.position.set(x,y,z);
+    spr.scale.set(size,size,1);
+    spr.visible=true;
+    p.vx=vx;p.vy=vy;p.vz=vz;p.life=life;p.age=0;p.grow=grow||0;p.size=size;p.opacity=mat.opacity;
+    p.width=Math.min(1.65,Math.max(.75,(spreadSize||size)/size));
+    PARTICLES.active.push(p);
 }
 
-// Émet une particule de trail derrière la voiture
-function spawnTrailParticle(x, y, z, speedFactor) {
-    if (!shared().trailTex || !carMesh) return;
-    const s = shared();
-    const back = new THREE.Vector3(0, 0, -1).applyQuaternion(carMesh.quaternion);
-    const premiumTurbo = turboActive && s.neonTrailTex;
-    const mat = premiumTurbo ? s.neonTrailTex : s.trailTex;
-    const size = premiumTurbo ? (LOW_POWER_MODE ? .20 : .28) : .15 + Math.random() * .1;
-    spawnParticle(mat,
-        x + back.x * 0.5, y + 0.3, z + back.z * 0.5,
-        -back.x * (5 + Math.random() * 3) * speedFactor,
-        0.5 + Math.random() * 1,
-        -back.z * (5 + Math.random() * 3) * speedFactor,
-        premiumTurbo ? .52 : .4 + Math.random() * .3, size, premiumTurbo ? .65 : .4, premiumTurbo ? .45 : .3);
+function spawnTrailParticle(x,y,z,speedFactor) {
+    if (!carMesh) return;
+    const s=shared(), q=carMesh.quaternion;
+    const backX=-2*(q.x*q.z+q.w*q.y),backZ=2*(q.x*q.x+q.y*q.y)-1;
+    const size=LOW_POWER_MODE?.15:.19;
+    spawnParticle(s.neonTrailTex,x+backX*2.12,y+.17,z+backZ*2.12,
+        backX*4*speedFactor,.27,backZ*4*speedFactor,.37,size,.56,size*1.35);
 }
 
 function updateParticles(dt) {
-    for (let i = PARTICLES.active.length - 1; i >= 0; i--) {
-        const p = PARTICLES.active[i];
-        p.age += dt;
-        if (p.age >= p.life) {
-            p.spr.visible = false;
-            PARTICLES.active.splice(i, 1);
+    for(let i=PARTICLES.active.length-1;i>=0;i--){
+        const p=PARTICLES.active[i];
+        p.age+=dt;
+        if(p.age>=p.life){
+            p.spr.visible=false;
+            const last=PARTICLES.active.pop();
+            if(i<PARTICLES.active.length)PARTICLES.active[i]=last;
+            PARTICLES.pool.push(p);
             continue;
         }
-        p.vy -= 2.2 * dt;                    // pesanteur légère
-        p.spr.position.x += p.vx * dt;
-        p.spr.position.y += p.vy * dt;
-        p.spr.position.z += p.vz * dt;
-        const k = p.age / p.life;
-        const sz = p.size * (1 + p.grow * k);
-        p.spr.scale.set(sz, sz, 1);
-        p.spr.material.opacity = (1 - k) * 0.85;
+        p.vy-=2.2*dt;
+        p.spr.position.x+=p.vx*dt;p.spr.position.y+=p.vy*dt;p.spr.position.z+=p.vz*dt;
+        const k=p.age/p.life, size=p.size*(1+p.grow*k);
+        p.spr.scale.set(size*(1+(p.width-1)*k),size,1);
+        p.spr.material.opacity=(1-k)*p.opacity;
     }
 }
 
@@ -5047,6 +5032,7 @@ function animate() {
     updateScannerVisual(dt);
     updateSPM(dt);
     updateDetachedCarParts(dt);
+    raceTyreMarks?.tick(clock.elapsedTime);
 
     // La physique et les commandes restent à 60 Hz. Sur GSM/Jetson, les
     // animations décoratives et les particules sont regroupées à 30 Hz : cela
@@ -5223,8 +5209,8 @@ function updateRace(dt) {
 
     // Trail cadencé : son débit ne dépend plus de la fréquence de la boucle.
     trailEmissionTimer -= dt;
-    if (kmh > 10 && trailEmissionTimer <= 0) {
-        trailEmissionTimer = LOW_POWER_MODE ? .14 : .075;
+    if (turboActive && !spmMotionQuery.matches && kmh > 10 && trailEmissionTimer <= 0) {
+        trailEmissionTimer = LOW_POWER_MODE ? .28 : .18;
         const speedFactor = Math.min(1, kmh / 40);
         spawnTrailParticle(carBody.position.x, carBody.position.y, carBody.position.z, speedFactor);
     }
@@ -5548,32 +5534,23 @@ function updateRace(dt) {
     if (turboFlames.length) {
         for (const flame of turboFlames) flame.visible = turboActive;
         if (turboActive && carMesh) {
-            const f = 1.5 + Math.random() * 1.25;
+            const reduced=spmMotionQuery.matches, t=clock.elapsedTime;
+            const jet=.58+(reduced?0:.14*Math.sin(t*21)+.05*Math.sin(t*37));
             for (const flame of turboFlames) {
-                flame.scale.set(1.15 * f, 2.35 * f, 1);
-                flame.material = Math.random() < .35 ? shared().boostFlameMat : shared().flameMat;
+                flame.scale.set(jet*.69,jet*2.1,1);
+                flame.material=shared().flameMat;
             }
-            turboSparkTimer -= dt;
-            turboSmokeTimer -= dt;
-            if (turboSparkTimer <= 0) {
-                turboSparkTimer = LOW_POWER_MODE ? .16 : .095;
-                const back = new THREE.Vector3(0, 0.1, -2.6).applyQuaternion(carMesh.quaternion);
-                spawnParticle(shared().sparkTex,
-                    carMesh.position.x + back.x, carMesh.position.y + back.y, carMesh.position.z + back.z,
-                    back.x * 2 + (Math.random() - 0.5) * 2, 1 + Math.random() * 2, back.z * 2 + (Math.random() - 0.5) * 2,
-                    0.35, 0.5, 0.8);
+            turboSparkTimer-=dt;turboSmokeTimer-=dt;
+            // Small, intermittent hot exhaust; not a full-screen smoke curtain.
+            if(!reduced&&turboSparkTimer<=0){
+                turboSparkTimer=LOW_POWER_MODE?.42:.27;
+                spawnParticle(shared().sparkTex,carMesh.position.x-forward.x*2.56,carMesh.position.y+.04,carMesh.position.z-forward.z*2.56,
+                    -forward.x*3,.86,-forward.z*3,.24,.17,.48,.25);
             }
-            // Panache dense mais plafonné par le pool global de particules.
-            if (turboSmokeTimer <= 0) {
-                turboSmokeTimer = LOW_POWER_MODE ? .2 : .12;
-                const smokeBack = new THREE.Vector3(0, .05, -2.9).applyQuaternion(carMesh.quaternion);
-                spawnParticle(shared().smokeTex,
-                    carMesh.position.x + smokeBack.x + (Math.random() - .5) * 1.2,
-                    carMesh.position.y + smokeBack.y,
-                    carMesh.position.z + smokeBack.z + (Math.random() - .5) * 1.2,
-                    -forward.x * (5 + Math.random() * 5), 1.2 + Math.random() * 2,
-                    -forward.z * (5 + Math.random() * 5),
-                    1.1 + Math.random() * .8, .65 + Math.random() * .45, 2.5);
+            if(!reduced&&turboSmokeTimer<=0){
+                turboSmokeTimer=LOW_POWER_MODE?.39:.30;
+                spawnParticle(shared().smokeTex,carMesh.position.x-forward.x*2.75,carMesh.position.y+.06,carMesh.position.z-forward.z*2.75,
+                    -forward.x*3,.65,-forward.z*3,.65,.34,1.6,.53);
             }
         }
     }
@@ -5589,13 +5566,16 @@ function updateRace(dt) {
     const skidAmt = (grounded && speedAbs > 5) ? clamp(latSpeed / 9, 0, 1) : 0;
     if (window.KA) KA.setSkid(skidAmt * clamp(speedAbs / 15, 0, 1));
     lastDustT -= dt;
-    if (skidAmt > 0.3 && lastDustT <= 0 && carMesh) {
-        lastDustT = 0.05;
-        const back = new THREE.Vector3(0, -0.2, -1.6).applyQuaternion(carMesh.quaternion);
-        spawnParticle(shared().dustTex,
-            carMesh.position.x + back.x + (Math.random() - 0.5), carMesh.position.y + 0.15, carMesh.position.z + back.z + (Math.random() - 0.5),
-            -forward.x * 2 + (Math.random() - 0.5) * 2, 1.2, -forward.z * 2 + (Math.random() - 0.5) * 2,
-            0.7, 0.9, 2.2);
+    if(!inLoop)raceTyreMarks?.sample(clock.elapsedTime,vehicle?.wheelInfos,speedAbs,latSpeed,braking);
+    else raceTyreMarks?.cut();
+    if (skidAmt > .38 && lastDustT <= 0 && !spmMotionQuery.matches) {
+        const axle=vehicle?.wheelInfos;
+        const contact=axle?.[2]?.isInContact?axle[2]:axle?.[3]?.isInContact?axle[3]:null;
+        const hit=contact?.raycastResult?.hasHit?contact.raycastResult.hitPointWorld:null;
+        if(hit){
+            lastDustT=LOW_POWER_MODE?.25:.17;
+            spawnParticle(shared().dustTex,hit.x,hit.y+.15,hit.z,-forward.x*2,.68,-forward.z*2,.52,.45,1.5,.75);
+        }
     }
 
     // --- Atterrissage : choc vertical → son + secousse + flash + poussière ---
@@ -5606,7 +5586,7 @@ function updateRace(dt) {
         const impact = clamp(-prevVelY / 18, 0.25, 1);
         if (window.KA) KA.sfx.thud(impact);
         camShake = Math.max(camShake, Math.min(impact, .42));
-        for (let k = 0, count = LOW_POWER_MODE ? 4 : 8; k < count; k++) {
+        for (let k=0, count=spmMotionQuery.matches?0:LOW_POWER_MODE?2:4; k<count; k++) {
             spawnParticle(shared().dustTex,
                 carBody.position.x + (Math.random() - 0.5) * 2.2, carBody.position.y - 0.2, carBody.position.z + (Math.random() - 0.5) * 2.2,
                 (Math.random() - 0.5) * 7, 1 + Math.random() * 2.5, (Math.random() - 0.5) * 7,
@@ -5619,8 +5599,9 @@ function updateRace(dt) {
     // --- Lignes de vitesse à haute vélocité ---
     if (speedLinesEl) {
         const base = clamp((kmh - 62) / 92, 0, 1);
-        const normalOp = base * .68;
-        const turboOp = Math.max(LOW_POWER_MODE ? .34 : .52, base * (LOW_POWER_MODE ? .78 : 1));
+        const reduced=spmMotionQuery.matches;
+        const normalOp = reduced?0:base*.30;
+        const turboOp = reduced?0:Math.max(.18,base*(LOW_POWER_MODE?.38:.50));
         speedLinesEl.style.opacity = (turboActive ? turboOp : normalOp).toFixed(2);
         setTurboPremiumVisual(turboActive);
     }
