@@ -10,6 +10,7 @@ window.KA = (function () {
     let master = null;
     let comp = null;
     let noiseBuf = null;
+    let effects = null;
 
     // Moteur
     let eng = null;
@@ -26,6 +27,7 @@ window.KA = (function () {
     let musicScene = 'menu';
     let suspendedByHide = false;
     let voiceDucked = false;
+    let wasPlayingBeforeHide = false;
     let hardStopped = false;   // arrêt total demandé (quitter/pause/visibilitychange)
 
     const MUSIC_KEY = 'kittStuntRacingMusic';
@@ -58,6 +60,13 @@ window.KA = (function () {
         return buf;
     }
 
+    function createEffects() {
+        const bus = ctx.createGain();
+        bus.gain.value = .92;
+        bus.connect(master);
+        return bus;
+    }
+
     function ensure(engineOnly = false) {
         if (ctx) { if (!hardStopped && ctx.state === 'suspended') ctx.resume(); return true; }
         try {
@@ -75,6 +84,7 @@ window.KA = (function () {
         master.gain.value = 0.9;
         master.connect(comp);
         comp.connect(ctx.destination);
+        effects = createEffects();
 
         noiseBuf = makeNoise();
 
@@ -120,7 +130,7 @@ window.KA = (function () {
         // ---- Ambiance environnementale (bruit de ville lointaine + vent léger)
         const aSrc = ctx.createBufferSource(); aSrc.buffer = noiseBuf; aSrc.loop = true;
         const aLP = ctx.createBiquadFilter(); aLP.type = 'lowpass'; aLP.frequency.value = 200; aLP.Q.value = 0.5;
-        const aGain = ctx.createGain(); aGain.gain.value = 0.03;
+        const aGain = ctx.createGain(); aGain.gain.value = 0;
         aSrc.connect(aLP); aLP.connect(aGain); aGain.connect(master);
         aSrc.start();
         ambience = { lp: aLP, gain: aGain };
@@ -135,8 +145,10 @@ window.KA = (function () {
         document.addEventListener('visibilitychange', () => {
             if (!ctx) return;
             if (document.hidden) {
-                stopAll();
-            } else if (suspendedByHide || hardStopped) {
+                wasPlayingBeforeHide = !hardStopped;
+                if (wasPlayingBeforeHide) stopAll();
+            } else if (wasPlayingBeforeHide && suspendedByHide) {
+                wasPlayingBeforeHide = false;
                 resumeAll();
             }
         });
@@ -175,7 +187,10 @@ window.KA = (function () {
 
     // Télémétrie de test : compteurs d'appels (fiable en headless).
     function debugState() {
-        return { engineCalls: dbg.engineCalls, stopCalls: dbg.stopCalls, lastKmh: +dbg.lastKmh.toFixed(1), lastActive: dbg.lastActive, rpm: Math.round(eng?.rpm||0), gear: (eng?.gear??0)+1, load: +(eng?.load||0).toFixed(3), targetGain: +(eng?.targetGain||0).toFixed(4) };
+        return { engineCalls: dbg.engineCalls, stopCalls: dbg.stopCalls, lastKmh: +dbg.lastKmh.toFixed(1), lastActive: dbg.lastActive, rpm: Math.round(eng?.rpm||0), gear: (eng?.gear??0)+1, load: +(eng?.load||0).toFixed(3), targetGain: +(eng?.targetGain||0).toFixed(4),
+            contextState: ctx?.state ?? 'uninitialized', musicScene, musicRunning: !!musicNodes,
+            musicStep: musicNodes ? musicStep : 0, musicGain: +(musicNodes?.bus.gain.value ?? 0).toFixed(4),
+            masterGain: +(master?.gain.value ?? 0).toFixed(4), voiceDucked, hardStopped };
     }
 
     // ---------- moteur ----------
@@ -230,47 +245,61 @@ window.KA = (function () {
         eng.gain.gain.setTargetAtTime(eng.targetGain,t,.064);
 
         // Vent : croît avec le carré de la vitesse
-        const wn = Math.min(0.14, Math.pow(Math.min(1, v / 62), 2) * 0.14);
+        const wn = Math.pow(Math.min(1, v / 64), 1.8) * .083;
         wind.gain.gain.setTargetAtTime(wn, t, 0.25);
         wind.lp.frequency.setTargetAtTime(300 + Math.min(1, v / 62) * 900, t, 0.3);
     }
 
     function setSkid(amount) {
-        if (!ctx || !skid) return;
-        if (!isFinite(amount)) amount = 0;
-        const a = Math.max(0, Math.min(1, amount));
-        skid.gain.gain.setTargetAtTime(a * 0.11, ctx.currentTime, 0.07);
-        skid.bp.frequency.setTargetAtTime(800 + a * 500, ctx.currentTime, 0.1);
+        if (!ctx || !skid || hardStopped) return;
+        const a = Math.pow(clamp01(amount), 1.35);
+        skid.gain.gain.setTargetAtTime(a * .09, ctx.currentTime, a > .3 ? .037 : .12);
+        skid.bp.frequency.setTargetAtTime(620 + a * 890, ctx.currentTime, .085);
     }
 
     // ---------- one-shots ----------
+    function envelope(gain, start, dur, level, attack, floor = .0002) {
+        gain.setValueAtTime(floor, start);
+        gain.exponentialRampToValueAtTime(Math.max(floor * 2, level), start + Math.min(attack, dur * .28));
+        gain.exponentialRampToValueAtTime(floor, start + dur);
+    }
+
+    function finish(source, start, dur, nodes) {
+        source.onended = () => {
+            source.disconnect();
+            for (const n of nodes) n.disconnect();
+        };
+        source.start(start);
+        source.stop(start + dur + .016);
+    }
+
     function tone(freq, dur, type, vol, when, slideTo) {
-        if (!ctx) return;
+        if (!ctx || hardStopped || !effects) return;
         try {
             const t0 = ctx.currentTime + (when || 0);
-            const o = ctx.createOscillator();
-            const g = ctx.createGain();
-            o.type = type || 'square';
+            const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+            o.type = type || 'triangle';
             o.frequency.setValueAtTime(freq, t0);
             if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
-            g.gain.setValueAtTime(vol || 0.12, t0);
-            g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-            o.connect(g); g.connect(master);
-            o.start(t0); o.stop(t0 + dur + 0.05);
+            f.type = 'lowpass'; f.frequency.value = type === 'square' ? 2300 : 4650; f.Q.value = .45;
+            envelope(g.gain,t0,dur,vol ?? .10,.009);
+            o.connect(f); f.connect(g); g.connect(effects);
+            finish(o,t0,dur,[f,g]);
         } catch (e) { /* silencieux */ }
     }
 
-    function noiseHit(dur, filterFreq, vol, type, when) {
-        if (!ctx) return;
+    function noiseHit(dur, filterFreq, vol, type, when, sweepTo) {
+        if (!ctx || hardStopped || !effects) return;
         try {
             const t0 = ctx.currentTime + (when || 0);
             const src = ctx.createBufferSource(); src.buffer = noiseBuf;
-            const f = ctx.createBiquadFilter(); f.type = type || 'bandpass'; f.frequency.value = filterFreq; f.Q.value = 0.9;
+            const f = ctx.createBiquadFilter(); f.type = type || 'bandpass'; f.Q.value = .9;
+            f.frequency.setValueAtTime(filterFreq,t0);
+            if (sweepTo) f.frequency.exponentialRampToValueAtTime(sweepTo,t0+dur);
             const g = ctx.createGain();
-            g.gain.setValueAtTime(vol, t0);
-            g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-            src.connect(f); f.connect(g); g.connect(master);
-            src.start(t0); src.stop(t0 + dur + 0.05);
+            envelope(g.gain,t0,dur,vol,.012);
+            src.connect(f); f.connect(g); g.connect(effects);
+            finish(src,t0,dur,[f,g]);
         } catch (e) { /* silencieux */ }
     }
 
@@ -291,142 +320,161 @@ window.KA = (function () {
         for (const note of notes) emit(...note);
     }
 
+    function phrase(notes, spacing, volume) {
+        notes.forEach((f,i)=>tone(f,i===notes.length-1 ? .35 : .144,'triangle',volume,i*spacing));
+    }
+
     const sfx = {
         pickup,
-        beep: (f, dur) => tone(f || 440, dur || 0.12, 'square', 0.13),
-        countBeep: () => { tone(392, 0.12, 'square', 0.14); },
-        countGo: () => { tone(784, 0.35, 'square', 0.16); tone(988, 0.3, 'square', 0.08, 0.02); },
-        click: () => tone(1200, 0.05, 'square', 0.06),
-        checkpoint: () => { tone(880, 0.09, 'square', 0.12); tone(1318, 0.14, 'square', 0.12, 0.09); },
-        loopSuccess: () => { tone(660, 0.12, 'square', 0.12); tone(880, 0.12, 'square', 0.12, 0.1); tone(1320, 0.25, 'square', 0.13, 0.2); },
+        beep: (f, dur) => tone(f || 440, dur || .12, 'triangle', .103),
+        countBeep: () => tone(415, .16, 'triangle', .13),
+        countGo: () => { tone(554,.23,'triangle',.10); tone(831,.29,'sine',.083,.035); },
+        click: () => tone(1050,.061,'sine',.048),
+        checkpoint: () => { tone(659,.12,'triangle',.082); tone(988,.20,'sine',.086,.072); },
+        loopSuccess: () => phrase([523,659,784,1047],.069,.074),
+        // A short mechanical launch, a rising airflow and one turbine note.
         turbo: () => {
-            tone(105, 0.12, 'square', 0.08, 0, 72);
-            tone(80, 0.4, 'sine', 0.12, 0, 40);
-            noiseHit(0.65, 900, 0.2, 'bandpass');
-            tone(180, 0.5, 'sawtooth', 0.06, 0, 900);
-            tone(1200, 0.3, 'square', 0.04, 0, 1800);
-            tone(340, 0.22, 'triangle', 0.035, .04, 980);
+            tone(93,.23,'sine',.17,0,48);
+            noiseHit(.57,380,.16,'bandpass',.018,2450);
+            tone(215,.48,'triangle',.092,.045,1020);
         },
-        scanner: () => tone(220, 0.55, 'sine', 0.09, 0, 1500),
-        karrProximity: () => {
-            tone(520, .075, 'square', .07);
-            tone(760, .09, 'square', .06, .10);
+        scanner: () => {
+            tone(232,.37,'sine',.105,0,1080);
+            tone(1080,.33,'sine',.067,.33,260);
         },
+        karrProximity: () => { tone(487,.105,'triangle',.071); tone(728,.14,'sine',.068,.12); },
         collision: (i) => {
-            const k = Math.max(.15, Math.min(1, i || .4));
-            tone(95 - k * 28, .11 + k * .09, 'sine', .12 + k * .16, 0, 42);
-            noiseHit(.07 + k * .09, 420 + k * 520, .08 + k * .15, 'bandpass');
-            if (k > .68) tone(310, .06, 'square', .035, .025, 170);
+            const k = Math.max(.15,Math.min(1,i || .4));
+            tone(92-k*24,.11+k*.10,'sine',.10+k*.13,0,43);
+            noiseHit(.08+k*.12,370+k*1150,.07+k*.12,'bandpass',.004,250);
         },
         thud: (i) => {
-            const k = Math.max(0.2, Math.min(1, i || 0.5));
-            tone(70, 0.16, 'sine', 0.3 * k, 0, 38);
-            noiseHit(0.12, 260, 0.16 * k, 'lowpass');
+            const k = Math.max(.2,Math.min(1,i || .5));
+            tone(75,.18,'sine',.22*k,0,42);
+            noiseHit(.10,520,.12*k,'lowpass',.008,170);
         },
-        land: () => { tone(85, 0.1, 'sine', 0.14, 0, 55); noiseHit(0.06, 500, 0.05, 'lowpass'); },
-        fanfare: () => {
-            const seq = [523, 659, 784, 1047];
-            seq.forEach((f, i) => tone(f, i === 3 ? 0.5 : 0.14, 'square', 0.13, i * 0.14));
-            tone(1568, 0.5, 'triangle', 0.07, 0.6);
-        },
-        record: () => { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.16, 'square', 0.11, i * 0.09)); },
-        menuOpen: () => { tone(392, .05, 'square', .055); tone(659, .08, 'triangle', .045, .055); },
-        pilotSelect: () => { tone(520, .06, 'square', .06); tone(820, .10, 'triangle', .05, .055); },
-        whoosh: (direction = 1) => { const start = direction < 0 ? 980 : 620; const end = direction < 0 ? 420 : 1280; tone(start, .16, 'sawtooth', .035, 0, end); noiseHit(.13, 1500, .035, 'bandpass'); }
+        land: () => { tone(86,.13,'sine',.11,0,51); noiseHit(.08,580,.058,'lowpass',0,230); },
+        fanfare: () => phrase([440,523,659,880],.11,.095),
+        record: () => phrase([440,554,659,880,1109],.078,.09),
+        menuOpen: () => { tone(330,.082,'triangle',.065); tone(554,.15,'sine',.06,.051); },
+        pilotSelect: () => { tone(518,.074,'triangle',.066); tone(777,.16,'sine',.07,.05); },
+        whoosh: (direction = 1) => {
+            const inwards = direction < 0;
+            noiseHit(.19,inwards?1650:410,.074,'bandpass',0,inwards?420:1660);
+        }
     };
 
-    // ---------- musique synthwave ----------
-    // Séquenceur minimal : kick 4/4, basse 8ths, pad d'accords, hats offbeat.
-    const BPM = 102;
-    const SPB = 60 / BPM;                 // secondes par temps
-    const BASS_PAT = [0, 0, 12, 0, 0, 7, 12, 10];   // demi-tons relatif à A1
-    const CHORDS = [[0, 3, 7], [-4, 0, 3], [-2, 2, 5], [-7, -4, 0]]; // Am F G... relatif
-    const ROOT = 55;                      // A1
+    // Original eight-bar cue; shared motif, different orchestration per screen.
+    const BPM = 108, SPB = 60 / BPM, STEP = SPB / 4;
+    const G = {
+        menu:    { gain:.58, cutoff:3900, drums:.42, bass:.70, pad:1, lead:.83 },
+        pilot:   { gain:.43, cutoff:3050, drums:0,   bass:.42, pad:1, lead:.56 },
+        race:    { gain:.68, cutoff:6100, drums:1,   bass:1,   pad:.61, lead:.79 },
+        victory: { gain:.65, cutoff:5200, drums:.48, bass:.72, pad:1, lead:1.04 }
+    };
+    const BARS = [
+        {r:0, pad:[19,24,28],  lead:{0:31, 5:28, 8:36, 12:33}},
+        {r:-3,pad:[16,21,28],  lead:{0:33, 6:36, 12:40}},
+        {r:3, pad:[19,26,31],  lead:{0:38, 5:36, 8:31, 12:33}},
+        {r:-2,pad:[17,21,29],  lead:{0:29, 6:33, 10:36, 14:31}},
+        {r:0, pad:[19,24,33],  lead:{0:31, 5:28, 8:36, 11:40, 14:43}},
+        {r:-3,pad:[16,24,31],  lead:{0:40, 6:36, 11:33, 14:36}},
+        {r:3, pad:[19,24,31],  lead:{0:38, 5:33, 8:36, 12:31}},
+        {r:4, pad:[20,23,26],  lead:{0:35, 6:38, 10:32, 13:35}}
+    ];
+    const mt = semi => 55 * Math.pow(2,semi/12);
+    const BASS = {0:0, 2:0, 4:12, 6:0, 8:7, 10:0, 12:12, 14:7};
 
-    function mt(semi) { return ROOT * Math.pow(2, semi / 12); }
+    function synth(t,dur,p) {
+        const o=ctx.createOscillator(), f=ctx.createBiquadFilter(), g=ctx.createGain();
+        o.type=p.type; o.frequency.setValueAtTime(p.freq,t);
+        if(p.glide) o.frequency.exponentialRampToValueAtTime(p.glide,t+Math.min(dur*.78,.15));
+        f.type='lowpass'; f.Q.value=p.q ?? .62; f.frequency.setValueAtTime(p.cutoff,t);
+        if(p.close)f.frequency.exponentialRampToValueAtTime(p.close,t+dur*.91);
+        envelope(g.gain,t,dur,p.gain,p.attack ?? .014);
+        o.connect(f); f.connect(g); g.connect(p.out);
+        finish(o,t,dur,[g,f]);
+    }
 
-    function schedKick(t) {
-        const o = ctx.createOscillator(); const g = ctx.createGain();
-        o.type = 'sine';
-        o.frequency.setValueAtTime(150, t);
-        o.frequency.exponentialRampToValueAtTime(42, t + 0.11);
-        g.gain.setValueAtTime(0.34, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
-        o.connect(g); g.connect(musicNodes.bus);
-        o.start(t); o.stop(t + 0.2);
-    }
-    function schedHat(t, open) {
-        const src = ctx.createBufferSource(); src.buffer = noiseBuf;
-        const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 7000;
-        const g = ctx.createGain();
-        const dur = open ? 0.09 : 0.035;
-        g.gain.setValueAtTime(open ? 0.05 : 0.038, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-        src.connect(f); f.connect(g); g.connect(musicNodes.bus);
-        src.start(t); src.stop(t + dur + 0.02);
-    }
-    function schedBass(t, semi) {
-        const o = ctx.createOscillator(); o.type = 'sawtooth';
-        o.frequency.value = mt(semi);
-        const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 4;
-        f.frequency.setValueAtTime(1600, t);
-        f.frequency.exponentialRampToValueAtTime(220, t + SPB / 2 * 0.9);
-        const g = ctx.createGain();
-        g.gain.setValueAtTime(0.16, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + SPB / 2 * 0.95);
-        o.connect(f); f.connect(g); g.connect(musicNodes.bus);
-        o.start(t); o.stop(t + SPB / 2);
-    }
-    function schedPad(t, chord) {
-        const dur = SPB * 4;
-        for (const semi of chord) {
-            for (const det of [-6, 6]) {
-                const o = ctx.createOscillator(); o.type = 'sawtooth';
-                o.frequency.value = mt(semi + 12) * (1 + det / 1200);
-                const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 750;
-                const g = ctx.createGain();
-                g.gain.setValueAtTime(0.0001, t);
-                g.gain.linearRampToValueAtTime(0.028, t + dur * 0.35);
-                g.gain.linearRampToValueAtTime(0.0001, t + dur);
-                o.connect(f); f.connect(g); g.connect(musicNodes.bus);
-                o.start(t); o.stop(t + dur + 0.05);
-            }
-        }
+    function percussion(t,dur,type,freq,p,pan = 0) {
+        const src=ctx.createBufferSource(), f=ctx.createBiquadFilter(), g=ctx.createGain();
+        src.buffer=noiseBuf; f.type=type; f.frequency.value=freq; f.Q.value=.75;
+        envelope(g.gain,t,dur,p,.004);
+        src.connect(f);f.connect(g);
+        const nodes=[f,g];
+        if(pan&&ctx.createStereoPanner){
+            const stereo=ctx.createStereoPanner();stereo.pan.value=pan;g.connect(stereo);stereo.connect(musicNodes.in);nodes.push(stereo);
+        } else g.connect(musicNodes.in);
+        finish(src,t,dur,nodes);
     }
 
     function musicTick() {
-        if (!musicOn || !ctx || !musicNodes) return;
-        const ahead = 0.18;
-        while (musicNextT < ctx.currentTime + ahead) {
-            const step16 = musicStep % 16;          // 16 doubles-croches par mesure
-            const bar = Math.floor(musicStep / 16);
-            const t = musicNextT;
-            if (step16 % 4 === 0) schedKick(t);                     // 4/4
-            if (step16 % 4 === 2) schedHat(t, step16 === 14);       // offbeats
-            if (step16 % 2 === 0) schedBass(t, BASS_PAT[(step16 / 2) | 0]);
-            if (step16 === 0) schedPad(t, CHORDS[bar % CHORDS.length]);
-            musicNextT += SPB / 4;
-            musicStep++;
+        if(!musicOn||!ctx||!musicNodes||hardStopped||ctx.state!=='running')return;
+        const now=ctx.currentTime;
+        // Never stack missed notes after throttling or a suspended tab.
+        if(musicNextT<now-.06){
+            musicStep += Math.max(0,Math.floor((now-musicNextT)/STEP));
+            musicNextT=now+.018;
+        }
+        let budget=4;
+        while(musicNextT<now+.17 && budget-- > 0) {
+            const step=musicStep%16, bar=Math.floor(musicStep/16)%BARS.length;
+            const h=BARS[bar], mix=G[musicScene], out=musicNodes.in;
+            const t=Math.max(now+.004,musicNextT)+(step%2 ? .014 : 0);
+            const scene=musicScene;
+            const make=(dur,p)=>synth(t,dur,{out,...p});
+            if(mix.drums){
+                if(step%4===0)make(.235,{type:'sine',freq:136,glide:43,cutoff:715,gain:.225*mix.drums,attack:.004});
+                if(step===4||step===12){
+                    percussion(t,.125,'bandpass',1730,.075*mix.drums,-.15);
+                    make(.095,{type:'triangle',freq:183,glide:124,cutoff:700,gain:.044*mix.drums,attack:.005});
+                }
+                if((scene==='race'&&step%4===2)||step===10||step===14)
+                    percussion(t,step===14?.093:.047,'highpass',step===14?5600:6450,.037*mix.drums,step===14?.26:-.24);
+            }
+            if(step in BASS && (scene==='race'||step%4===0||step===14)){
+                make(STEP*(step%4===0?1.64:1.34),{type:'sawtooth',freq:mt(h.r+BASS[step]),cutoff:1060,close:175,q:1.15,gain:(step%4===0?.146:.092)*mix.bass});
+            }
+            if(step===0){
+                h.pad.forEach((semi,i)=>make(SPB*3.94,{type:i===1?'triangle':'sine',freq:mt(semi),cutoff:980,gain:.035*mix.pad,attack:.46,out:musicNodes.pad[i%2]}));
+            }
+            if(step in h.lead && (scene!=='pilot'||step===0||step===12)){
+                const params={type:scene==='race'?'triangle':'sine',freq:mt(h.lead[step]+(scene==='victory'?12:0)),cutoff:2700,close:870,gain:.068*mix.lead,attack:.018};
+                make(.29,params);
+                if(scene!=='pilot')synth(t+.132,.25,{...params,gain:params.gain*.26,out:musicNodes.pad[(step+bar)%2]});
+            }
+            musicNextT+=STEP;musicStep++;
         }
     }
 
     function startMusic() {
-        if (!ctx || musicNodes) return;
-        const bus = ctx.createGain(); const sceneGain={menu:.48,pilot:.40,race:.90,victory:.65}[musicScene] ?? .70; bus.gain.value = sceneGain;
-        const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200;
-        bus.connect(lp); lp.connect(master);
-        musicNodes = { bus };
-        musicStep = 0;
-        musicNextT = ctx.currentTime + 0.1;
-        musicTimer = setInterval(musicTick, 40);
+        if(!ctx||musicNodes||hardStopped)return;
+        const input=ctx.createGain(), eq=ctx.createBiquadFilter(), hp=ctx.createBiquadFilter(), bus=ctx.createGain();
+        eq.type='lowpass'; eq.Q.value=.63; eq.frequency.value=G[musicScene].cutoff;
+        hp.type='highpass'; hp.Q.value=.65; hp.frequency.value=37;
+        input.connect(eq);eq.connect(hp);hp.connect(bus);bus.connect(master);
+        const pan=position=>{
+            if(!ctx.createStereoPanner)return input;
+            const p=ctx.createStereoPanner();p.pan.value=position;p.connect(input);return p;
+        };
+        bus.gain.value=0;
+        bus.gain.setTargetAtTime(G[musicScene].gain,ctx.currentTime,.11);
+        musicNodes={in:input,bus,eq,hp,pad:[pan(-.34),pan(.34)]};
+        musicStep=0;musicNextT=ctx.currentTime+.085;
+        musicTimer=setInterval(musicTick,42);
     }
 
-    function stopMusic() {
-        if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
-        if (musicNodes) {
-            try { musicNodes.bus.disconnect(); } catch (e) { /* noop */ }
-            musicNodes = null;
-        }
+    function stopMusic(immediate = false) {
+        if(musicTimer){clearInterval(musicTimer);musicTimer=null;}
+        if(!musicNodes)return;
+        const old=musicNodes;musicNodes=null;
+        const disconnect=()=>{
+            for(const p of new Set(old.pad))if(p!==old.in)p.disconnect();
+            old.in.disconnect();old.eq.disconnect();old.hp.disconnect();old.bus.disconnect();
+        };
+        if(immediate){disconnect();return;}
+        old.bus.gain.setTargetAtTime(0,ctx.currentTime,.028);
+        setTimeout(disconnect,150);
     }
 
     // Arrêt TOTAL du son : véhicule + musique + suspension du contexte WebAudio.
@@ -435,7 +483,8 @@ window.KA = (function () {
         hardStopped = true;
         suspendedByHide = true;
         try { stopVehicle(); } catch (e) { /* noop */ }
-        try { stopMusic(); } catch (e) { /* noop */ }
+        try { stopMusic(true); } catch (e) { /* noop */ }
+        if (effects) { effects.disconnect(); effects = null; }
         if (ctx) { try { ctx.suspend(); } catch (e) { /* noop */ } }
     }
 
@@ -448,6 +497,7 @@ window.KA = (function () {
         }
         hardStopped = false;
         if (!ctx) return;
+        if (!effects) effects = createEffects();
         try { ctx.resume(); } catch (e) { /* noop */ }
         if (musicOn) startMusic();
     }
@@ -461,11 +511,11 @@ window.KA = (function () {
     }
 
     function setMusicScene(scene) {
-        const allowed = ['menu','pilot','race','victory'];
-        musicScene = allowed.includes(scene) ? scene : 'menu';
-        if (ctx && musicNodes?.bus) {
-            const level = {menu:.48,pilot:.40,race:.90,victory:.65}[musicScene];
-            try { musicNodes.bus.gain.setTargetAtTime(level, ctx.currentTime, .12); } catch (_) { musicNodes.bus.gain.value = level; }
+        musicScene = Object.hasOwn(G,scene) ? scene : 'menu';
+        if(ctx&&musicNodes){
+            const mix=G[musicScene],t=ctx.currentTime;
+            musicNodes.bus.gain.setTargetAtTime(mix.gain,t,.14);
+            musicNodes.eq.frequency.setTargetAtTime(mix.cutoff,t,.17);
         }
         return musicScene;
     }
@@ -476,7 +526,7 @@ window.KA = (function () {
         voiceDucked = Boolean(active);
         if (!ctx || !master) return;
         try {
-            master.gain.setTargetAtTime(voiceDucked ? 0.08 : 0.9, ctx.currentTime, 0.06);
+            master.gain.setTargetAtTime(voiceDucked ? .07 : .9, ctx.currentTime, voiceDucked ? .033 : .16);
         } catch (e) { /* audio optionnel */ }
     }
 
