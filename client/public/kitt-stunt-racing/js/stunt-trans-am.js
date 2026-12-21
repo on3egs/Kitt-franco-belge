@@ -2,6 +2,40 @@
 'use strict';
 // Atelier 82, carrosserie KITT/KARR adaptée au châssis de Stunt Racing.
 // X transversal, Y vertical, nez vers +Z. Les roues restent pilotées par Cannon.
+const sharedTread=new WeakMap();
+function treadMap(T){
+ let texture=sharedTread.get(T);
+ if(texture)return texture;
+ const c=document.createElement('canvas');c.width=1024;c.height=128;
+ const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,128);
+ g.addColorStop(0,'#939396');g.addColorStop(.21,'#8e8e91');g.addColorStop(.28,'#b4b4b6');
+ g.addColorStop(.72,'#b4b4b6');g.addColorStop(.79,'#8e8e91');g.addColorStop(1,'#939396');
+ x.fillStyle=g;x.fillRect(0,0,1024,128);
+ for(const [y,w] of [[37,2],[50,3],[64,2],[78,3],[91,2]]){
+  x.fillStyle='#414144';x.fillRect(0,y,1024,w);
+  x.fillStyle='#bcbcbf';x.fillRect(0,y-1,1024,1);
+ }
+ function sipes(color,weight,offset){
+  x.beginPath();x.strokeStyle=color;x.lineWidth=weight;
+  for(let i=-1;i<=48;i++){
+   const u=i*1024/48+offset;
+   for(const side of [-1,1]){
+    x.moveTo(u,64+side*7);
+    x.lineTo(u+5,64+side*17);
+    x.lineTo(u+3,64+side*26);
+    x.lineTo(u+10,64+side*40);
+    x.moveTo(u+9,64+side*14);
+    x.lineTo(u+14,64+side*25);
+    x.moveTo(u-3,64+side*26);
+    x.lineTo(u,64+side*31);
+   }
+  }
+  x.stroke();
+ }
+ sipes('#d2d2d2',2.4,1);sipes('#4c4c51',2,0);
+ texture=new T.CanvasTexture(c);texture.encoding=T.sRGBEncoding;texture.wrapS=T.RepeatWrapping;
+ sharedTread.set(T,texture);return texture;
+}
 root.StuntTransAm = function(T, compact, mobile, karr=false){
  const runningGear=[], damage={}, leds=[], tails=[], glows=[];
  const group=(p,name)=>{let g=new T.Group();g.name=name;if(p)p.add(g);return g};
@@ -62,14 +96,26 @@ root.StuntTransAm = function(T, compact, mobile, karr=false){
  const w=z=>interp(stations,z,1),shoulder=z=>interp(stations,z,2),deck=z=>interp(stations,z,3);
  const sidewall=document.createElement('canvas');sidewall.width=sidewall.height=512;
  const lettering=sidewall.getContext('2d');lettering.translate(256,256);lettering.textAlign='center';lettering.font='italic bold 26px sans-serif';lettering.fillStyle='#eadfc8';
- for(const [str,start] of [['RADIAL   T/A',-.9],['TURBO   82',2.25]]){
+ for(const [str,start] of [['GOODYEAR',-.72],['EAGLE   GT',2.32]]){
   [...str].forEach((ch,i)=>{lettering.save();lettering.rotate(start+.094*(i-str.length/2));lettering.fillText(ch,0,-205);lettering.restore()})
  }
  const wallMap=new T.CanvasTexture(sidewall);wallMap.encoding=T.sRGBEncoding;
  const letters=new T.MeshBasicMaterial({map:wallMap,alphaTest:.38,toneMapped:false});
  const wheels=[-1.36,1.36],R=.355,A=.409;
- const cast=paint(0x85888c,.34,.72),lipMetal=paint(0xb9bec1,.22,.78),aeroCap=paint(0x111215,.26,.43);
- cast.envMapIntensity=.57;lipMetal.envMapIntensity=.77;aeroCap.envMapIntensity=.48;
+ const cast=paint(0x8c8d8a,.37,.69),lipMetal=paint(0xb7b9b6,.26,.73),aeroCap=paint(0x16181d,.25,.44);
+ cast.envMapIntensity=.57;lipMetal.envMapIntensity=.73;aeroCap.envMapIntensity=.58;
+ rubber.color.setHex(0x373a3d);rubber.map=treadMap(T);
+ function tyre(parent){
+  const sections=[
+   [.197,.10,0],[.225,.115,.045],[.257,.122,.075],[.305,.118,.10],
+   [.331,.106,.151],[.349,.082,.204],[R,.060,.287],[R,-.060,.713],
+   [.349,-.082,.796],[.336,-.106,.84],[.306,-.118,.90],[.196,-.116,1]
+  ];
+  const n=mobile?32:48,k=sections.length-1,uv=[];
+  const tyreMesh=grid(parent,rubber,n,k,(u,v,i,j)=>[cos(u*2*pi)*sections[j][0],sin(u*2*pi)*sections[j][0],sections[j][1]]);
+  for(let i=0;i<=n;i++)for(const r of sections)uv.push(i/n,r[2]);
+  tyreMesh.geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+ }
  function wheelRevolve(parent,material,sections){
   // Concentric rings measured from the wheel centre; the physical radius is untouched.
   grid(parent,material,mobile?32:48,sections.length-1,(u,v,i,j)=>{
@@ -77,17 +123,24 @@ root.StuntTransAm = function(T, compact, mobile, karr=false){
   });
  }
  function turboPorts(parent,side){
-  const vertices=[];
+  const recess=[],fins=[];
   const point=(r,a,z)=>[cos(a)*r,sin(a)*r,z];
-  // Turbocast vents sit in the outer band, behind the domed black centre cap.
-  for(let i=0;i<24;i++){
-   const a=i/24*2*pi, sweep=side*.035;
-   const p=point(.183,a+sweep-.045,.143),q=point(.183,a+sweep+.045,.143);
-   const r=point(.206,a+.028,.131),s=point(.206,a-.028,.131);
-   vertices.push(...p,...q,...r,...p,...r,...s);
+  const face=(arr,a,b,c,d)=>arr.push(...a,...b,...c,...a,...c,...d);
+  // Turbocast profile: compact aluminium fan with a machined lip under a smooth black dome.
+  const count=25; // Counted on the 15 x 7 original rim, not the 14-inch variant.
+  for(let i=0;i<count;i++){
+   const a=i/count*2*pi, sweep=side*.014;
+   const p=point(.186,a+sweep-.046,.140),q=point(.186,a+sweep+.046,.140);
+   const r=point(.211,a+.049,.128),s=point(.211,a-.049,.128);
+   face(recess,p,q,r,s);
+   const u=point(.185,a+sweep+.032,.150),v=point(.185,a+sweep+.050,.147);
+   const w=point(.218,a+.053,.134),tip=point(.218,a+.034,.137);
+   face(fins,u,v,w,tip);
   }
-  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
-  geo.computeVertexNormals();add(parent,geo,joint);
+  for(const [vertices,material] of [[recess,joint],[fins,cast]]){
+   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+   geo.computeVertexNormals();add(parent,geo,material);
+  }
  }
  function arch(z){const d=Math.min(...wheels.map(a=>abs(a-z)));return d<A?R+Math.sqrt(A*A-d*d):mix(R,.274,Math.min(1,(d-A)*45))}
  function sx(y,z){const a=shoulder(z)-y;return w(z)-.028*Math.exp(-Math.max(0,a)*25)-.058*Math.pow(Math.max(0,(.565-y)/.31),1.5)+.008*Math.cos((y-.56)*13)}
@@ -110,12 +163,19 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
    const wheel=group(null,'Turbocast');
    wheel.userData.side=s;
    runningGear[(s>0?1:0)+(z0>0?0:2)]=wheel;
-   const profile=[[.197,.1],[.225,.115],[.257,.122],[.305,.12],[.331,.109],[.348,.084],[R,.061],[R,-.061],[.342,-.1],[.315,-.116],[.196,-.116],[.197,.1]];
-   grid(wheel,rubber,mobile?20:32,profile.length-1,(u,v,i,j)=>[cos(u*2*pi)*profile[j][0],sin(u*2*pi)*profile[j][0],profile[j][1]]);
-   wheelRevolve(wheel,cast,[[.171,.145],[.184,.142],[.202,.135],[.215,.127],[.221,.121]]);
-   wheelRevolve(wheel,lipMetal,[[.210,.131],[.215,.133],[.222,.129],[.225,.123],[.225,.117],[.220,.115]]);
-   wheelRevolve(wheel,aeroCap,[[.001,.163],[.041,.163],[.097,.161],[.142,.157],[.165,.151],[.177,.144],[.180,.140]]);
-   wheelRevolve(wheel,joint,[[.174,.143],[.179,.143],[.182,.140],[.182,.137]]);
+   tyre(wheel);
+   wheelRevolve(wheel,cast,[[.178,.145],[.189,.137],[.204,.131],[.216,.124],[.222,.119]]);
+   wheelRevolve(wheel,lipMetal,[[.211,.132],[.215,.133],[.222,.130],[.225,.126],[.225,.117],[.220,.115]]);
+   wheelRevolve(wheel,aeroCap,[[0,.175],[.033,.175],[.074,.174],[.113,.171],[.147,.165],[.174,.157],[.183,.149],[.186,.145]]);
+   wheelRevolve(wheel,joint,[[.180,.151],[.184,.149],[.187,.145],[.187,.140]]);
+   // Five shallow fastener pockets; no raised modern center badge on the TV-car cap.
+   for(let i=0;i<5;i++){
+    const a=pi*.5+i*pi*.4,x=.066*cos(a),y=.066*sin(a);
+    oval(wheel,shade,x,y,.172,.015,.015,.004);
+    oval(wheel,joint,x,y,.175,.011,.011,.002);
+    oval(wheel,cast,x,y,.177,.005,.005,.001);
+   }
+   box(wheel,joint,.210,0,.132,.013,.008,.009);
    turboPorts(wheel,s);
    // Subtle sidewall bead instead of a bright ring around the entire tyre.
    wheelRevolve(wheel,shade,[[.307,.121],[.314,.120],[.318,.118]]);
@@ -288,9 +348,10 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
    grid(parent,mat,n,4,(u,v)=>sample(u,s).map((x,i)=>mix(x,root[i],v)+(i===0?s*.011*sin(v*pi):0)));
   }
   grid(parent,mat,1,56,(u,v)=>sample(u,v*2-1))
+  return sample;
  }
  const front=group(G,'Fascia');
- mould(front,black,[
+ const normalFascia=mould(front,black,[
   [.867,.69,.003,2.005,.009,0],[.902,.654,.003,2.144,.046,0],
   [.921,.608,.011,2.354,.135,0],[.911,.59,.027,2.469,.185,0],
   [.9,.574,.017,2.49,.18,.7],[.894,.51,.012,2.478,.179,.96],
@@ -305,10 +366,24 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
  grad.addColorStop(0,karr?'rgba(255,155,20,.82)':'rgba(255,32,28,.76)');grad.addColorStop(1,karr?'rgba(255,110,0,0)':'rgba(200,0,0,0)');
  h.fillStyle=grad;h.fillRect(0,0,128,32);
  const flare=new T.SpriteMaterial({map:new T.CanvasTexture(halo),blending:T.AdditiveBlending,transparent:true,opacity:.66,depthWrite:false});
- function scanner(p,y,z){
-  box(p,joint,0,y,z,.606,.074,.037);
-  cells.forEach((mat,i)=>leds.push(box(p,mat,(i-3.5)*.068,y,z+.024,.062,.047,.012)));
-  const glow=new T.Sprite(flare);glow.position.set(0,y,z+.04);glow.scale.set(.51,.13,1);p.add(glow);glows.push(glow)
+ function scanner(p,sample,top,bottom){
+  // The slot and every lens use the very same surface as the bumper.
+  // This follows its shallow V instead of mounting a flat bar on top of the hood.
+  const surface=(x,u,offset)=>{
+   const width=sample(u,1)[0],pt=sample(u,x/width);
+   return [x,pt[1],pt[2]+offset];
+  };
+  const scannerMid=(top+bottom)*.5;
+  grid(p,joint,26,6,(t,v)=>surface((t-.5)*.597,mix(top-.012,bottom+.012,v),.0035));
+  grid(p,trim,26,2,(t,v)=>surface((t-.5)*.59,mix(top-.013,top-.009,v),.0045));
+  cells.forEach((mat,i)=>{
+   const centre=(i-3.5)*.068;
+   leds.push(grid(p,mat,6,5,(t,v)=>surface(centre+(t-.5)*.059,mix(top,bottom,v),.0068)));
+  });
+  const glow=new T.Sprite(flare);glow.position.fromArray(surface(0,scannerMid,.013));
+  glow.scale.set(.32,.048,1);p.add(glow);
+  const arc=seq(24,f=>surface((f-.5)*.476,scannerMid,.013));
+  glows.push({mesh:glow,arc});
  }
  function updateScanner(t,alert=0){
   const center=3.5+3.5*sin(t*(5.4+alert*2.7));
@@ -316,9 +391,13 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
    const v=Math.max(.095,1-abs(i-center)/2.58);
    m.color.setRGB(v,karr?.47*v**2+.09*v:.047*v**4,karr?.035*v**3:.027*v**3)
   });
-  for(const glow of glows)glow.position.x=(center-3.5)*.068
+  const f=center*24/7,j=Math.min(23,Math.floor(f)),k=f-j;
+  for(const {mesh,arc} of glows){
+   const a=arc[j],b=arc[j+1];
+   mesh.position.set(mix(a[0],b[0],k),mix(a[1],b[1],k),mix(a[2],b[2],k));
+  }
  }
- scanner(front,.536,2.461);
+ scanner(front,normalFascia,.428,.480);
  function lamps(p,z,y){
   for(const s of [-1,1]){
    const tray=group(p,'Fog lamps');tray.position.set(s*.501,y,z-.074);tray.rotation.y=s*.154;
@@ -366,7 +445,7 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
   });
  }
  // Raised hood lip, dipped scanner pocket and the V-shaped two outer wings.
- mould(prow,black,[
+ const spmFascia=mould(prow,black,[
   [.838,.745,.002,1.895,.016,0],[.876,.813,.019,2.119,.098,0],
   [.911,.852,.012,2.314,.122,0],[.938,.848,.008,2.453,.132,0],
   [.946,.834,.014,2.519,.136,.11],[.946,.801,.027,2.585,.154,.95],
@@ -376,8 +455,7 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
   [.873,.606,.008,2.153,.024,0],[.84,.719,.004,1.895,.016,0]
  ],.046);
  box(airdam,joint,0,.487,2.195,1.74,.4,.085);
- const inset=group(prow,'Scanner');inset.position.set(0,.793,2.582);inset.rotation.x=-.65;
- box(inset,joint,0,0,0,.59,.081,.031);scanner(inset,0,.015);
+ scanner(prow,spmFascia,.479,.525);
  for(let s of [-1,1]){
   path(prow,trim,.008,[[s*.294,.825,2.568],[s*.258,.756,2.669],[s*.22,.677,2.721]]);
   const brace=box(airdam,black,s*.624,.607,2.491,.022,.248,.071);brace.rotation.x=-.15;
