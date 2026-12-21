@@ -764,14 +764,17 @@ let SHARED = null;
 let poleCounter = 0;
 const ROAD_MARKING_REPEAT_METRES = 16;
 let roadTextureDistance = 0;
+let roadCuePieces = null;
 
 // Draw markings at a fixed world scale, continuously across small curves and loop pieces.
-function createRaceDeckGeometry(segLen) {
+function createRaceDeckGeometry(segLen, centreSpan = segLen) {
     const geometry = new THREE.BoxGeometry(CONFIG.trackWidth, CONFIG.trackHeight, segLen);
     const uv = geometry.attributes.uv;
-    const phase = (roadTextureDistance % ROAD_MARKING_REPEAT_METRES) / ROAD_MARKING_REPEAT_METRES;
+    // The overlap is real deck, not extra distance along the road centre.
+    const inset = (segLen - centreSpan) * .5;
+    const phase = (roadTextureDistance - inset) % ROAD_MARKING_REPEAT_METRES / ROAD_MARKING_REPEAT_METRES;
     const span = segLen / ROAD_MARKING_REPEAT_METRES;
-    roadTextureDistance += segLen;
+    roadTextureDistance += centreSpan;
     for (let i = 0; i < uv.count; i++) {
         if (i >= 8 && i < 12) uv.setY(i, phase + (1 - uv.getY(i)) * span);
         else { uv.setX(i, .25); uv.setY(i, .52); }
@@ -812,7 +815,13 @@ function shared() {
     // Pale continuous edges and a single segmented center line read at high speed.
     rg.fillStyle='#252a31';rg.fillRect(0,0,13,512);rg.fillRect(243,0,13,512);
     rg.fillStyle='#eee9d9';rg.fillRect(13,0,5,512);rg.fillRect(238,0,5,512);
-    rg.fillStyle='#111c286a';rg.fillRect(18,0,4,512);rg.fillRect(234,0,4,512);
+    // Distinct grippy apron and passive reflectors, baked into the one texture.
+    rg.fillStyle='#313946';rg.fillRect(18,0,10,512);rg.fillRect(228,0,10,512);
+    rg.fillStyle='#1a202b';rg.fillRect(27,0,2,512);rg.fillRect(227,0,2,512);
+    for(let y=24;y<512;y+=128){
+        rg.fillStyle='#0c1421';rg.fillRect(20,y-2,7,9);rg.fillRect(229,y-2,7,9);
+        rg.fillStyle='#d5eeef';rg.fillRect(21,y,4,5);rg.fillRect(231,y,4,5);
+    }
     for (let i = 0; i < 8; i++) {
         const y = i * 64;
         rg.fillStyle = i % 2 ? '#ad4241' : '#cbbfac';
@@ -1481,6 +1490,7 @@ function buildTrack() {
 function buildLevel(level, offsetX, opsOverride) {
     buildingLevel = level;
     roadTextureDistance = 0;
+    roadCuePieces = [];
     // Les tracés livrés étaient très courts. Les pièces intégrées sont étirées
     // en longueur et les virages gagnent du rayon; l'éditeur reste à l'échelle
     // exacte choisie par l'utilisateur.
@@ -1513,7 +1523,7 @@ function buildLevel(level, offsetX, opsOverride) {
             // Enough deck overlap for the wheel rays, but no pylon through the lower road.
             const supports = i%4===0 && (!crossing || Math.hypot(x-crossing.x,z-crossing.z)>25);
             const yaw=Math.atan2(dx,dz), bank=((a.bank||0)+(b.bank||0))/2;
-            buildRoadPiece(x,(a.y+b.y)/2,z,yaw,Math.hypot(dx,dz)+.45,b.y-a.y,supports,bank);
+            buildRoadPiece(x,(a.y+b.y)/2,z,yaw,Math.hypot(dx,dz)+.45,b.y-a.y,supports,bank,.45);
             trackLine.push(bank?{x:b.x,y:b.y,z:b.z,normal:{x:-Math.cos(yaw)*Math.sin(bank),y:Math.cos(bank),z:Math.sin(yaw)*Math.sin(bank)}}:{x:b.x,y:b.y,z:b.z});
             Object.assign(trackPath,b);
             if (cpIndices.has(i)) addCheckpoint();
@@ -1522,7 +1532,8 @@ function buildLevel(level, offsetX, opsOverride) {
     else if (level !== 4) RacerTracks.build(level,{straight:addStraight,curve:addCurve,checkpoint:addCheckpoint,loop:addLoop});
     else customLayoutFromOps(defaultCustomOps());
 
-    const closureLength = stunt ? 0 : RacerTracks.closePath(trackPath,{x:offsetX,y:0,z:0},trackLine,buildRoadPiece);
+    const closureLength = stunt ? 0 : RacerTracks.closePath(trackPath,{x:offsetX,y:0,z:0},trackLine,
+        (x,y,z,yaw,len,dy) => buildRoadPiece(x,y,z,yaw,len,dy,true,0,.12));
     finishZone = {
         x: trackPath.x,
         y: trackPath.y,
@@ -1548,8 +1559,11 @@ function buildLevel(level, offsetX, opsOverride) {
         turboPickups: levelTurboPickups,
         spmPickups: levelSpmPickups
     };
+    const roadGuidance = bakeRaceRoadCues(roadCuePieces);
+    roadCuePieces = null;
     RacerWorld.batchRoadFurniture(lvlGroup);
     RacerCars.compact(lvlGroup,new Set(lvlGroup.children.filter(o=>o.name!=='ROAD_STATIC')));
+    if (roadGuidance) lvlGroup.add(roadGuidance);
     currentLevelGroup = null;
     currentLevelBodies = null;
 }
@@ -2006,6 +2020,7 @@ function addLoop(radius) {
     // de l'axe principal, puis revient sur la chaussée après l'élément.
     const laneOffset = CONFIG.trackWidth + 4.5;
     addLaneConnector(laneOffset, 34);
+    flagRaceRoadHazard('loop');
     const entry = { x: trackPath.x, y: trackPath.y, z: trackPath.z };
     const fwd = { x: Math.sin(trackPath.yaw), z: Math.cos(trackPath.yaw) };
     const exitSpan = radius * 2.2;
@@ -2032,7 +2047,7 @@ function addLoop(radius) {
         group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(rightAxis, upAxis, forwardAxis));
         group.position.set(mid.x, mid.y, mid.z);
 
-        const road = new THREE.Mesh(createRaceDeckGeometry(chord + 0.25), sharedRaceDeckMaterial());
+        const road = new THREE.Mesh(createRaceDeckGeometry(chord + 0.25, chord), sharedRaceDeckMaterial());
         group.add(road);
         // Rambardes visuelles ; leurs courbes suivront exactement la sortie.
         const railGeo = new THREE.BoxGeometry(0.12, 0.5, chord + 0.25);
@@ -2134,6 +2149,7 @@ function addStraight(len, dy) {
 function addGap(len) {
     // Les petits sauts restent présents, mais les trous sont plus courts.
     len *= activeTrackScale * .72;
+    flagRaceRoadHazard('jump');
     const f = trackForward();
     trackPath.x += f.x * len;
     trackPath.z += f.z * len;
@@ -2153,7 +2169,7 @@ function addCurve(radius, angleDeg, dyTotal) {
         const cx = trackPath.x + f.x * stepLen / 2;
         const cz = trackPath.z + f.z * stepLen / 2;
         const cy = trackPath.y + dyStep / 2;
-        buildRoadPiece(cx, cy, cz, trackPath.yaw, stepLen + 0.3, dyStep); // léger recouvrement
+        buildRoadPiece(cx, cy, cz, trackPath.yaw, stepLen + 0.3, dyStep, true, 0, .3); // léger recouvrement
 
         trackPath.x += f.x * stepLen;
         trackPath.z += f.z * stepLen;
@@ -2196,7 +2212,7 @@ function addLaneConnector(lateralDistance, forwardDistance) {
         const length = Math.hypot(dx, dz);
         const segmentYaw = Math.atan2(dx, dz);
         buildRoadPiece((point.x + previous.x) / 2, point.y, (point.z + previous.z) / 2,
-            segmentYaw, length + .12, 0);
+            segmentYaw, length + .12, 0, true, 0, .12);
         trackLine.push(point);
         previous = point;
         if (i === samples) trackPath.yaw = yaw;
@@ -2206,7 +2222,114 @@ function addLaneConnector(lateralDistance, forwardDistance) {
     trackPath.z = end.z;
 }
 
-function buildRoadPiece(cx, cy, cz, yaw, len, dy, supports = true, bank = 0) {
+function flagRaceRoadHazard(kind) {
+    const prior = roadCuePieces?.[roadCuePieces.length - 1];
+    if (prior) prior.hazard = kind;
+}
+
+// Directional boards and obstacle paint, batched into one static mesh per level.
+// Every cue follows the actual deck's local plane (including grades and banking).
+function bakeRaceRoadCues(pieces) {
+    if (!pieces?.length) return;
+    const positions = [], colors = [], v = new THREE.Vector3();
+    const halfWidth = CONFIG.trackWidth * .5;
+    const deck = CONFIG.trackHeight * .5;
+    const palette = {
+        dark: new THREE.Color(0x171d24), post: new THREE.Color(0x667587),
+        turn: new THREE.Color(0xffcc66), jump: new THREE.Color(0xff994a),
+        loop: new THREE.Color(0x5ee8ff), white: new THREE.Color(0xfaf1d9)
+    };
+    const position = p => p.group.position;
+    const separation = (a,b) => Math.hypot(position(a).x-position(b).x,position(a).z-position(b).z);
+    const connected = (a,b) => !a.hazard && separation(a,b) <= (a.len+b.len)*.5 + 2;
+    const angularDelta = (a,b) => Math.atan2(Math.sin(b-a),Math.cos(b-a));
+    function tri(piece,color,a,b,c) {
+        for(const xyz of [a,b,c]) {
+            v.set(...xyz).applyQuaternion(piece.group.quaternion).add(position(piece));
+            positions.push(v.x,v.y,v.z);
+            colors.push(color.r,color.g,color.b);
+        }
+    }
+    function quad(piece,color,a,b,c,d) {
+        tri(piece,color,a,b,c);tri(piece,color,a,c,d);
+    }
+    function board(piece,side,dir,kind,along) {
+        const x = side * (halfWidth + .9), y = deck + 1.8, z = along;
+        const color = palette[kind];
+        const panel = (col,x0,y0,x1,y1,dz) => quad(piece,col,[x0,y0,z+dz],[x1,y0,z+dz],[x1,y1,z+dz],[x0,y1,z+dz]);
+        panel(palette.post,x-.07,deck,x+.07,y-.35,.015);
+        panel(color,x-.72,y-.48,x+.72,y+.48,0);
+        panel(palette.dark,x-.64,y-.40,x+.64,y+.40,-.016);
+        if (dir) {
+            for (const shift of [-.26,.19]) {
+                const b = x + shift * dir;
+                tri(piece,color,[b-.14*dir,y-.24,z-.034],[b+.24*dir,y,z-.034],[b-.14*dir,y+.24,z-.034]);
+            }
+        } else if (kind === 'jump') {
+            tri(piece,color,[x-.41,y-.23,z-.034],[x+.42,y-.23,z-.034],[x+.42,y+.25,z-.034]);
+            panel(palette.white,x-.43,y-.27,x+.43,y-.20,-.041);
+        } else {
+            for(let k=0;k<12;k++){
+                const a=k*Math.PI/6, b=(k+1)*Math.PI/6;
+                const at=(t,r)=>[x+Math.cos(t)*r,y+Math.sin(t)*r,z-.035];
+                quad(piece,color,at(a,.30),at(b,.30),at(b,.17),at(a,.17));
+            }
+        }
+    }
+    function paintWarning(piece,col,along) {
+        const y = deck + .06, strip = Math.min(.25,piece.segLen*.12);
+        for (const side of [-1,1]) {
+            const x1=side*halfWidth*.58,x2=side*halfWidth*.92;
+            for (const offset of [-strip,strip]) {
+                const z0=along+offset,z1=z0+strip;
+                quad(piece,col,[x1,y,z0],[x2,y,z0],[x2,y,z1],[x1,y,z1]);
+            }
+        }
+    }
+    // Hazards have priority. Move the sign back onto the approach, never into the gap.
+    const warned = new Set();
+    pieces.forEach((piece,i) => {
+        if(!piece.hazard) return;
+        let j=i,d=piece.len*.5;
+        while(j>0 && d<11 && connected(pieces[j-1],pieces[j])){
+            d+=separation(pieces[j-1],pieces[j]);j--;
+        }
+        const approach=pieces[j];
+        const offset=j===i ? -approach.segLen*.25 : 0;
+        board(approach,-1,0,piece.hazard,offset);
+        board(approach,1,0,piece.hazard,offset);
+        paintWarning(piece,palette[piece.hazard],0);
+        for(let k=Math.max(0,j-1);k<=Math.min(i+1,pieces.length-1);k++) warned.add(k);
+    });
+    let spacing = 26, count = 0;
+    for(let i=0;i<pieces.length && count<80;i++){
+        const piece=pieces[i];
+        if(i) spacing+=separation(pieces[i-1],piece);
+        if(warned.has(i) || spacing<25) continue;
+        let j=i, ahead=0;
+        while(j+1<pieces.length && ahead<20 && connected(pieces[j],pieces[j+1])){
+            const step=separation(pieces[j],pieces[j+1]);
+            if (ahead+step>32) break;
+            ahead+=step;j++;
+        }
+        if(j===i) continue;
+        const delta=angularDelta(piece.yaw,pieces[j].yaw);
+        if(Math.abs(delta)<.16) continue;
+        const dir=Math.sign(delta);
+        board(piece,-dir,dir,'turn',Math.min(piece.segLen*.2,1.3));
+        spacing=0;count++;
+    }
+    if(!positions.length) return;
+    const geometry=new THREE.BufferGeometry();
+    geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+    geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    const material=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});
+    const mesh=new THREE.Mesh(geometry,material);
+    mesh.name='road-guidance';
+    return mesh;
+}
+
+function buildRoadPiece(cx, cy, cz, yaw, len, dy, supports = true, bank = 0, overlap = 0) {
     const pitch = Math.atan2(dy, len);           // pente le long de la section
     const segLen = Math.sqrt(len * len + dy * dy);
 
@@ -2222,7 +2345,9 @@ function buildRoadPiece(cx, cy, cz, yaw, len, dy, supports = true, bank = 0) {
     group.name = 'ROAD_STATIC';
     // Surface and one inexpensive, vertex-coloured roadside mesh.
     const s = shared();
-    const road = new THREE.Mesh(createRaceDeckGeometry(segLen), sharedRaceDeckMaterial());
+    const centreSpan = Math.hypot(len - overlap, dy);
+    const road = new THREE.Mesh(createRaceDeckGeometry(segLen, centreSpan), sharedRaceDeckMaterial());
+    if (roadCuePieces) roadCuePieces.push({group, yaw, len, segLen});
     road.receiveShadow = true;
     road.castShadow = true;
     group.add(road);
@@ -2872,7 +2997,7 @@ function applyDriverVehicle(driverId) {
 }
 
 function createKarr() {
-    karrMesh=RacerCars.rival(scene.environment);
+    karrMesh=RacerCars.rival();
     karrMesh.visible=false;
     scene.add(karrMesh);
 }
@@ -3121,16 +3246,8 @@ function updateKarrPose() {
     const up=new THREE.Vector3().crossVectors(forward,right).normalize();
     karrMesh.position.set(pa.x+(pb.x-pa.x)*karrPathT,pa.y+(pb.y-pa.y)*karrPathT,pa.z+(pb.z-pa.z)*karrPathT).addScaledVector(right,-2.7).addScaledVector(up,.86);
     karrMesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right,up,forward));
-    karrMesh.userData.legacyModel?.userData.animate(clock.elapsedTime,(karrMesh.userData.pursuitSpeed||0));
-    const scanner = karrMesh.userData.scanner;
-    if (scanner) {
-        const close = karrProximityState === 'close';
-        const warning = karrProximityState === 'warning';
-        const hz = close ? 18 : warning ? 12 : 8;
-        const hot = Math.sin(clock.elapsedTime * hz) > 0;
-        scanner.material.color.setHex(close ? (hot ? 0xffff88 : 0xff3a00) : warning ? (hot ? 0xffe05a : 0xff8c00) : (hot ? 0xffd34d : 0xff7200));
-        scanner.scale.x = close ? 1.18 + Math.sin(clock.elapsedTime * 18) * .12 : warning ? 1.07 : 1;
-    }
+    const alert=karrProximityState==='close'?2:karrProximityState==='warning'?1:0;
+    karrMesh.userData.animateAtelier(clock.elapsedTime,karrMesh.userData.pursuitSpeed||0,alert);
 }
 
 function advanceKarr(distance) {

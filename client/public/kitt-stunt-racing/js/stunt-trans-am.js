@@ -2,16 +2,25 @@
 'use strict';
 // Atelier 82, carrosserie 0.4 adaptée au châssis de Stunt Racing.
 // X transversal, Y vertical, nez vers +Z. Les roues restent pilotées par Cannon.
-root.StuntTransAm = function(T, compact, mobile){
+root.StuntTransAm = function(T, compact, mobile, karr=false){
  const runningGear=[], damage={}, leds=[], tails=[], glows=[];
  const group=(p,name)=>{let g=new T.Group();g.name=name;if(p)p.add(g);return g};
- const G=group(null,'ATELIER_82_KITT'), parts={};
+ const G=group(null,karr?'ATELIER_82_KARR':'ATELIER_82_KITT'), parts={};
  for(const k of ['prow','airdam','rear','wing','side','hood'])parts[k]=group(G,k);
  const {prow,airdam,rear,wing,side,hood}=parts;
  const paint=(color,roughness=.33,metalness=.32)=>new T.MeshStandardMaterial({color,roughness,metalness,side:T.DoubleSide});
  const solid=color=>new T.MeshBasicMaterial({color,side:T.DoubleSide,toneMapped:false});
  const black=paint(0x0b0e13,.20,.53),trim=paint(0x0d1116,.32,.49),joint=paint(0x070709,.75,.1),rubber=paint(0x060607,.93,.01),chrome=paint(0xb7bdc3,.28,.74),white=paint(0xe0deda,.33,.19),tan=paint(0xb47c49,.83,.03),shade=paint(0x101214,.6),red=solid(0xc60209),darkRed=paint(0x790d12),amber=solid(0xffad39),lens=solid(0xffe6bd);
  black.envMapIntensity=1.28;
+ const twoTone={value:karr?1:0};
+ if(karr){
+  black.onBeforeCompile=shader=>{
+   shader.uniforms.karrTwoTone=twoTone;
+   shader.vertexShader='varying float vKarrBodyY;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvKarrBodyY=position.y;');
+   shader.fragmentShader='varying float vKarrBodyY;\nuniform float karrTwoTone;\n'+shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nif(karrTwoTone>.5 && vKarrBodyY<.49) diffuseColor.rgb=vec3(.39,.42,.46);');
+  };
+  black.customProgramCacheKey=()=> 'atelier82-karr-two-tone';
+ }
  const glass=paint(0x101b23,.136,.38);Object.assign(glass,{transparent:true,opacity:.56,depthWrite:false,envMapIntensity:.5});
  const pi=Math.PI, sin=Math.sin,cos=Math.cos,abs=Math.abs, mix=(a,b,t)=>a+(b-a)*t;
  const add=(p,g,m,x=0,y=0,z=0)=>{const q=new T.Mesh(g,m);q.position.set(x,y,z);p.add(q);return q};
@@ -221,10 +230,10 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
   [.862,.299,.001,2.043,.009,0]
  ]);
  // Une seule rampe de huit cellules, partagée entre les deux nez.
- const cells=Array.from({length:8},()=>solid(0x8c0008));
+ const cells=Array.from({length:8},()=>solid(karr?0xb17000:0x8c0008));
  const halo=document.createElement('canvas');halo.width=128;halo.height=32;
  const h=halo.getContext('2d'),grad=h.createRadialGradient(64,16,1,64,16,58);
- grad.addColorStop(0,'rgba(255,32,28,.76)');grad.addColorStop(1,'rgba(200,0,0,0)');
+ grad.addColorStop(0,karr?'rgba(255,155,20,.82)':'rgba(255,32,28,.76)');grad.addColorStop(1,karr?'rgba(255,110,0,0)':'rgba(200,0,0,0)');
  h.fillStyle=grad;h.fillRect(0,0,128,32);
  const flare=new T.SpriteMaterial({map:new T.CanvasTexture(halo),blending:T.AdditiveBlending,transparent:true,opacity:.66,depthWrite:false});
  function scanner(p,y,z){
@@ -232,11 +241,11 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
   cells.forEach((mat,i)=>leds.push(box(p,mat,(i-3.5)*.068,y,z+.024,.062,.047,.012)));
   const glow=new T.Sprite(flare);glow.position.set(0,y,z+.04);glow.scale.set(.51,.13,1);p.add(glow);glows.push(glow)
  }
- function updateScanner(t){
-  const center=3.5+3.5*sin(t*5.4);
+ function updateScanner(t,alert=0){
+  const center=3.5+3.5*sin(t*(5.4+alert*2.7));
   cells.forEach((m,i)=>{
    const v=Math.max(.095,1-abs(i-center)/2.58);
-   m.color.setRGB(v,.047*v**4,.027*v**3)
+   m.color.setRGB(v,karr?.47*v**2+.09*v:.047*v**4,karr?.035*v**3:.027*v**3)
   });
   for(const glow of glows)glow.position.x=(center-3.5)*.068
  }
@@ -473,7 +482,7 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
  }
  animate(0);
  G.position.y=-.585;G.scale.set(1.128,1,.955);
- G.userData={wheels:runningGear,leds,tails,parts:damage,partsSPM:parts,updateScanner,deploy:animate,instruments};
+ G.userData={wheels:runningGear,leds,tails,parts:damage,partsSPM:parts,updateScanner,deploy:animate,instruments,twoTone};
  return G
 };
 })(globalThis);

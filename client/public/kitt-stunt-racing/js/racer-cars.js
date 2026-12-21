@@ -56,7 +56,7 @@ window.RacerCars = (() => {
 
     function installPlayer(owner, wheels, env, originalRuntime, vehicle) {
         const originals=[...owner.children], wheelOriginals=wheels.map(w=>[...w.children]);
-        const models=[StuntTransAm(T,compact,LOW_POWER_MODE),build(true,env)], damage=[];
+        const models=[StuntTransAm(T,compact,LOW_POWER_MODE),StuntTransAm(T,compact,LOW_POWER_MODE,true)], damage=[];
         for(const model of models){
             owner.add(model);owner.updateMatrixWorld(true);
             const records={};
@@ -73,10 +73,10 @@ window.RacerCars = (() => {
         models.forEach((model,index)=>model.userData.wheels.forEach((wheel,i)=>{
             wheel.removeFromParent?.();
             if(wheel.parent)wheel.parent.remove(wheel);
-            const axleIndex=index?[1,3,0,2][i]:i;
+            const axleIndex=i;
             wheel.position.set(0,0,0);
             wheel.rotation.set(0,0,-Math.PI/2);
-            wheel.rotateY(index?Math.PI:wheel.userData.side*Math.PI/2);
+            wheel.rotateY(wheel.userData.side*Math.PI/2);
             wheel.visible=false;
             wheels[axleIndex].add(wheel);
         }));
@@ -109,7 +109,19 @@ window.RacerCars = (() => {
         return state;
     }
 
-    function rival(env){const root=new T.Group(),model=build(true,env);root.name='KARR_AI';root.add(model);root.userData.legacyModel=model;root.userData.scanner=model.userData.leds[4];
+    function rival(){const root=new T.Group(),model=StuntTransAm(T,compact,true,true);root.name='KARR_AI';root.add(model);
+        const wheels=model.userData.wheels.map((wheel,i)=>{
+            const hub=new T.Group();hub.position.set(i%2?.94:-.94,.355,i<2?1.36:-1.36);
+            wheel.rotation.y=i%2?Math.PI/2:-Math.PI/2;
+            model.add(hub);hub.add(wheel);return hub;
+        });
+        let previousTime=null, roll=0;
+        root.userData.animateAtelier=(t,speed,alert)=>{
+            if(previousTime!==null)roll+=Math.min(.10,Math.max(0,t-previousTime))*speed/.355;
+            previousTime=t;
+            for(const hub of wheels)hub.rotation.x=roll;
+            model.userData.updateScanner(t,alert);
+        };
         const tag=document.createElement('canvas');tag.width=256;tag.height=80;const q=tag.getContext('2d');q.fillStyle='#100e18';q.fillRect(0,0,256,80);q.strokeStyle='#ffbd57';q.lineWidth=4;q.strokeRect(2,2,252,76);q.fillStyle='#ffcf83';q.textAlign='center';q.font='bold 42px monospace';q.fillText('KARR',128,55);const label=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(tag),depthWrite:false}));label.position.set(0,2.3,0);label.scale.set(2.6,.8,1);root.add(label);return root}
     return {installPlayer,rival,compact};
 })();
