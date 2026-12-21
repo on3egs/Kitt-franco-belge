@@ -64,6 +64,27 @@ root.StuntTransAm = function(T, compact, mobile, karr=false){
  const wallMap=new T.CanvasTexture(sidewall);wallMap.encoding=T.sRGBEncoding;
  const letters=new T.MeshBasicMaterial({map:wallMap,alphaTest:.38,toneMapped:false});
  const wheels=[-1.36,1.36],R=.355,A=.409;
+ const cast=paint(0x85888c,.34,.72),lipMetal=paint(0xb9bec1,.22,.78),aeroCap=paint(0x111215,.26,.43);
+ cast.envMapIntensity=.57;lipMetal.envMapIntensity=.77;aeroCap.envMapIntensity=.48;
+ function wheelRevolve(parent,material,sections){
+  // Concentric rings measured from the wheel centre; the physical radius is untouched.
+  grid(parent,material,mobile?32:48,sections.length-1,(u,v,i,j)=>{
+   const [r,z]=sections[j],a=u*2*pi;return [cos(a)*r,sin(a)*r,z];
+  });
+ }
+ function turboPorts(parent,side){
+  const vertices=[];
+  const point=(r,a,z)=>[cos(a)*r,sin(a)*r,z];
+  // Turbocast vents sit in the outer band, behind the domed black centre cap.
+  for(let i=0;i<24;i++){
+   const a=i/24*2*pi, sweep=side*.035;
+   const p=point(.183,a+sweep-.045,.143),q=point(.183,a+sweep+.045,.143);
+   const r=point(.206,a+.028,.131),s=point(.206,a-.028,.131);
+   vertices.push(...p,...q,...r,...p,...r,...s);
+  }
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+  geo.computeVertexNormals();add(parent,geo,joint);
+ }
  function arch(z){const d=Math.min(...wheels.map(a=>abs(a-z)));return d<A?R+Math.sqrt(A*A-d*d):mix(R,.274,Math.min(1,(d-A)*45))}
  function sx(y,z){const a=shoulder(z)-y;return w(z)-.028*Math.exp(-Math.max(0,a)*25)-.058*Math.pow(Math.max(0,(.565-y)/.31),1.5)+.008*Math.cos((y-.56)*13)}
  function surface(x,z){const t=abs(x)/w(z);return deck(z)+(shoulder(z)-deck(z))*t*t-.011*t*t+.012*Math.exp(-Math.pow((t-.79)*11,2))-.023*Math.pow(t,18)}
@@ -87,14 +108,14 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
    runningGear[(s>0?1:0)+(z0>0?0:2)]=wheel;
    const profile=[[.197,.1],[.225,.115],[.257,.122],[.305,.12],[.331,.109],[.348,.084],[R,.061],[R,-.061],[.342,-.1],[.315,-.116],[.196,-.116],[.197,.1]];
    grid(wheel,rubber,mobile?20:32,profile.length-1,(u,v,i,j)=>[cos(u*2*pi)*profile[j][0],sin(u*2*pi)*profile[j][0],profile[j][1]]);
-   const disk=(r,z,m,x=0,y=0)=>{add(wheel,new T.CylinderGeometry(r,r,.012,r<.05?6:24),m,x,y,z).rotation.x=pi/2};
-   function ring(r,t,z,m){add(wheel,new T.TorusGeometry(r,t,4,24),m,0,0,z)}
-   disk(.224,.114,chrome);disk(.209,.122,joint);ring(.216,.008,.124,chrome);ring(.189,.005,.128,chrome);
-   if(!mobile)ring(.317,.002,.117,shade);
-   if(!mobile)for(let i=0;i<28;i++){let a=i*pi/14;box(wheel,chrome,.201*cos(a),.201*sin(a),.131,.024,.006,.005).rotation.z=a+.18}
-   oval(wheel,joint,0,0,.125,.19,.19,.028);
-   for(let i=0;i<5;i++){let a=i*.4*pi+pi/2;disk(.021,.151,trim,.072*cos(a),.072*sin(a))}
-   disk(.024,.151,chrome);add(wheel,new T.PlaneGeometry(.663,.663),letters,0,0,.125);
+   wheelRevolve(wheel,cast,[[.171,.145],[.184,.142],[.202,.135],[.215,.127],[.221,.121]]);
+   wheelRevolve(wheel,lipMetal,[[.210,.131],[.215,.133],[.222,.129],[.225,.123],[.225,.117],[.220,.115]]);
+   wheelRevolve(wheel,aeroCap,[[.001,.163],[.041,.163],[.097,.161],[.142,.157],[.165,.151],[.177,.144],[.180,.140]]);
+   wheelRevolve(wheel,joint,[[.174,.143],[.179,.143],[.182,.140],[.182,.137]]);
+   turboPorts(wheel,s);
+   // Subtle sidewall bead instead of a bright ring around the entire tyre.
+   wheelRevolve(wheel,shade,[[.307,.121],[.314,.120],[.318,.118]]);
+   add(wheel,new T.PlaneGeometry(.663,.663),letters,0,0,.126);
    compact(wheel)
   }
   grid(G,trim,36,3,(u,v)=>{const z=mix(-.955,.937,u),y=mix(.29,.54,v);return [s*(sx(y,z)+.010),y,z]});

@@ -110,6 +110,8 @@ let spmPickups = [];
 let spmActive = false;
 let spmProgress = 0;
 let spmDemoTimer = 0;
+let requestedSpmHero = false;
+let reverseCamera = false;
 let spmParts = [];
 let karrMesh = null;
 let karrPathIndex = 0;
@@ -784,7 +786,7 @@ function createRaceDeckGeometry(segLen, centreSpan = segLen) {
 
 function sharedRaceDeckMaterial() {
     const s = shared();
-    s.grandRoadMaterial ||= new THREE.MeshStandardMaterial({map:s.roadTex,roughness:.86,metalness:.035});
+    s.grandRoadMaterial ||= new THREE.MeshStandardMaterial({map:s.roadTex,roughness:.78,metalness:.02,envMapIntensity:.35});
     s.grandRoadMaterial.userData.shared = true;
     return s.grandRoadMaterial;
 }
@@ -834,6 +836,19 @@ function shared() {
         rg.fillStyle='#171d25a0';rg.fillRect(124,start-1,8,148);
         rg.fillStyle='#e2c47d';rg.fillRect(125,start,6,146);
     }
+    // Drains and subtle patch repairs at fixed world scale; no extra mesh or shadow.
+    for(let i=0;i<4;i++){
+        const y=31+i*128;
+        for(const x of [23,229]){
+            rg.fillStyle='#192128';rg.fillRect(x,y+21,4,12);
+            rg.fillStyle='#81909679';
+            for(let dy=23;dy<32;dy+=3)rg.fillRect(x,y+dy,4,1);
+        }
+    }
+    for(const [x,y,w,h] of [[85,184,19,23],[156,342,17,29],[69,446,34,11]]) {
+        rg.fillStyle='#1f2c334a';rg.fillRect(x,y,w,h);
+        rg.strokeStyle='#2832394d';rg.strokeRect(x+.5,y+.5,w-1,h-1);
+    }
     // Fine seams and two worn rubber bands are part of the one shared texture.
     rg.fillStyle='#10192345';rg.fillRect(18,0,220,1);rg.fillRect(18,256,220,1);
     const rubber=rg.createLinearGradient(0,0,256,0);
@@ -842,7 +857,7 @@ function shared() {
     const roadTex = new THREE.CanvasTexture(rc);
     roadTex.wrapT = THREE.RepeatWrapping;
     roadTex.encoding=THREE.sRGBEncoding;
-    roadTex.anisotropy=4;
+    roadTex.anisotropy=Math.min(LOW_POWER_MODE ? 4 : 8, renderer?.capabilities?.getMaxAnisotropy?.() || 4);
 
     // Dégradé radial (lueurs, lune, flamme)
     function radial(inner, outer) {
@@ -1544,6 +1559,7 @@ function buildLevel(level, offsetX, opsOverride) {
 
 
     const scenery = RacerWorld.decorate(level,lvlGroup,trackLine,scene.environment);
+    paintRaceTerrain(level);
 
     const levelTurboPickups = createTurboPickups(trackLine, level);
     const levelSpmPickups = createSpmPickups(trackLine, level);
@@ -1566,6 +1582,69 @@ function buildLevel(level, offsetX, opsOverride) {
     if (roadGuidance) lvlGroup.add(roadGuidance);
     currentLevelGroup = null;
     currentLevelBodies = null;
+}
+
+// Seasonal terrain is drawn once into the existing themed ground map, not a second plane.
+function paintRaceTerrain(level) {
+    const worldData = RacerWorld.worlds?.get(level);
+    const floor = worldData?.group.children.find(mesh => mesh.name === 'race-ground' ||
+        mesh.geometry?.type === 'PlaneGeometry' && Math.abs(mesh.position.y + 2.025) < .001 &&
+        Math.abs(mesh.rotation.x + Math.PI / 2) < .001 && mesh.material?.map?.image?.getContext);
+    const map = floor?.material?.map;
+    const canvas = map?.image;
+    const ctx = canvas?.getContext?.('2d');
+    if (!ctx || !canvas.width || !canvas.height) return;
+
+    const style = worldData.theme.kind;
+    const styles = {
+        belgium:[43,58,43,'field'], studio:[37,51,50,'pave'], storm:[39,56,49,'field'],
+        city:[32,39,50,'pave'], neon:[40,37,48,'pave'], industry:[58,48,46,'pave'],
+        canyon:[96,67,53,'rock'], coast:[22,62,69,'water'], orbit:[43,49,61,'rock'],
+        snow:[125,147,165,'ice'], finale:[49,59,57,'rock']
+    };
+    const [red,green,blue,type] = styles[style] || [39,51,53,'field'];
+    const w=canvas.width, h=canvas.height, tile=ctx.createImageData(w,h);
+    const data=tile.data, VX=new Float32Array(w), VY=new Float32Array(h);
+    const tau=Math.PI*2;
+    for(let x=0;x<w;x++){
+        const u=(x+.5)/w;
+        VX[x]=Math.sin(tau*u)*.64+Math.sin(tau*3*u+.4)*.26+Math.sin(tau*5*u-.2)*.10;
+    }
+    for(let y=0;y<h;y++){
+        const v=(y+.5)/h;
+        VY[y]=Math.cos(tau*v)*.62+Math.sin(tau*3*v+.7)*.30+Math.cos(tau*7*v)*.08;
+    }
+    let seed=(level*1307+7297)>>>0;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+        const u=x/w,v=y/h,i=(y*w+x)*4;
+        seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+        const grain=(seed/4294967296-.5);
+        let shade=(VX[x]*VY[y]+.34*VX[x]-.18*VY[y])*12+grain*13;
+        if(type==='pave'){
+            const a=(u*4+Math.floor(v*4)*.5)%1,b=(v*4)%1;
+            const seam=Math.min(a,1-a,b,1-b);
+            shade+=seam<.016?-18:seam<.029?7:0;
+            shade+=a>.11 && a<.94 && b>.09 && b<.13 ? 3 : 0;
+        }else if(type==='field'){
+            const contour=Math.sin(tau*(u*16+v*3)+1.15*VY[y]);
+            shade+=contour*(4+2*VX[x])+grain*5;
+        }else if(type==='rock'){
+            const strata=Math.sin(tau*(v*7+u*2)+VX[x]*2.2);
+            shade+=strata*5+(Math.abs(grain)>.48?8:0);
+        }else if(type==='water'){
+            const ripple=Math.sin(tau*(v*12+u*2)+2*VX[x]);
+            shade=shade*.68+Math.max(0,ripple-.45)*17;
+        }else if(type==='ice'){
+            const drift=Math.sin(tau*(v*6-u)+2*VX[x]);
+            shade=shade*.72+drift*7+Math.max(0,grain-.42)*40;
+        }
+        data[i]=red+shade;
+        data[i+1]=green+shade*.98;
+        data[i+2]=blue+shade*.94;
+        data[i+3]=255;
+    }
+    ctx.putImageData(tile,0,0);
+    map.needsUpdate=true;
 }
 
 // ---- NIVEAU 4 : circuit personnalisé construit depuis une liste d'opérations ----
@@ -2261,9 +2340,13 @@ function bakeRaceRoadCues(pieces) {
         panel(color,x-.72,y-.48,x+.72,y+.48,0);
         panel(palette.dark,x-.64,y-.40,x+.64,y+.40,-.016);
         if (dir) {
-            for (const shift of [-.26,.19]) {
-                const b = x + shift * dir;
-                tri(piece,color,[b-.14*dir,y-.24,z-.034],[b+.24*dir,y,z-.034],[b-.14*dir,y+.24,z-.034]);
+            // Two reflective V glyphs rather than overlapping filled triangles.
+            for (const shift of [-.24,.21]) {
+                const b=x+shift*dir,face=z-.034;
+                quad(piece,color,[b-.18*dir,y-.25,face],[b+.21*dir,y,face],
+                    [b+.06*dir,y,face],[b-.18*dir,y-.14,face]);
+                quad(piece,color,[b+.21*dir,y,face],[b-.18*dir,y+.25,face],
+                    [b-.18*dir,y+.14,face],[b+.06*dir,y,face]);
             }
         } else if (kind === 'jump') {
             tri(piece,color,[x-.41,y-.23,z-.034],[x+.42,y-.23,z-.034],[x+.42,y+.25,z-.034]);
@@ -2457,6 +2540,36 @@ function addCheckerLine(x, y, z, yaw) {
     lvlAdd(line);
 }
 
+function createRaceHighwaySign(text, accent, level) {
+    const canvas=document.createElement('canvas');
+    canvas.width=512;canvas.height=128;
+    const ctx=canvas.getContext('2d');
+    const sector=text.match(/(?:CHECKPOINT|CP)\s*(\d+)/i);
+    const title=sector ? (text.split(/\s*\/\/\s*/)[0].replace(/^CHECKPOINT\s*\d+$/i,'POINT DE PASSAGE')) : text;
+    const label=sector ? 'SECTEUR '+sector[1].padStart(2,'0') : 'GRAND TOUR • DÉPART';
+    const enamel = ctx.createLinearGradient(0,0,0,128);
+    enamel.addColorStop(0,sector?'#185955':'#144478');
+    enamel.addColorStop(1,sector?'#103734':'#0d2b50');
+    ctx.fillStyle=enamel;ctx.fillRect(0,0,512,128);
+    ctx.strokeStyle='#eff3e9';ctx.lineWidth=4;ctx.strokeRect(7,7,498,114);
+    ctx.fillStyle=accent;ctx.fillRect(13,11,486,4);
+    ctx.fillStyle='#f0ead8';ctx.fillRect(22,28,73,71);
+    ctx.fillStyle='#172638';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.font='700 18px Arial';ctx.fillText('KX',58,42);
+    ctx.font='900 29px Arial';ctx.fillText(String(level).padStart(2,'0'),58,74);
+    ctx.textAlign='left';ctx.fillStyle='#f7f5e9';ctx.font='700 18px Arial';ctx.fillText(label,111,42);
+    let sz=34;
+    ctx.font='800 '+sz+'px Arial';
+    while(ctx.measureText(title).width>324 && sz>16)ctx.font='800 '+(--sz)+'px Arial';
+    ctx.fillText(title,111,79,324);
+    // Down arrow over the through lane, rendered into the same opaque enamel map.
+    ctx.fillRect(464,44,7,35);ctx.beginPath();
+    ctx.moveTo(454,74);ctx.lineTo(481,74);ctx.lineTo(467.5,91);ctx.closePath();ctx.fill();
+    const tex=new THREE.CanvasTexture(canvas);
+    tex.encoding=THREE.sRGBEncoding;
+    return tex;
+}
+
 function addArch(x, y, z, yaw, text, color) {
     const group = new THREE.Group();
     group.rotation.y = yaw;
@@ -2471,28 +2584,8 @@ function addArch(x, y, z, yaw, text, color) {
     postR.position.set(-CONFIG.trackWidth / 2 - 0.8, 2.5, 0);
     group.add(postR);
 
-    // Panneau texte
-    const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 96;
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#05050a';
-    ctx.fillRect(0, 0, 512, 96);
-    let bannerFontSize = 60;
-    ctx.font = `bold ${bannerFontSize}px Arial`;
-    while (ctx.measureText(text).width > 470 && bannerFontSize > 24) {
-        bannerFontSize -= 2;
-        ctx.font = `bold ${bannerFontSize}px Arial`;
-    }
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.shadowColor = color;
-    ctx.shadowBlur = 22;
-    ctx.fillStyle = color;
-    ctx.fillText(text, 256, 50);
-    const tex = new THREE.CanvasTexture(canvas);
-
-    const bannerMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true });
+    const tex = createRaceHighwaySign(text, color, buildingLevel);
+    const bannerMat = new THREE.MeshBasicMaterial({ map: tex });
     const banner = new THREE.Mesh(new THREE.PlaneGeometry(CONFIG.trackWidth + 1.6, 1.5), bannerMat);
     banner.position.set(0, 4.4, 0);
     group.add(banner);
@@ -3404,6 +3497,10 @@ function updateKarrCombat(dt) {
 // ============================================
 const spmMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 const SPM_SHOWCASE_SECONDS = 2.45;
+const reverseCameraEnter = -1.05;
+const reverseCameraExit = -.40;
+const chaseLandscapeQuery = window.matchMedia('(orientation: landscape) and (max-width: 900px) and (max-height: 520px)');
+let chaseRig = null;
 
 function createSpmTransformParts() {
     spmParts = [];
@@ -3463,6 +3560,7 @@ function toggleSPM(source = 'manual') {
     if (state !== 'racing') return;
     spmActive = !spmActive;
     spmDemoTimer = SPM_SHOWCASE_SECONDS;
+    requestedSpmHero = spmActive && source === 'manual';
     document.body.classList.toggle('spm-on', spmActive);
     if (spmIndicatorEl) {
         spmIndicatorEl.classList.remove('hidden','spm-off');
@@ -3472,7 +3570,6 @@ function toggleSPM(source = 'manual') {
         if (a) a.textContent = spmActive ? 'SUPER PURSUIT MODE' : 'PURSUIT MODE NORMAL';
         if (b) b.textContent = spmActive ? 'TRANSFORMATION 3D' : 'RÉTRACTION AÉRODYNAMIQUE';
     }
-    if (!spmMotionQuery.matches) camShake = Math.max(camShake, .13);
     initAudio();
     if (source === 'pickup') {
         window.KA?.sfx?.pickup('spm');
@@ -4154,6 +4251,8 @@ function beginRace(level) {
     spmActive = false;
     spmProgress = 0;
     spmDemoTimer = 0;
+    requestedSpmHero = reverseCamera = false;
+    if (chaseRig) chaseRig.orbit = chaseRig.reverseMix = 0;
     document.body.classList.remove('spm-on');
     if (spmIndicatorEl) spmIndicatorEl.classList.add('hidden');
     clearProjectiles();
@@ -5593,61 +5692,85 @@ function syncCarVisual() {
     }
 }
 
+// A single camera rig blends chase, reverse, and the low-speed SPM showcase.
+// Angular interpolation keeps the lens outside the body throughout the orbit.
+function chaseCameraEase(t) {
+    t = clamp(t, 0, 1);
+    return t * t * t * (10 + t * (-15 + 6 * t));
+}
+
+function chaseCameraPlan(dt, v, fwd, carUp) {
+    const reduced = spmMotionQuery.matches;
+    const mayOrbit = !reduced && state === 'racing' && !inLoop && !!v && carUp.y > .77 && Math.abs(v.y) < 2;
+    const longitudinal = v ? v.x*fwd.x + v.y*fwd.y + v.z*fwd.z : 0;
+    reverseCamera = mayOrbit && longitudinal < (reverseCamera ? reverseCameraExit : reverseCameraEnter);
+    const speed2 = v ? v.x*v.x + v.y*v.y + v.z*v.z : 0;
+    // Do not reopen the showcase later if the driver accelerates, reverses
+    // or leaves the road before the same SPM activation has finished.
+    if (!mayOrbit || reverseCamera || speed2 > 81 || turboActive) requestedSpmHero = false;
+    const hero = requestedSpmHero && spmDemoTimer > 0;
+    const phase = hero ? clamp(1 - spmDemoTimer / SPM_SHOWCASE_SECONDS, 0, 1) : 0;
+    const reveal = hero ? chaseCameraEase(phase/.40) * (1-chaseCameraEase((phase-.62)/.38)) : 0;
+    const target = reverseCamera ? 1 : reveal;
+    chaseRig.orbit += (target-chaseRig.orbit) * (1-Math.exp(-(reverseCamera ? 3.2 : hero ? 7 : 4.8)*dt));
+    chaseRig.reverseMix += ((reverseCamera ? 1 : 0)-chaseRig.reverseMix)*(1-Math.exp(-4.3*dt));
+    if (reduced) chaseRig.orbit = chaseRig.reverseMix = 0;
+    return reveal;
+}
+
 function updateChaseCamera(dt) {
     if (!carMesh) return;
-    const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(carMesh.quaternion);
+    if (!chaseRig) chaseRig = {
+        forward: new THREE.Vector3(), right: new THREE.Vector3(), up: new THREE.Vector3(),
+        target: new THREE.Vector3(), look: new THREE.Vector3(), orbit: 0, reverseMix: 0
+    };
+    const fwd = chaseRig.forward.set(0,0,1).applyQuaternion(carMesh.quaternion);
+    const carUp = chaseRig.up.set(0,1,0).applyQuaternion(carMesh.quaternion);
+    const reveal = chaseCameraPlan(dt, carBody?.velocity, fwd, carUp);
+    const orbit = chaseRig.orbit;
     const pos = carMesh.position;
-
-    // Démonstration 3D courte façon showroom des années 1990 : travelling
-    // orbital pendant le déploiement, puis retour souple à la poursuite.
-    if (spmDemoTimer > 0 && !spmMotionQuery.matches && carBody?.velocity.length() < 15) {
-        const k = 1 - spmDemoTimer / SPM_SHOWCASE_SECONDS;
-        const angle = 2.85 - Math.sin(k * Math.PI) * 2.15;
-        const local = new THREE.Vector3(Math.sin(angle) * 7.2, 2.65 + Math.sin(k*Math.PI)*1.15, Math.cos(angle) * 7.2);
-        local.applyQuaternion(carMesh.quaternion);
-        const cinematicPos = pos.clone().add(local);
-        camera.position.lerp(cinematicPos, 1 - Math.exp(-8 * dt));
-        const focus = pos.clone(); focus.y += .42;
-        camera.up.lerp(new THREE.Vector3(0,1,0), Math.min(1,dt*5)).normalize();
-        camera.lookAt(focus);
-        camera.fov += (54 - camera.fov) * Math.min(1,dt*7);
-        camera.updateProjectionMatrix();
-        return;
+    const compactLandscape = chaseLandscapeQuery.matches;
+    const angle = Math.PI - orbit * 2.47;
+    const dist = 8.7 - 2.0 * reveal;
+    const targetPos = chaseRig.target.copy(pos).addScaledVector(fwd, Math.cos(angle)*dist);
+    if (orbit > .001) {
+        chaseRig.right.set(1,0,0).applyQuaternion(carMesh.quaternion);
+        targetPos.addScaledVector(chaseRig.right, Math.sin(angle)*dist);
     }
-
-    const compactLandscape = window.matchMedia('(orientation: landscape) and (max-width: 900px) and (max-height: 520px)').matches;
-    const targetPos = pos.clone().addScaledVector(fwd, -8.7);
-    targetPos.y += compactLandscape ? 3.85 : 3.55;
-    // Directional damped kick targets the chase position; no per-frame random walk.
-    if(spmMotionQuery.matches){
+    targetPos.y += (compactLandscape ? 3.85 : 3.55) - reveal*1.52;
+    // Keep an ordinary chase angle at racing speed, and soften impact shake
+    // while showing the front of the car.
+    if (spmMotionQuery.matches) {
         camShake=0;impactCamera.push=impactCamera.phase=0;
-    }else if(camShake>.002 || impactCamera.push>.002){
+    } else if (camShake>.002 || impactCamera.push>.002) {
         impactCamera.phase+=Math.min(.06,dt)*36;
+        const settle=1-orbit*.8;
         const pulse=Math.sin(impactCamera.phase)*camShake*.46;
-        targetPos.x+=fwd.z*pulse+impactCamera.x*impactCamera.push;
-        targetPos.z-=fwd.x*pulse-impactCamera.z*impactCamera.push;
-        targetPos.y+=Math.sin(impactCamera.phase*.72)*camShake*.24;
+        targetPos.x+=(fwd.z*pulse+impactCamera.x*impactCamera.push)*settle;
+        targetPos.z-=(fwd.x*pulse-impactCamera.z*impactCamera.push)*settle;
+        targetPos.y+=Math.sin(impactCamera.phase*.72)*camShake*.24*settle;
         camShake*=Math.exp(-8*dt);
         impactCamera.push*=Math.exp(-12*dt);
-    }else{
+    } else {
         camShake=0;impactCamera.push=impactCamera.phase=0;
     }
-    camera.position.lerp(targetPos, 1 - Math.exp(-5 * dt));
+    camera.position.lerp(targetPos, 1-Math.exp(-(5+reveal*2)*dt));
 
-    const lookAt = pos.clone().addScaledVector(fwd, 4.8);
-    // En paysage mobile, garder la voiture dans la partie visible plutôt que
-    // de laisser le cadrage de poursuite la pousser sous le bord inférieur.
-    lookAt.y += compactLandscape ? 0.58 : 1.05;
+    // Look past the car in the direction of travel so following the track
+    // remains possible in both directions. Launch, loop and roll use car up.
+    const aimForward = 4.8*(1-orbit) - 2.55*orbit*chaseRig.reverseMix;
+    const lookAt = chaseRig.look.copy(pos).addScaledVector(fwd, aimForward);
+    lookAt.y += (compactLandscape ? .58 : 1.05)*(1-orbit) + .38*orbit;
+    camera.up.lerp(carUp, Math.min(1,dt*4)).normalize();
     camera.lookAt(lookAt);
 
-    // La caméra roule avec la voiture (boucle !) : up tend vers le haut local
-    const carUp = new THREE.Vector3(0, 1, 0).applyQuaternion(carMesh.quaternion);
-    camera.up.lerp(carUp, Math.min(1, dt * 4)).normalize();
-
-    // FOV : élargi avec la vitesse et le turbo
-    const targetFov = CONFIG.cameraFOV + (turboActive ? CONFIG.turboFOVBoost : 0) + (spmActive ? 5 : 0) + Math.min(displayedSpeed * 0.07, 8);
-    camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 5);
-    camera.updateProjectionMatrix();
+    const normalFov = CONFIG.cameraFOV + (turboActive ? CONFIG.turboFOVBoost : 0) + (spmActive ? 5 : 0) + Math.min(displayedSpeed*.07,8);
+    const targetFov = normalFov + (54-normalFov)*reveal - 3*orbit*chaseRig.reverseMix;
+    const newFov = camera.fov + (targetFov-camera.fov)*Math.min(1,dt*5);
+    if (Math.abs(newFov-camera.fov) > .005) {
+        camera.fov = newFov;
+        camera.updateProjectionMatrix();
+    }
 }
 
 function updateMenuCamera(dt) {
