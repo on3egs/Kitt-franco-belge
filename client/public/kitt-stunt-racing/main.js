@@ -109,6 +109,7 @@ let turboPickups = [];
 let spmPickups = [];
 let spmActive = false;
 let spmProgress = 0;
+let raceDriverAvatar = null;
 let spmDemoTimer = 0;
 let requestedSpmHero = false;
 let reverseCamera = false;
@@ -2656,7 +2657,7 @@ function createCar() {
     const roof = coachwork([
         [-1.68,.72,.36,.43],[-1.28,.82,.38,.66],[-.76,.79,.4,.92],
         [.12,.77,.4,.95],[.68,.81,.39,.69],[1.04,.86,.36,.43]
-    ],new THREE.MeshPhysicalMaterial({color:0x081722,roughness:.07,metalness:.6,clearcoat:1,clearcoatRoughness:.06,envMapIntensity:1.35}));
+    ],new THREE.MeshPhysicalMaterial({color:0x081722,roughness:.16,metalness:.16,clearcoat:.72,clearcoatRoughness:.1,envMapIntensity:1,transparent:true,opacity:.43,depthWrite:false}));
     carMesh.add(roof);
     const trim = new THREE.MeshStandardMaterial({color:0x07090d,metalness:.78,roughness:.24});
     function detail(w,h,d,x,y,z,mat=paint) {
@@ -3034,7 +3035,9 @@ function applyOriginalDriverVehicle(driverId) {
             // carrosseries KITT/KARR anguleuses.
             parts.body.visible = false; parts.roof.visible = false;
             add(new THREE.SphereGeometry(1,24,12), basic(0x9d1721), [0,.5,0]).scale.set(1.18,.48,2.3);
-            add(new THREE.SphereGeometry(1,20,10), basic(0x171c27), [0,.86,-.15]).scale.set(.78,.34,.98);
+            const canopy = basic(0x171c27);
+            Object.assign(canopy,{transparent:true,opacity:.43,depthWrite:false,metalness:.24});
+            add(new THREE.SphereGeometry(1,20,10), canopy, [0,.86,-.15]).scale.set(.78,.34,.98);
             add(new THREE.BoxGeometry(1.7,.08,.18), new THREE.MeshBasicMaterial({color:0xffb321}), [0,.43,2.15]);
             add(new THREE.BoxGeometry(1.9,.09,.32), basic(0x4d070e), [0,.15,2.05]);
             scannerMesh.material.color.setHex(0xffc229); scannerLight.color.setHex(0xff9d00);
@@ -3086,7 +3089,15 @@ function applyDriverVehicle(driverId) {
     applyOriginalDriverVehicle(driverId);
     const replacement=legacyCarRuntime?.use(getDriver(driverId));
     if(replacement) ({scannerMesh,scannerLight,scannerGlowSprite,tailLeftMat,tailRightMat,carDamageParts}=replacement);
-    carMesh.userData.driverId=getDriver(driverId).id;
+    const profile=getDriver(driverId);
+    carMesh.userData.driverId=profile.id;
+    if (window.RacerDriverAvatar) {
+        if (!raceDriverAvatar || raceDriverAvatar.mesh.parent !== carMesh) {
+            raceDriverAvatar=RacerDriverAvatar.create(THREE,window.RacerCars?.compact);
+            carMesh.add(raceDriverAvatar.mesh);
+        }
+        raceDriverAvatar.profile(profile,replacement ? RacerDriverAvatar.atelierSeat : null);
+    }
 }
 
 function createKarr() {
@@ -5680,6 +5691,7 @@ function syncCarVisual() {
     if (!carBody || !carMesh) return;
     carMesh.position.copy(carBody.position);
     carMesh.quaternion.copy(carBody.quaternion);
+    raceDriverAvatar?.steer(vehicle?.wheelInfos[0]?.steering || 0);
 
     if (vehicle && wheelMeshes.length) {
         for (let i = 0; i < vehicle.wheelInfos.length; i++) {
