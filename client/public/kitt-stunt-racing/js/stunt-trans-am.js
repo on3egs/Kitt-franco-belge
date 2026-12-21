@@ -104,7 +104,7 @@ root.StuntTransAm = function(T, compact, mobile, karr=false){
  const wheels=[-1.36,1.36],R=.355,A=.409;
  const cast=paint(0x8a8881,.62,.41),lipMetal=paint(0xd5d3c8,.26,.50);
  const finMetal=paint(0xc9c7bc,.31,.43),cavityMetal=paint(0x292a29,.73,.22);
- const aeroCap=paint(0x08090a,.22,.21),capBevel=paint(0x1e2021,.31,.34);
+ const aeroCap=paint(0x020304,.24,.25),capBevel=paint(0x17191a,.34,.31);
  cast.envMapIntensity=.48;lipMetal.envMapIntensity=.66;finMetal.envMapIntensity=.60;
  aeroCap.envMapIntensity=.42;capBevel.envMapIntensity=.52;
  // Preserve contrast in night circuits even where the environment map is faint.
