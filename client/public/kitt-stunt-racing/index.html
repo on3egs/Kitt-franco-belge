@@ -113,7 +113,21 @@
                 <p>Sélectionne un profil pour charger son véhicule.</p>
             </div>
             <div class="driver-select-layout">
-                <div id="driver-grid" class="driver-grid"></div>
+                <div class="driver-roster">
+                    <div class="driver-roster-tools">
+                        <label for="driver-search">Trouver un pilote</label>
+                        <input type="search" id="driver-search" placeholder="Nom, voiture ou région" autocomplete="off" aria-controls="driver-grid">
+                        <div class="driver-filter-row" role="group" aria-label="Filtrer par écurie">
+                            <button type="button" class="active" data-driver-filter="all" aria-pressed="true" aria-controls="driver-grid">Tous</button>
+                            <button type="button" data-driver-filter="kitt" aria-pressed="false" aria-controls="driver-grid">KITT</button>
+                            <button type="button" data-driver-filter="karr" aria-pressed="false" aria-controls="driver-grid">KARR</button>
+                            <button type="button" data-driver-filter="other" aria-pressed="false" aria-controls="driver-grid">Autres</button>
+                        </div>
+                        <p id="driver-result-count" role="status" aria-atomic="true"></p>
+                    </div>
+                    <div id="driver-grid" class="driver-grid"></div>
+                    <p id="driver-empty-state" class="hidden">Aucun pilote ne correspond. Essaie un autre nom ou choisis « Tous ».</p>
+                </div>
                 <aside class="driver-detail-panel">
                     <div class="driver-actions">
                         <button type="button" id="driver-start" class="driver-start">▶ DÉMARRER LA COURSE</button>

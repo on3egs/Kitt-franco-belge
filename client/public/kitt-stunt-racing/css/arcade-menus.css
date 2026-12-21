@@ -233,3 +233,79 @@ body:has(#main-menu:not(.hidden),#driver-select:not(.hidden)) #btn-home{display:
 @media(max-width:600px){
  #main-menu .arcade-hero .subtitle{max-inline-size:16ch}
 }
+/* V8: course et garage lisibles sans ralentir la navigation. */
+#main-menu #grand-course-grid{margin-bottom:5px}
+#main-menu #grand-course-grid>.course-choice{
+ grid-template-rows:auto minmax(0,1fr) auto auto auto;
+ border-top-color:var(--course-accent,#ff7959);
+}
+#main-menu #grand-course-grid>.course-choice:focus-visible{
+ outline-offset:0;outline-color:#fff3bc;
+}
+#main-menu #grand-course-grid>.course-choice::after{display:none}
+#main-menu .course-number .course-code{
+ color:#e4edf7;font-size:10px;font-weight:800;letter-spacing:.07em;
+}
+#main-menu .course-map{overflow:hidden}
+#main-menu .course-map .course-start{
+ fill:#fff4d6;stroke:#0b1524;stroke-width:1.75;
+}
+#main-menu .course-distance{margin-top:5px;text-transform:none;align-items:baseline}
+#main-menu .course-gates{color:#d7e5f1}
+.course-legend{
+ display:flex;flex-direction:row-reverse;align-items:center;justify-content:flex-end;gap:7px;
+ margin:7px 0 13px;color:#cbd9e8;font:600 12px/1.45 system-ui,sans-serif;
+}
+.course-legend-dot{
+ display:inline-block;flex:none;width:8px;height:8px;border-radius:50%;
+ border:1px solid #6f7a8a;background:#fff4d6;
+}
+#driver-select .driver-roster{min-width:0}
+#driver-select .driver-roster-tools{
+ display:grid;gap:7px;margin:0 0 12px;padding:12px;border:1px solid #536278;
+ border-radius:8px;background:#161f2e;color:#eef3f8;
+}
+#driver-select .driver-roster-tools label{font:800 13px/1.3 system-ui,sans-serif}
+#driver-search{
+ box-sizing:border-box;width:100%;min-height:44px;padding:8px 10px;
+ border:1px solid #667d96;border-radius:6px;background:#0d1521;color:#fff4df;
+ font:500 16px/1.35 system-ui,sans-serif;
+}
+#driver-search::placeholder{color:#bcc9d8;opacity:1}
+#driver-select .driver-filter-row{display:flex;flex-wrap:wrap;gap:6px}
+#driver-select .driver-filter-row button{
+ flex:1 1 54px;min-height:44px;padding:6px 8px;border:1px solid #607089;
+ border-radius:6px;background:#212e43;color:#edf2fa;text-align:center;
+ font:750 12px/1.3 system-ui,sans-serif;cursor:pointer;
+}
+#driver-select .driver-filter-row button[aria-pressed=true]{
+ color:#241a15;background:#ffca9e;border-color:#ffc69b;
+}
+#driver-select :is(#driver-search,.driver-filter-row button,.driver-card):focus-visible{
+ outline:2px solid #fff1b7;outline-offset:2px;
+}
+#driver-result-count,#driver-empty-state{
+ margin:0;color:#d4dfed;font:650 12px/1.45 system-ui,sans-serif;
+}
+#driver-empty-state{padding:10px 0}
+@media(max-width:800px){
+ #driver-select{padding-bottom:calc(76px + env(safe-area-inset-bottom));scroll-padding-bottom:76px}
+ #driver-select .driver-actions{
+  position:fixed;inset:auto 0 0;z-index:5;box-sizing:border-box;
+  width:100%;max-width:100%;margin:0;padding:8px max(12px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  border-top:1px solid #718099;background:#121b28;
+ }
+ #driver-select .driver-detail-panel{scroll-margin-bottom:74px}
+}
+@media(max-width:600px){
+ #main-menu .course-distance{margin-top:2px;padding-top:5px}
+ #main-menu .course-country{line-height:1.25}
+ #driver-select .driver-roster-tools{padding:9px}
+}
+@media(max-width:800px) and (max-height:450px){
+ /* In a short landscape viewport or with an on-screen keyboard, keep content scrollable. */
+ #driver-select{padding-bottom:10px}
+ #driver-select .driver-actions{position:static;padding:0;border:0;background:none}
+}
+/* A filtered visual order must not imply different keyboard numbers. */
+#driver-select:has(#driver-search:not(:placeholder-shown),.driver-filter-row button:not([data-driver-filter=all])[aria-pressed=true]) .driver-card::before{display:none}
