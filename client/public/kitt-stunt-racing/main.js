@@ -690,10 +690,6 @@ let turboTimer = 0;
 let turboCooldown = 0;
 let scannerTimer = 0;
 let stuckTimer = 0;
-let stuckCheckTimer = 0;
-let stuckNoMoveCount = 0;
-let lastStuckX = 0;
-let lastStuckZ = 0;
 let lastAutoSteer = 0;
 let autoWpIdx = 0;
 let endOfLineTimer = 0;
@@ -744,7 +740,7 @@ let karrProximityCooldown = 0;
 let lastCollisionSoundAt = 0;
 const brokenRails = new Set();
 let pendingRailHit = null, railImpactCooldown = 0, chassisHealth = 100;
-let rescueDelay = 0, offRoadCheck = 0, smokeTimer = 0, smokeTime = 0;
+let rescueDelay = 0, offRoadCheck = 0, offRoadNow = false, smokeTimer = 0, smokeTime = 0;
 let damageStatusEl = null, rescueOverlayEl = null;
 const railNormalScratch=window.CANNON?new CANNON.Vec3():null;
 const railLocalScratch=window.CANNON?new CANNON.Vec3():null;
@@ -4334,10 +4330,6 @@ function beginRace(level) {
     displaySpeed(0);
     distanceEl = document.getElementById('driver-distance');
     stuckTimer = 0;
-    stuckCheckTimer = 0;
-    stuckNoMoveCount = 0;
-    lastStuckX = respawnPoint.x;
-    lastStuckZ = respawnPoint.z;
     lastAutoSteer = 0;
     autoWpIdx = 0;
     humanSteer = 0;
@@ -4557,6 +4549,7 @@ function resetChassisDamage() {
     chassisHealth = 100;
     smokeTime = smokeTimer = 0;
     offRoadCheck = rescueDelay = 0;
+    offRoadNow = false;
     camShake=0;impactCamera.x=impactCamera.z=impactCamera.push=impactCamera.phase=0;
     if (damageStatusEl){damageStatusEl.hidden=true;damageStatusEl.classList.remove('critical');}
     showTrackRescue(false);
@@ -4568,25 +4561,28 @@ function queueRailImpact(event) {
     if (c.bi === carBody) c.ni.scale(-1,railNormalScratch);
     else railNormalScratch.copy(c.ni);
     if (Math.abs(railNormalScratch.y) > .5) return;
-    const normal = -carBody.velocity.dot(railNormalScratch);
-    if (normal < 7 || (pendingRailHit && pendingRailHit.normal >= normal)) return;
+    const horizontal=Math.hypot(railNormalScratch.x,railNormalScratch.z);
+    if(horizontal<.001)return;
+    const nx=railNormalScratch.x/horizontal,nz=railNormalScratch.z/horizontal;
+    const normal = -(carBody.velocity.x*nx+carBody.velocity.z*nz);
+    if (normal < 5.5 || (pendingRailHit && pendingRailHit.normal >= normal)) return;
     const speed = Math.hypot(carBody.velocity.x,carBody.velocity.z);
     const point = c.bi === carBody ? c.ri : c.rj;
     pendingRailHit = { rail, normal, speed, turbo:turboActive,
         vx:carBody.velocity.x,vz:carBody.velocity.z,
         x:carBody.position.x+point.x, y:carBody.position.y+point.y,z:carBody.position.z+point.z,
-        nx:railNormalScratch.x,nz:railNormalScratch.z };
+        nx,nz };
 }
 function applyPendingRailImpact(dt) {
     railImpactCooldown=Math.max(0,railImpactCooldown-dt);
     const hit=pendingRailHit;pendingRailHit=null;
     if (!hit || hit.rail.broken || railImpactCooldown>0 || hit.rail.level!==currentLevel) return;
     const {rail,normal,speed,turbo,x,y,z,nx,nz,vx,vz}=hit;
-    // A genuine turbo hit; ordinary or glancing contact remains solid.
-    const breaks=turbo && speed>=32 && normal>=14;
-    const k=RacerImpact.severity(normal);
-    railImpactCooldown=breaks?.38:.62;
-    applyChassisImpact(x,y,z,nx,nz,k,clamp((normal-6)*.68+(breaks?6:0),2,21));
+    const impact=RacerImpact.railContact(normal,speed,turbo);
+    if(!impact)return;
+    const {k,breaks}=impact;
+    railImpactCooldown=impact.cooldown;
+    applyChassisImpact(x,y,z,nx,nz,k,impact.loss);
     triggerPremiumImpact(k,x,y,z,nx,nz,false);
     if(!breaks)return;
     rail.broken=true;rail.body.collisionFilterMask=0;brokenRails.add(rail);
@@ -4662,7 +4658,9 @@ function outsideTrackLateral(p) {
         const a=trackLine[i-1],b=trackLine[i],dx=b.x-a.x,dz=b.z-a.z;
         const f=clamp(((p.x-a.x)*dx+(p.z-a.z)*dz)/(dx*dx+dz*dz||1),0,1);
         const x=p.x-a.x-dx*f,z=p.z-a.z-dz*f;
-        if(x*x+z*z<limit2)return false;
+        const roadHeight=a.y+(b.y-a.y)*f;
+        // A lower deck must not hide a fall beneath the upper route.
+        if(x*x+z*z<limit2 && p.y>=roadHeight-4.5 && p.y<=roadHeight+8)return false;
     }
     return true;
 }
@@ -4871,6 +4869,12 @@ function resetCarTo(p) {
     const q = new CANNON.Quaternion();
     q.setFromAxisAngle(new CANNON.Vec3(0, 1, 0), p.yaw);
     carBody.quaternion.set(q.x, q.y, q.z, q.w);
+    carBody.previousPosition?.copy(carBody.position);
+    carBody.interpolatedPosition?.copy(carBody.position);
+    carBody.previousQuaternion?.copy(carBody.quaternion);
+    carBody.interpolatedQuaternion?.copy(carBody.quaternion);
+    carBody.force.set(0,0,0);carBody.torque.set(0,0,0);
+    carBody.aabbNeedsUpdate=true;carBody.wakeUp();
     carMesh.position.copy(carBody.position);
     carMesh.quaternion.copy(carBody.quaternion);
 
@@ -4886,10 +4890,11 @@ function resetCarTo(p) {
 function respawnCar() {
     showTrackRescue(false);
     resetCarTo(respawnPoint);
-    lastStuckX = respawnPoint.x;
-    lastStuckZ = respawnPoint.z;
-    stuckNoMoveCount = 0;
-    stuckCheckTimer = 0;
+    stuckTimer=flipTimer=offRoadCheck=0;
+    offRoadNow=false;wasGrounded=false;prevVelY=0;
+    lastAutoSteer=humanSteer=0;
+    pendingRailHit=null;railImpactCooldown=.32;
+    turboActive=false;turboTimer=0;setTurboPremiumVisual(false);
     // Resynchronise la poursuite autodrive sur le waypoint le plus proche
     let best = 0, bd = Infinity;
     for (let i = 0; i < trackLine.length; i++) {
@@ -5185,7 +5190,9 @@ function updateRace(dt) {
     if (!carBody || !carMesh) return;
 
     // Sécurité anti-NaN
-    if (isNaN(carBody.position.x) || isNaN(carBody.position.y) || isNaN(carBody.position.z)) {
+    if (![carBody.position.x,carBody.position.y,carBody.position.z,
+        carBody.velocity.x,carBody.velocity.y,carBody.velocity.z,
+        carBody.quaternion.x,carBody.quaternion.y,carBody.quaternion.z,carBody.quaternion.w].every(Number.isFinite)) {
         console.warn('Voiture perdue (NaN), reset');
         respawnCar();
         return;
@@ -5412,12 +5419,14 @@ function updateRace(dt) {
             vehicle.setBrake(CONFIG.brakeForce, 3);
             braking = true;
         } else {
-            const ramp = Math.max(0.1, 1 - Math.max(0, -speed) / CONFIG.reverseSpeed);
+            const ramp = Math.max(0, 1 - Math.max(0, -speed) / CONFIG.reverseSpeed);
             const F = CONFIG.engineForce * 0.45 * ramp;
+            const reverseBrake = speed < -CONFIG.reverseSpeed
+                ? Math.min(CONFIG.brakeForce*.22,(-speed-CONFIG.reverseSpeed)*3) : 0;
             vehicle.applyEngineForce(F, 2);
             vehicle.applyEngineForce(F, 3);
-            vehicle.setBrake(0, 2);
-            vehicle.setBrake(0, 3);
+            vehicle.setBrake(reverseBrake, 2);
+            vehicle.setBrake(reverseBrake, 3);
         }
     } else {
         // Roulage libre : frein moteur léger (ou freinage fort autodrive)
@@ -5620,42 +5629,26 @@ function updateRace(dt) {
     } else {
         flipTimer = 0;
     }
-    const fell=carBody.position.y < -3.5 || flipTimer > 1.5;
     offRoadCheck-=dt;
-    if(fell)showTrackRescue(true);
-    else if(offRoadCheck<=0){
+    if(offRoadCheck<=0){
         offRoadCheck=.16;
-        showTrackRescue(!inLoop && outsideTrackLateral(carBody.position));
+        offRoadNow=outsideTrackLateral(carBody.position);
     }
-    if (rescueOverlayEl && !rescueOverlayEl.hidden) {
-        rescueDelay+=dt;
-        if (rescueDelay>=8 || carBody.position.y < -90) {
-            respawnCar();flipTimer=0;showMessage('Remise sur la piste');
-        }
+    const drivingIntent=Math.abs(throttle)>.3;
+    const planarSpeed=Math.hypot(carBody.velocity.x,carBody.velocity.z);
+    const creeping=planarSpeed<.85;
+    stuckTimer=drivingIntent&&grounded&&creeping ? stuckTimer+dt : 0;
+    const recovery=RacerImpact.recovery({
+        outside:offRoadNow,inverted:flipTimer,y:carBody.position.y,speed:planarSpeed,
+        vertical:carBody.velocity.y,grounded,trying:drivingIntent,stuck:stuckTimer
+    });
+    showTrackRescue(recovery!=='drive');
+    if(recovery!=='drive')rescueDelay+=dt;
+    if(recovery==='recover'||rescueDelay>=6.5){
+        respawnCar();
+        showMessage('Remise sur la piste');
         updateChaseCamera(dt);
         return;
-    }
-    stuckTimer=0;
-
-    // Anti-blocage par déplacement : si la voiture n'avance plus, retour checkpoint
-    stuckCheckTimer += dt;
-    if (stuckCheckTimer >= 1) {
-        stuckCheckTimer = 0;
-        const mdx = carBody.position.x - lastStuckX;
-        const mdz = carBody.position.z - lastStuckZ;
-        const moved = Math.sqrt(mdx * mdx + mdz * mdz);
-        lastStuckX = carBody.position.x;
-        lastStuckZ = carBody.position.z;
-        if (moved < 1.5 && raceTime > 4) {
-            stuckNoMoveCount++;
-            if (stuckNoMoveCount >= 3) {
-                stuckNoMoveCount = 0;
-                respawnCar();
-                showMessage('Voiture bloquée — retour au checkpoint');
-            }
-        } else {
-            stuckNoMoveCount = 0;
-        }
     }
 
     // --- Checkpoints ---
