@@ -65,7 +65,7 @@
                 const scrub=Math.min(1,Math.max(0,(lateral-.95)/5.5));
                 const lock=braking&&i>=2&&speed>7?Math.max(.14,slip):0;
                 const power=Math.min(.59,scrub*.29+slip*.36+lock*.43);
-                if(power<.105||!info?.isInContact||!ray?.hasHit||!hit||!n||n.y<.56||ray.body?.mass!==0||ray.body?.kxCrashRail){w.valid=w.side=false;continue}
+                if(power<.105||!ray?.hasHit||!hit||!n||n.y<.56||ray.body?.mass!==0||ray.body?.kxCrashRail){w.valid=w.side=false;continue}
                 const x=hit.x+n.x*zlift,y=hit.y+n.y*zlift,z=hit.z+n.z*zlift;
                 if(!Number.isFinite(x+y+z)){w.valid=w.side=false;continue}
                 if(!w.valid){anchor(w,x,y,z,n);continue}

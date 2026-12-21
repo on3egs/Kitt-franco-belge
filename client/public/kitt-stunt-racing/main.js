@@ -5570,7 +5570,7 @@ function updateRace(dt) {
     else raceTyreMarks?.cut();
     if (skidAmt > .38 && lastDustT <= 0 && !spmMotionQuery.matches) {
         const axle=vehicle?.wheelInfos;
-        const contact=axle?.[2]?.isInContact?axle[2]:axle?.[3]?.isInContact?axle[3]:null;
+        const contact=axle?.[2]?.raycastResult?.hasHit?axle[2]:axle?.[3]?.raycastResult?.hasHit?axle[3]:null;
         const hit=contact?.raycastResult?.hasHit?contact.raycastResult.hitPointWorld:null;
         if(hit){
             lastDustT=LOW_POWER_MODE?.25:.17;
