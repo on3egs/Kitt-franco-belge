@@ -782,11 +782,18 @@ function createRaceDeckGeometry(segLen, centreSpan = segLen) {
     return geometry;
 }
 
-function sharedRaceDeckMaterial() {
-    const s = shared();
-    s.grandRoadMaterial ||= new THREE.MeshStandardMaterial({map:s.roadTex,roughness:.78,metalness:.02,envMapIntensity:.35});
-    s.grandRoadMaterial.userData.shared = true;
-    return s.grandRoadMaterial;
+function sharedRaceDeckMaterial(level) {
+    const s = shared(), surface = level === 1 ? 'ardenne' : level === 2 ? 'monaco' : 'regular';
+    const materials = s.grandRoadMaterials ||= Object.create(null);
+    if (!materials[surface]) {
+        const finish = surface === 'ardenne' ? {color:0xe9efff,roughness:.88}
+            : surface === 'monaco' ? {color:0xfff0de,roughness:.72}
+            : {color:0xffffff,roughness:.78};
+        const material = new THREE.MeshStandardMaterial({...finish,map:s.roadTex,metalness:.02,envMapIntensity:.35});
+        material.userData.shared = true;
+        materials[surface] = material;
+    }
+    return materials[surface];
 }
 
 function shared() {
@@ -2432,7 +2439,7 @@ function buildRoadPiece(cx, cy, cz, yaw, len, dy, supports = true, bank = 0, ove
     // Surface and one inexpensive, vertex-coloured roadside mesh.
     const s = shared();
     const centreSpan = Math.hypot(len - overlap, dy);
-    const road = new THREE.Mesh(createRaceDeckGeometry(segLen, centreSpan), sharedRaceDeckMaterial());
+    const road = new THREE.Mesh(createRaceDeckGeometry(segLen, centreSpan), sharedRaceDeckMaterial(buildingLevel));
     if (roadCuePieces) roadCuePieces.push({group, yaw, len, segLen});
     road.receiveShadow = true;
     road.castShadow = true;
@@ -2506,9 +2513,11 @@ function addMonacoTunnel(points, range) {
     if (end<=start+1) return;
     const pos=[],rgb=[];
     const colors={
-        wall:new THREE.Color(0x758699), rim:new THREE.Color(0xb9afa0),
-        roof:new THREE.Color(0x354252), curb:new THREE.Color(0x465463),
-        lamps:new THREE.Color(0xffe6bc)
+        wall:new THREE.Color(0x8a98a5), wallShade:new THREE.Color(0x616d7b),
+        tile:new THREE.Color(0xc0ad8e), seam:new THREE.Color(0x404c59),
+        rim:new THREE.Color(0xa6a7a4), roof:new THREE.Color(0x2d3947),
+        conduit:new THREE.Color(0x505c67), curb:new THREE.Color(0x303b48),
+        reflect:new THREE.Color(0xefd99f), lamps:new THREE.Color(0xffecd4)
     };
     const half=CONFIG.trackWidth*.5+1.05, roof=9.0;
     function frame(i){
@@ -2519,15 +2528,30 @@ function addMonacoTunnel(points, range) {
     const quad=(c,a,b,d,e)=>{
         for(const v of [a,b,d,a,d,e]){pos.push(...v);rgb.push(c.r,c.g,c.b);}
     };
+    const between=(a,b,t)=>(x,y)=>{
+        const from=a(x,y), to=b(x,y);
+        return from.map((value,k)=>value+(to[k]-value)*t);
+    };
     for(let i=start;i<end;i++){
-        const a=frame(i),b=frame(i+1);
+        const a=frame(i), b=frame(i+1), n=i-start;
+        const seam=between(a,b,.055), marker0=between(a,b,.14), marker1=between(a,b,.30);
+        const lamp0=between(a,b,.18), lamp1=between(a,b,.76);
         for(const side of [-1,1]){
-            const x=half*side;
-            quad(colors.curb,a(x,.12),a(x,1.55),b(x,1.55),b(x,.12));
-            quad(colors.wall,a(x,1.55),a(x,roof-.72),b(x,roof-.72),b(x,1.55));
+            const x=half*side, inset=x-.016*side;
+            quad(colors.curb,a(x,.12),a(x,.79),b(x,.79),b(x,.12));
+            quad(colors.tile,a(x,.79),a(x,1.19),b(x,1.19),b(x,.79));
+            quad(colors.wall,a(x,1.19),a(x,4.35),b(x,4.35),b(x,1.19));
+            quad(colors.wallShade,a(x,4.35),a(x,roof-.72),b(x,roof-.72),b(x,4.35));
             quad(colors.rim,a(x,roof-.72),a(x-.65*side,roof),b(x-.65*side,roof),b(x,roof-.72));
-            if(i%2===0)quad(colors.lamps,a(side*2.85,roof-.045),a(side*3.13,roof-.045),
-                b(side*3.13,roof-.045),b(side*2.85,roof-.045));
+            quad(colors.seam,a(inset,.82),a(inset,4.25),seam(inset,4.25),seam(inset,.82));
+            quad(colors.seam,marker0(inset,.47),marker0(inset,.75),marker1(inset,.75),marker1(inset,.47));
+            const lens=x-.027*side;
+            quad(colors.reflect,marker0(lens,.54),marker0(lens,.67),marker1(lens,.67),marker1(lens,.54));
+            const rail=side*3.08;
+            quad(colors.conduit,a(rail-.19,roof-.035),a(rail+.19,roof-.035),
+                b(rail+.19,roof-.035),b(rail-.19,roof-.035));
+            if(n%2===0)quad(colors.lamps,lamp0(rail-.105,roof-.048),lamp0(rail+.105,roof-.048),
+                lamp1(rail+.105,roof-.048),lamp1(rail-.105,roof-.048));
         }
         quad(colors.roof,a(-half+.65,roof),a(half-.65,roof),b(half-.65,roof),b(-half+.65,roof));
     }
