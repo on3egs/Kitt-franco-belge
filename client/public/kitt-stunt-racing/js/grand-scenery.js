@@ -579,7 +579,35 @@ window.RacerWorld=(()=>{
         sign(theme.name,'KYRONEXT GRAND TOUR · BY MANIX',start.x-32,8,start.z+12,0,18,4.5);
         // Monument emblématique par environnement.
         const mark=atRoad(Math.min(8,line.length-2),-1,58);
-        if(level===1&&window.LegacyModels?.atomium){const atom=LegacyModels.atomium(env);atom.scale.setScalar(4.6);atom.position.set(mark.x,-2,mark.z);group.add(atom)}
+        if(level===1&&window.LegacyModels?.atomium){
+            // The previous fixed 58 m offset from the outward leg put the Atomium
+            // directly on the returning Spa leg. Reserve its complete footprint
+            // and the chase-camera corridor against every continuous route segment.
+            const atom=LegacyModels.atomium(env);atom.name='LANDMARK_ATOMIUM';atom.scale.setScalar(4.6);
+            const footprint=new T.Box3().setFromObject(atom);
+            const radius=Math.hypot(Math.max(Math.abs(footprint.min.x),Math.abs(footprint.max.x)),
+                Math.max(Math.abs(footprint.min.z),Math.abs(footprint.max.z)));
+            const required=radius+16;
+            function clearance(x,z){
+                let distance2=Infinity;
+                for(let i=1;i<line.length;i++){
+                    const a=line[i-1],b=line[i],dx=b.x-a.x,dz=b.z-a.z;
+                    const u=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1)));
+                    distance2=Math.min(distance2,(x-a.x-u*dx)**2+(z-a.z-u*dz)**2);
+                }
+                return Math.sqrt(distance2);
+            }
+            const anchor=Math.min(8,line.length-2),positions=[];
+            for(const side of [-1,1])for(const offset of [58,72,86,100,116,132,152,180,220]){
+                const p=atRoad(anchor,side,offset);
+                if(clearance(p.x,p.z)>=required)positions.push(p);
+            }
+            positions.sort((a,b)=>Math.hypot(a.x-mark.x,a.z-mark.z)-Math.hypot(b.x-mark.x,b.z-mark.z));
+            const position=positions[0]||{x:maxX+required+2,z:mark.z};
+            atom.position.set(position.x,-2,position.z);
+            atom.userData.routeClearance=clearance(position.x,position.z);atom.userData.footprintRadius=radius;
+            group.add(atom);
+        }
         else if(theme.kind==='coast'){
             const near=level===7?14:75,far=level===7?38:160;
             for(const side of [-1,1]){const x=start.x+side*14;instance('box',x,13,start.z+near,2,30,2,0x667482);instance('box',x,13,start.z+far,2,30,2,0x667482);instance('box',x,26,start.z+(near+far)/2,1,.6,far-near+4,theme.accent,0,true);for(let z=near+5;z<far;z+=8)instance('cylinder',x,14,start.z+z,.08,22,.08,0xadcdd2)}
