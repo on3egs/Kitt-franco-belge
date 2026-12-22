@@ -50,7 +50,57 @@ window.GrandUI = (() => {
         }, true);
     }
 
+    function setupCourseView(grid) {
+        const toolbar = element('div','course-view-toolbar');
+        const legend = element('p','course-legend','Point blanc : départ');
+        legend.append(element('span','course-legend-dot'));
+        const switcher = element('div','course-view-switch');
+        switcher.setAttribute('role','group');
+        switcher.setAttribute('aria-label','Présentation des circuits');
+        const modes = ['plans','liste'];
+        let selected = 'plans';
+        try {
+            const saved = localStorage.getItem('kx-course-view');
+            if (modes.includes(saved)) selected = saved;
+        } catch { /* local play remains available with storage disabled */ }
+        const buttons = modes.map(mode => {
+            const button = element('button','',mode === 'plans' ? 'Plans' : 'Liste');
+            button.type = 'button';
+            button.setAttribute('aria-controls',grid.id);
+            return button;
+        });
+        function use(mode) {
+            grid.dataset.view = mode;
+            buttons.forEach((button,index) => button.setAttribute('aria-pressed',String(modes[index] === mode)));
+            try { localStorage.setItem('kx-course-view',mode); } catch { /* optional preference */ }
+        }
+        buttons.forEach((button,index) => button.addEventListener('click',() => use(modes[index])));
+        switcher.append(...buttons);
+        toolbar.append(legend,switcher);
+        grid.before(toolbar);
+        use(selected);
+    }
+
+    function setupGarageRibbon() {
+        const actions = document.querySelector('#driver-select .driver-actions');
+        const detail = document.getElementById('driver-detail');
+        if (!actions || !detail || actions.querySelector('.driver-ready')) return;
+        const readiness = element('p','driver-ready');
+        const label = element('span','driver-ready-label','AU VOLANT');
+        const identity = element('strong');
+        readiness.append(label,identity);
+        actions.prepend(readiness);
+        function update() {
+            const name = detail.querySelector('.driver-identity h2')?.textContent?.trim() || '';
+            if (name !== identity.textContent) identity.textContent = name;
+            readiness.hidden = !name;
+        }
+        new MutationObserver(update).observe(detail,{childList:true});
+        update();
+    }
+
     function refresh() {
+        setupGarageRibbon();
         keepKeyboardPilotFocus();
         const first = document.getElementById('btn-level1');
         if (!first || !window.KITT) return;
@@ -59,9 +109,7 @@ window.GrandUI = (() => {
             grid = element('div');
             grid.id = 'grand-course-grid';
             first.before(grid);
-            const legend = element('p','course-legend','Le point blanc indique le départ.');
-            legend.append(element('span','course-legend-dot'));
-            grid.after(legend);
+            setupCourseView(grid);
         }
         for (let level = 1; level <= 10; level++) {
             const button = document.getElementById(level === 4 ? 'btn-custom' : 'btn-level' + level);
