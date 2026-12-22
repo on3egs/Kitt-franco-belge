@@ -218,6 +218,10 @@
     @media (prefers-reduced-motion:reduce) {
       .pilot-pick,#hpfill { transition:none; }
     }
+    .arcade-exit { display:inline-flex; align-items:center; min-height:44px; margin-bottom:12px; padding:0 12px; border:1px solid #8bc6d66b; border-radius:3px; color:#d5e7ee; background:#081927d9; font:700 10px/1.3 Consolas,monospace; letter-spacing:.06em; text-decoration:none; }
+    .arcade-exit:hover { border-color:var(--cyan); color:#fff; }
+    .arcade-exit:focus-visible { outline:3px solid white; outline-offset:3px; }
+    @media (max-width:600px) { .arcade-exit { min-height:42px; margin-bottom:5px; } }
   </style>
 <link rel="stylesheet" href="/site-assets/project-donate.css">
 <script defer src="/site-assets/project-donate.js"></script>
@@ -250,6 +254,7 @@
   <div id="intro">
     <div class="stage">
       <div class="mast">
+        <a class="arcade-exit" href="/jeux/" target="_top">← Retour à l’arcade</a>
         <p class="kicker"><i></i> KYRONEXT　/　AMIGA 5000</p>
         <h1>BATTLE <small>OF</small> <span>TANKS</span></h1>
         <p class="credit">By Manix of KITT Franco-Belge</p>
@@ -403,7 +408,14 @@
     button.addEventListener("click",()=>choosePilot(entry));document.getElementById("team-options").append(button);
   }
   choosePilot(pilot);
+  let touchFireTimer=null;
+  function stopTouchFire(){
+    if(touchFireTimer!==null){clearInterval(touchFireTimer);touchFireTimer=null;}
+    const button=document.getElementById("btn-fire");
+    if(button&&button.getAttribute("aria-pressed")==="true")button.setAttribute("aria-pressed","false");
+  }
   document.getElementById("btn-pause").addEventListener("click",()=>{
+    stopTouchFire();
     if(!running||over)return;paused=!paused;
     if(masterGain&&audioCtx)masterGain.gain.setTargetAtTime(paused?0:.22,audioCtx.currentTime,.025);
     document.getElementById("btn-pause").blur();
@@ -471,7 +483,15 @@
   }
   bindTouch("btn-fwd", "KeyW"); bindTouch("btn-back", "KeyS");
   bindTouch("btn-left", "KeyA"); bindTouch("btn-right", "KeyD");
-  document.getElementById("btn-fire").addEventListener("pointerdown", (e) => { e.preventDefault(); fire(player); });
+  const fireButton=document.getElementById("btn-fire");
+  fireButton.setAttribute("aria-pressed","false");
+  fireButton.addEventListener("pointerdown",e=>{
+    e.preventDefault();if(!running||paused||over)return;
+    try{fireButton.setPointerCapture(e.pointerId)}catch{}
+    stopTouchFire();fireButton.setAttribute("aria-pressed","true");fire(player);
+    touchFireTimer=setInterval(()=>fire(player),160);
+  });
+  for(const event of ["pointerup","pointercancel","lostpointercapture"]){fireButton.addEventListener(event,stopTouchFire);}
   document.getElementById("btn-missile").addEventListener("pointerdown",(e)=>{e.preventDefault();fireSuperMissile(player)});
   function bindTouch(id, code) {
     const el = document.getElementById(id);
@@ -491,8 +511,8 @@
   }
 
   function clearInput(){for(const k in keys)keys[k]=false;aimPointer=null;drag=0;}
-  addEventListener("blur",clearInput);
-  document.addEventListener("visibilitychange",()=>{if(document.hidden)clearInput();});
+  addEventListener("blur",()=>{clearInput();stopTouchFire();});
+  document.addEventListener("visibilitychange",()=>{if(document.hidden){clearInput();stopTouchFire();}});
   function startGame() {
     if (running && !over) return;
     for (const k in keys)keys[k]=false;
@@ -888,6 +908,7 @@
   function hitTank(t, dmg, sx, sy, sz) {
     if (!t.alive || (t.isPlayer && time < DEPLOYMENT_SHIELD_SECONDS)) return;
     t.hp -= dmg; t.hit = 0.12;
+    if(t.isPlayer&&compact.matches&&typeof navigator.vibrate==="function")navigator.vibrate(t.hp<=0?70:24);
     if(flashes.length<28)flashes.push({x:sx,y:sy,z:sz,yaw:t.yaw,life:.17,impact:true});
     sfxHit();
     if (t.hp <= 0) {
@@ -1041,7 +1062,7 @@
       readouts.hpbar.setAttribute("aria-valuenow",String(hp));
       display("armor-label","BLINDAGE "+hp+" / "+player.maxHp);
     }
-    display("status",paused?"PAUSE":over?"CHAR DÉTRUIT":toastUntil>time?toastText:shield?(matchMedia("(pointer:coarse)").matches?"BOUCLIER · GLISSER POUR VISER":"BOUCLIER INITIAL"):hp<=39?"BLINDAGE CRITIQUE":"");
+    display("status",paused?"PAUSE":over?"CHAR DÉTRUIT":toastUntil>time?toastText:shield?"BOUCLIER · GLISSER POUR VISER":hp<=39?"BLINDAGE CRITIQUE":compact.matches?"GLISSER POUR VISER · TOUCHER POUR TIRER":"SOURIS POUR VISER · CLIC POUR TIRER");
     display("speed",Math.round(player.travelSpeed*3.6||0)+" km/h");
     const deg=Math.round(-(player.yaw+player.turret)*180/Math.PI);
     display("bearing",String((deg%360+360)%360).padStart(3,"0")+"°");
@@ -1309,6 +1330,15 @@
     glow.addColorStop(0,sector.glow+"c7");glow.addColorStop(1,sector.glow+"00");
     g.fillStyle=glow;g.fillRect(0,0,W,line);
     g.fillStyle=sector.sun;g.beginPath();g.arc(sx,sy,sr,0,Math.PI*2);g.fill();
+    g.save();g.globalCompositeOperation="screen";
+    for(let i=0;i<11;i++){
+      const x=noise()*W,y=line*(.16+noise()*.48),rx=line*(.12+noise()*.24),ry=line*(.025+noise()*.045);
+      g.save();g.translate(x,y);g.scale(rx,ry);
+      const cloud=g.createRadialGradient(0,0,0,0,0,1);
+      cloud.addColorStop(0,i%3===0?sector.glow+"1b":"#ffe7d51a");cloud.addColorStop(.52,i%3===0?sector.glow+"0c":"#ffe7d508");cloud.addColorStop(1,"#ffffff00");
+      g.fillStyle=cloud;g.fillRect(-1,-1,2,2);g.restore();
+    }
+    g.restore();
     for(let i=0;i<35;i++){
       g.fillStyle=i%2?"#ffd19738":"#552e5936";
       g.fillRect(noise()*W,noise()*line*.66+line*.11,noise()*W*.2,line*(noise()*.023+.003));
@@ -1549,14 +1579,33 @@
         ctx.fillStyle=e.variant==="commander"?"#ffd27b":"#ffb784";ctx.font="bold 9px Consolas,monospace";ctx.textAlign="center";ctx.fillText(e.callSign||"BASTION",p.x,p.y-19);
       }
     }
+    let lockedTarget=null,lockScore=Infinity;
     if(aim){
+      const touch=compact.matches;
+      for(const enemy of enemies){
+        if(!enemy.alive)continue;
+        const dx=enemy.x-player.x,dz=enemy.z-player.z,along=dx*f[0]+dz*f[2],side=Math.abs(dx*f[2]-dz*f[0]);
+        if(along<3||along>54||side>Math.max(1.35,along*(touch?.105:.065)))continue;
+        const p=project([enemy.x,2.38,enemy.z],eye,target);if(!p)continue;
+        const screenDistance=Math.hypot(p.x-aim.x,p.y-aim.y),score=screenDistance+along*.18;
+        if(score<lockScore){lockedTarget={enemy,p,along};lockScore=score;}
+      }
       ctx.save();ctx.translate(aim.x,aim.y);
-      ctx.strokeStyle=player.cool>0?"#ffc265":"#acffeb";
+      ctx.strokeStyle=lockedTarget?"#ffe08a":player.cool>0?"#ffc265":"#acffeb";
       ctx.shadowColor="#051321";ctx.shadowBlur=3;
       ctx.beginPath();
       for(let i=0;i<4;i++){ctx.moveTo(6,0);ctx.lineTo(19,0);ctx.moveTo(12,-4);ctx.lineTo(12,4);ctx.rotate(Math.PI/2)}
       ctx.stroke();ctx.fillStyle="#fff";ctx.fillRect(-1.5,-1.5,3,3);
       ctx.beginPath();ctx.arc(0,0,15,-Math.PI/2,(1-player.cool/.4)*Math.PI*2-Math.PI/2);ctx.stroke();ctx.restore();
+    }
+    if(lockedTarget){
+      const {p,enemy,along}=lockedTarget,r=Math.max(9,Math.min(28,92/p.z));
+      ctx.save();ctx.strokeStyle="#ffe08a";ctx.lineWidth=1.5;ctx.globalAlpha=.82;
+      for(const sx of [-1,1])for(const sy of [-1,1]){
+        const x=p.x+sx*r,y=p.y+sy*r;ctx.beginPath();ctx.moveTo(x-sx*r*.42,y);ctx.lineTo(x,y);ctx.lineTo(x,y-sy*r*.42);ctx.stroke();
+      }
+      ctx.fillStyle="#fff1bb";ctx.font="bold 9px Consolas,monospace";ctx.textAlign="center";
+      ctx.fillText((enemy.callSign||"CIBLE")+" · "+Math.round(along)+" M",p.x,p.y-r-5);ctx.restore();
     }
 
     // Chassis-up scope. Beam follows the turret. Distant targets stay on the rim.
@@ -1605,6 +1654,10 @@
       const p=project([s.x,s.y,s.z],eye,target),q=project([s.x-s.vx*.052,s.y,s.z-s.vz*.052],eye,target);
       if(!p||!q)continue;
       const far=Math.max(1,Math.min(4,48/p.z));
+      const glowRadius=far*(s.kind==="missile"?12:6),glow=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,glowRadius);
+      glow.addColorStop(0,s.color+"b8");glow.addColorStop(.34,s.color+"69");glow.addColorStop(1,s.color+"00");
+      ctx.globalAlpha=s.kind==="missile"?.85:.58;ctx.fillStyle=glow;ctx.fillRect(p.x-glowRadius,p.y-glowRadius,glowRadius*2,glowRadius*2);
+      ctx.globalAlpha=s.kind==="missile"?.45:.24;ctx.lineWidth=far*(s.kind==="missile"?12:5.5);ctx.strokeStyle=s.color;ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(p.x,p.y);ctx.stroke();
       ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(p.x,p.y);
       ctx.globalAlpha=s.kind==="missile"?.82:reduced.matches?.18:.37;ctx.lineWidth=far*(s.kind==="missile"?5.4:2.3);ctx.strokeStyle=s.color;ctx.stroke();
       ctx.globalAlpha=.9;ctx.lineWidth=far*(s.kind==="missile"?1.7:.72);ctx.strokeStyle=s.kind==="missile"?"#e1ffff":"#fff0bc";ctx.stroke();
@@ -1617,6 +1670,13 @@
       ctx.globalAlpha=(1-age)*(reduced.matches?.36:f.boom?.63:.80);
       ctx.strokeStyle=f.boom?(f.color||"#fdbc75"):f.impact?"#ffc4a0":"#ffe6ae";
       ctx.lineWidth=f.boom?2.2:1.55;
+      if(f.boom||f.impact){
+        const color=f.color|| (f.impact?"#ffb88a":"#ffb347"),core=Math.max(2,r*(f.boom?.62:.5));
+        const bloom=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,Math.max(3,r*1.25));
+        bloom.addColorStop(0,(f.boom?"#fff5d8":color)+"ee");bloom.addColorStop(.25,color+"ca");bloom.addColorStop(.72,color+"50");bloom.addColorStop(1,color+"00");
+        ctx.fillStyle=bloom;ctx.beginPath();ctx.arc(p.x,p.y,r*1.25,0,Math.PI*2);ctx.fill();
+        if(f.boom){ctx.fillStyle="#fff5d8";ctx.globalAlpha*=.7;ctx.beginPath();ctx.arc(p.x,p.y,core,0,Math.PI*2);ctx.fill();}
+      }
       if(f.boom||f.impact){
         ctx.beginPath();ctx.ellipse(p.x,p.y,r,r*.49,.18,0,Math.PI*2);ctx.stroke();
         if(!reduced.matches&&!compact.matches){ctx.beginPath();ctx.ellipse(p.x,p.y,r*.73,r*.61,-.29,0,Math.PI*2);ctx.stroke();}

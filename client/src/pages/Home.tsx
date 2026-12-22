@@ -18,6 +18,8 @@ import SiteNavigation from "@/components/SiteNavigation";
 import MissionLaunch from "@/components/MissionLaunch";
 import MidnightDemoSection from "@/components/MidnightDemoSection";
 import LegacyTransmissionSection from "@/components/LegacyTransmissionSection";
+import ArcadeSpotlight from "@/components/ArcadeSpotlight";
+import "./HomePresentation.css";
 import { soundEnabled } from "@/hooks/useSoundEffects";
 import { getApiBase } from "@/lib/tunnel";
 
@@ -446,7 +448,8 @@ function HeroSection() {
       </div>
 
       {/* Main content */}
-      <div className="relative z-10 container pb-20 pt-32 text-center md:text-left">
+      <div className="relative z-10 container hero-container pb-20 pt-32 text-center md:text-left">
+        <div className="hero-copy-panel">
         {/* Label */}
         <div
           className="section-label mb-4"
@@ -519,6 +522,12 @@ function HeroSection() {
           </p>
         </div>
 
+        <div className="hero-project-tags" aria-label="Repères du projet">
+          <span><b aria-hidden="true">01</b> IA LOCALE</span>
+          <span><b aria-hidden="true">02</b> ARCADE KITT</span>
+          <span><b aria-hidden="true">03</b> TRANS AM</span>
+        </div>
+
         {/* CTA buttons */}
         <div
           className="flex flex-wrap gap-4 justify-center md:justify-start"
@@ -575,6 +584,7 @@ function HeroSection() {
             🚗 {t("hero.propose")}
           </Link>
         </div>
+      </div>
       </div>
 
       {/* Bottom scanner */}
@@ -2292,7 +2302,7 @@ function useWelcomeVoice() {
 export default function Home() {
   useWelcomeVoice();
   return (
-    <div className="min-h-screen" style={{ background: "#0a0000" }}>
+    <div className="home-page min-h-screen" style={{ background: "#0a0000" }}>
       <SiteNavigation />
       <main id="main-content" tabIndex={-1}>
       <HeroSection />
@@ -2306,6 +2316,7 @@ export default function Home() {
           <MidnightDemoSection compact />
         </div>
       </section>
+      <ArcadeSpotlight />
       <MissionLaunch />
       <VisitorCounter />
       <StorySection />

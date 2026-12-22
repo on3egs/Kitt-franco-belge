@@ -719,7 +719,7 @@ body.race-mobile-controls :is(#btn-home,#btn-race-pause,#btn-race-fullscreen-exi
  #btn-home{top:max(5px,env(safe-area-inset-top));right:max(4px,env(safe-area-inset-right))}
  #btn-race-pause{top:max(6px,env(safe-area-inset-top));right:calc(max(4px,env(safe-area-inset-right)) + 54px)!important}
 }
-#main-menu .arcade-hero::after{content:"GRAND PRIX // V17"}
+#main-menu .arcade-hero::after{content:"GRAND PRIX // V18"}
 /* Final contrast pass; no changes to hitboxes or mobile layout. */
 #main-menu #grand-course-grid>.course-choice{background:linear-gradient(156deg,#294253,#172839 58%,#0d1925);border-top-color:#e4c792}
 #main-menu #grand-course-grid>.course-choice .course-map{background-color:#0a1a2a;border-color:#96b9c9}
@@ -728,3 +728,12 @@ body.race-mobile-controls :is(#btn-home,#btn-race-pause,#btn-race-fullscreen-exi
 #driver-select .driver-card.selected{border-color:#f8cc94;box-shadow:inset 0 0 0 1px #e6ad7059}
 #driver-select .driver-ready strong{color:#fff2dc}
 :is(#pause-menu,#results-screen)>.menu-box{border-top-color:#ecbb82;background:linear-gradient(170deg,#202c3b,#141e2a 64%)}
+
+/* V18: clearer held state and slightly larger portrait race hit targets. */
+body.race-mobile-controls #mobile-race-controls [data-drive]{transition:transform .08s ease,filter .08s ease,box-shadow .08s ease}
+body.race-mobile-controls #mobile-race-controls [data-drive].pressed{transform:translateY(2px) scale(.96);filter:brightness(1.28);box-shadow:0 0 18px #65e8ff55,inset 0 0 14px #dcecff35}
+@media (orientation:portrait) and (max-width:700px) and (any-pointer:coarse){
+ body.race-mobile-controls #mobile-race-controls .mobile-drive-btn{width:64px!important;height:56px!important;min-height:56px!important;font-size:25px!important}
+ body.race-mobile-controls #mobile-race-controls .mobile-steering-pad{grid-template-columns:64px 64px;grid-template-rows:15px 56px;gap:4px}
+}
+@media (prefers-reduced-motion:reduce){body.race-mobile-controls #mobile-race-controls [data-drive]{transition:none}}

@@ -254,6 +254,28 @@ window.RacerWorld=(()=>{
                 }
             }
         }
+        // V18: static aurora ribbons deepen the night sky without adding meshes or per-frame work.
+        if(['city','neon','finale','studio'].includes(kind)){
+            const palette=kind==='city'
+                ? ['rgba(66,232,206,.16)','rgba(80,145,255,.13)','rgba(173,101,255,.10)']
+                : ['rgba(69,242,211,.19)','rgba(88,156,255,.15)','rgba(213,103,255,.12)'];
+            for(let band=0;band<palette.length;band++){
+                x.save();x.globalCompositeOperation='screen';x.lineCap='round';
+                x.shadowColor=palette[band];x.shadowBlur=14-band*2;
+                for(const wrap of [-w,0,w]){
+                    x.beginPath();
+                    for(let px=-w;px<=w*2;px+=12){
+                        const wave=Math.sin((px+wrap)*.010+band*1.7)*15+Math.sin((px+wrap)*.021-band*.9)*7;
+                        const py=39+band*15+wave;
+                        if(px===-w)x.moveTo(px+wrap,py);else x.lineTo(px+wrap,py);
+                    }
+                    x.strokeStyle=palette[band];x.lineWidth=17-band*3;x.stroke();
+                    x.shadowBlur=0;x.strokeStyle=band===0?'rgba(181,255,239,.18)':'rgba(172,198,255,.12)';
+                    x.lineWidth=1.5;x.stroke();
+                }
+                x.restore();
+            }
+        }
         const roofPattern=[.06,.06,.36,.15,.15,.43,.27,.17,.55,.20,.20,.04,.32,.32,.15,.08];
         for(const [layer,clr] of [[0,profile[4]],[1,profile[3]]]){
             const rows=['canyon','orbit','snow'].includes(kind)?31:19,y0=h*(profile[5]-.14+layer*.036);
@@ -280,7 +302,8 @@ window.RacerWorld=(()=>{
     function environment(scene){
         const T=THREE,c=document.createElement('canvas');c.width=512;c.height=256;
         const texture=new T.CanvasTexture(c);texture.encoding=T.sRGBEncoding;
-        const sky=new T.Mesh(new T.SphereGeometry(13000,20,12),new T.MeshBasicMaterial({map:texture,side:T.BackSide,fog:false,toneMapped:false}));
+        // Keep the dome inside main.js's 8 km camera far plane so the painted sky is rendered.
+        const sky=new T.Mesh(new T.SphereGeometry(6200,20,12),new T.MeshBasicMaterial({map:texture,side:T.BackSide,fog:false,toneMapped:false}));
         sky.position.x=1900;scene.add(sky);backdrop={canvas:c,texture,kind:null};paintSky('city');
         const floor=new T.Mesh(new T.PlaneGeometry(16000,16000),new T.MeshBasicMaterial({color:0x101827}));floor.rotation.x=-Math.PI/2;floor.position.set(1900,-12,0);scene.add(floor);
         return {sky};

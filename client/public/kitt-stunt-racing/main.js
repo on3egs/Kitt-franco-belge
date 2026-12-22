@@ -1410,6 +1410,7 @@ function bindRacePointerControl(control,onActive) {
     function sync(){
         const active=pointers.size>0;
         control.classList.toggle('pressed',active);
+        control.setAttribute('aria-pressed',String(active));
         onActive(active);
     }
     const release=event=>{
