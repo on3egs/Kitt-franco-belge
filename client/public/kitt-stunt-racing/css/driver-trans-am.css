@@ -28,8 +28,8 @@
   width:min(100%,372px);height:auto;min-height:124px;aspect-ratio:740/341;
   background:var(--garage-model) center 46% / 100% auto no-repeat;
 }
-#driver-select .driver-car-preview:is(.manix,.kitt){--garage-model:url("../assets/garage-kitt.webp?v=20261222-v15-atelier84")}
-#driver-select .driver-car-preview.karr-black{--garage-model:url("../assets/garage-karr.webp?v=20261222-v15-atelier84")}
+#driver-select .driver-car-preview:is(.manix,.kitt){--garage-model:url("../assets/garage-kitt.webp?v=20261222-v16-cinema")}
+#driver-select .driver-car-preview.karr-black{--garage-model:url("../assets/garage-karr.webp?v=20261222-v16-cinema")}
 #driver-select .driver-car-preview.karr-cedric,
 #driver-select:has([data-driver=virginie][aria-pressed=true]) .driver-car-preview.karr-black{--garage-model:url("../assets/garage-karr-bicolore.webp")}
 #driver-select .driver-car-preview:is(.manix,.kitt,.karr-black,.karr-cedric) :is(.mini-car-body,.mini-car-roof,.mini-car-scanner,i){display:none}

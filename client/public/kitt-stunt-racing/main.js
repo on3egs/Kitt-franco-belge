@@ -119,6 +119,7 @@ let karrPathIndex = 0;
 let karrPathT = 0;
 let karrActive = false;
 let karrHealth = 0, playerDuelHealth=3, rivalWreck=null, playerWreck=0;
+let rivalVisualHit=0,rivalSmokeClock=0;
 let karrRespawnTimer = 0;
 let karrShootTimer = 0;
 let karrHitProtectionUntil = 0;
@@ -3400,7 +3401,7 @@ function setKarrStatus(text, danger = false) {
 function resetKarr(resume = false) {
     if (!karrMesh || !trackLine || trackLine.length < 3) return;
     karrActive = true;
-    rivalWreck=null;
+    rivalWreck=null;rivalVisualHit=0;rivalSmokeClock=0;
     karrHealth = CONFIG.karrHealth;
     karrRespawnTimer = 0;
     karrShootTimer = 7.5;
@@ -3449,9 +3450,12 @@ function advanceKarr(distance) {
 }
 
 function spawnCombatProjectile(owner, origin, direction) {
-    const mat = new THREE.MeshBasicMaterial({ color: owner === 'player' ? 0xff2548 : 0xffb000 });
-    const mesh = new THREE.Mesh(new THREE.SphereGeometry(.13, 8, 8), mat);
-    mesh.scale.set(1,1,3.6);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),direction);
+    // Stylised arcade streak: two tapered-looking luminous strips, no sphere.
+    const color=owner==='player'?0xff2548:0xffb000;
+    const mesh=new THREE.Group(), length=3.1;
+    const core=new THREE.Mesh(new THREE.BoxGeometry(.045,.045,length),new THREE.MeshBasicMaterial({color:0xfff4db}));
+    const glow=new THREE.Mesh(new THREE.BoxGeometry(.16,.16,length),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.58,depthWrite:false,blending:THREE.AdditiveBlending}));
+    mesh.add(core,glow);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),direction);
     mesh.position.copy(origin);
     scene.add(mesh);
     projectiles.push({ owner, mesh, direction: direction.clone().normalize(), age: 0 });
@@ -3464,7 +3468,7 @@ function firePlayerWeapon() {
     spawnCombatProjectile('player', origin, direction);
     playerShootTimer = CONFIG.playerShootInterval;
     showMessage('TIR KITT — IMPACT ROUGE');
-    beep(740, .08);
+    if(window.KA?.sfx?.arcadeRay)KA.sfx.arcadeRay(false);else beep(740,.08);
 }
 
 function fireKarrWeapon() {
@@ -3472,28 +3476,32 @@ function fireKarrWeapon() {
     const direction = carMesh.position.clone().sub(karrMesh.position).normalize();
     const origin = karrMesh.position.clone().addScaledVector(direction, 2.2); origin.y += .25;
     spawnCombatProjectile('karr', origin, direction);
-    beep(180, .1);
+    if(window.KA?.sfx?.arcadeRay)KA.sfx.arcadeRay(true);else beep(180,.1);
 }
 
 function removeProjectile(index) {
     const p = projectiles[index];
     if (!p) return;
     scene.remove(p.mesh);
-    if (p.mesh.geometry) p.mesh.geometry.dispose();
-    if (p.mesh.material) p.mesh.material.dispose();
+    p.mesh.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});
     projectiles.splice(index, 1);
 }
 
 function hitKarr() {
     if (!karrActive) return;
     karrHealth--;
-    if(karrHealth>0)triggerPremiumImpact(.45,karrMesh.position.x,karrMesh.position.y+.3,karrMesh.position.z);
+    if(karrHealth>0){
+        rivalVisualHit=1; rivalSmokeClock=0;
+        duelBurst(karrMesh.position,karrHealth===2?.35:.62);
+        if(window.KA?.sfx?.arcadeImpact)KA.sfx.arcadeImpact(karrHealth===1);
+    }
     damageFlash();
     camShake = Math.max(camShake, .2);
     if (karrHealth <= 0) {
         karrActive = false; karrRespawnTimer = 4.5;
         rivalWreck={age:0,origin:karrMesh.position.clone(),rotation:karrMesh.quaternion.clone(),side:new THREE.Vector3(-1,0,0).applyQuaternion(karrMesh.quaternion)};
         duelBurst(karrMesh.position,1);
+        if(window.KA?.sfx?.arcadeExplosion)KA.sfx.arcadeExplosion();
         setKarrStatus('KARR // NEUTRALISÉ · RÉINITIALISATION', true);
         showMessage('KARR neutralisé — il revient dans quelques secondes');
     } else {
@@ -3505,10 +3513,10 @@ function hitKarr() {
 function duelBurst(pos, strength){
     const reduced=spmMotionQuery.matches, p=shared();
     triggerPremiumImpact(strength,pos.x,pos.y+.4,pos.z);
-    const n=reduced?2:LOW_POWER_MODE?12:22;
+    const n=reduced?2:LOW_POWER_MODE?Math.ceil(7+5*strength):Math.ceil(12+10*strength);
     for(let i=0;i<n;i++){
         const a=i/n*Math.PI*2;
-        spawnParticle(i%3===0?p.smokeTex:p.sparkTex,pos.x,pos.y+.3,pos.z,Math.cos(a)*5,1.3+(i%4)*.7,Math.sin(a)*5,.35+(i%4)*.17,.32,1.1,.7);
+        spawnParticle(i%3===0?p.smokeTex:(strength===1&&i%3===1?p.boostFlameMat:p.sparkTex),pos.x,pos.y+.3,pos.z,Math.cos(a)*(2+3*strength),1.3+(i%4)*.7,Math.sin(a)*(2+3*strength),.35+(i%4)*.21,.25+.3*strength,.7+strength,.7);
     }
 }
 function hitPlayerByKarr() {
@@ -3523,6 +3531,7 @@ function hitPlayerByKarr() {
     if(playerDuelHealth===0){
         playerWreck=1.6;
         duelBurst(carMesh.position,1);
+        if(window.KA?.sfx?.arcadeExplosion)KA.sfx.arcadeExplosion();
         const side=new THREE.Vector3(1,0,0).applyQuaternion(carMesh.quaternion);
         carBody.velocity.x+=side.x*8;carBody.velocity.z+=side.z*8;
         carBody.velocity.y=Math.max(carBody.velocity.y,3.8);
@@ -3600,6 +3609,15 @@ function updateKarrCombat(dt) {
         }
     }
     updateKarrPose();
+    // A brief visual fishtail only; route progress and collision position stay unchanged.
+    rivalVisualHit=Math.max(0,rivalVisualHit-dt);
+    if(!spmMotionQuery.matches && rivalVisualHit>0)karrMesh.rotateY(Math.sin((1-rivalVisualHit)*18)*rivalVisualHit*(karrHealth===1?.26:.16));
+    rivalSmokeClock-=dt;
+    if(karrHealth<3 && rivalSmokeClock<=0){
+        rivalSmokeClock=karrHealth===1?.18:.36;
+        const back=new THREE.Vector3(0,.35,-1.7).applyQuaternion(karrMesh.quaternion).add(karrMesh.position);
+        spawnParticle(shared().smokeTex,back.x,back.y,back.z,0,.65,0,1.05,.29,.8,.42);
+    }
     if (karrStatusEl) {
         karrStatusEl.dataset.duel='BOUCLIER '+playerDuelHealth+'/3';
         karrStatusEl.classList.remove('warning', 'close', 'danger');

@@ -719,4 +719,4 @@ body.race-mobile-controls :is(#btn-home,#btn-race-pause,#btn-race-fullscreen-exi
  #btn-home{top:max(5px,env(safe-area-inset-top));right:max(4px,env(safe-area-inset-right))}
  #btn-race-pause{top:max(6px,env(safe-area-inset-top));right:calc(max(4px,env(safe-area-inset-right)) + 54px)!important}
 }
-#main-menu .arcade-hero::after{content:"ATELIER 82 // V15"}
+#main-menu .arcade-hero::after{content:"DUEL CINÉMA // V16"}

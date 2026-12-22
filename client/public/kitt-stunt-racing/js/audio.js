@@ -348,6 +348,19 @@ window.KA = (function () {
             tone(232,.37,'sine',.105,0,1080);
             tone(1080,.33,'sine',.067,.33,260);
         },
+        arcadeRay: (rival) => {
+            tone(rival?960:1650,.16,'triangle',.11,0,rival?210:390);
+            tone(rival?420:820,.115,'sine',.065,.016,rival?145:190);
+        },
+        arcadeImpact: (heavy) => {
+            noiseHit(.12,heavy?1950:2400,.085,'bandpass',0,510);
+            tone(heavy?185:255,.16,'triangle',.07,0,80);
+        },
+        arcadeExplosion: () => {
+            tone(112,.42,'sine',.16,0,37);
+            noiseHit(.46,850,.14,'lowpass',.005,125);
+            tone(1360,.52,'sine',.055,.07,170);
+        },
         karrProximity: () => { tone(487,.105,'triangle',.071); tone(728,.14,'sine',.068,.12); },
         collision: (i) => {
             const k = Math.max(.15,Math.min(1,i || .4));

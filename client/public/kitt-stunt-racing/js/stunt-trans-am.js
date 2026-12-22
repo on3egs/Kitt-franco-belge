@@ -548,8 +548,8 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
  chin(airdam,2.728,.281,.925);
  // The normal Turbo hood and the raised SPM intake share a swept footprint.
  const scoop=(u,v,lift)=>{
-  const span=.068+.479*(v*v*(3-2*v))+.028*v,xPassenger=mix(.259,-.0625,v),xDriver=.225+.5*span,x=mix(xPassenger,xDriver,u)-.259*(1-v),z=2.34-1.493*v;
-  const height=.031*v+.003*sin(pi*v)+lift*(.163*v-.043*sin(pi*v));
+  const span=.068+.479*(v*v*(3-2*v))+.028*v,xPassenger=mix(.259,-.0625,v),xDriver=.225+.5*span+.052*sin(pi*v)*sin(pi*v),x=mix(xPassenger,xDriver,u)-.259*(1-v),z=2.34-1.493*v;
+  const height=.031*v+.003*sin(pi*v)+.008*sin(pi*v)*u*u+lift*(.163*v-.043*sin(pi*v));
   return [x,surface(x,z)+.004+height*(.703+.297*(1-(2*u-1)**4)),z]
  };
  function induction(p,lift){
