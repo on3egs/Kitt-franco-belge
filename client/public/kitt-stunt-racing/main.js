@@ -2588,27 +2588,31 @@ function addCheckpoint(label) {
     if (theme) addChallengeSetPiece(buildingLevel, cp);
 }
 
-function addCheckerLine(x, y, z, yaw) {
+function sharedCheckerMaterial() {
+    const s = shared();
+    if (s.finishLineMaterial) return s.finishLineMaterial;
     const canvas = document.createElement('canvas');
     canvas.width = 256;
     canvas.height = 64;
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, 256, 64);
-    const cw = 256 / 8, ch = 64 / 2;
-    for (let r = 0; r < 2; r++) {
-        for (let c = 0; c < 8; c++) {
-            if ((r + c) % 2 === 0) {
-                ctx.fillStyle = '#000000';
-                ctx.fillRect(c * cw, r * ch, cw, ch);
-            }
-        }
+    ctx.fillStyle = '#303840';
+    ctx.fillRect(0,0,256,64);
+    for (let r=0; r<2; r++) for (let c=0; c<16; c++) {
+        ctx.fillStyle = (r+c)%2 ? '#f0ecd8' : '#21262b';
+        ctx.fillRect(c*16,6+r*26,16,26);
     }
+    ctx.fillStyle='#efe6c8';
+    ctx.fillRect(0,3,256,2);ctx.fillRect(0,59,256,2);
     const tex = new THREE.CanvasTexture(canvas);
-    const line = new THREE.Mesh(
-        new THREE.PlaneGeometry(CONFIG.trackWidth, 2.5),
-        new THREE.MeshBasicMaterial({ map: tex })
-    );
+    const material = new THREE.MeshBasicMaterial({map:tex});
+    material.userData.shared = true;
+    s.finishLineMaterial = material;
+    return material;
+}
+
+function addCheckerLine(x, y, z, yaw) {
+    const line = new THREE.Mesh(new THREE.PlaneGeometry(CONFIG.trackWidth, 2.5), sharedCheckerMaterial());
+    line.name = 'race-finish-marking';
     line.rotation.order = 'YXZ';
     line.rotation.y = yaw;
     line.rotation.x = -Math.PI / 2;
