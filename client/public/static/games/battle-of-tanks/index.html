@@ -77,6 +77,9 @@
     .instruments { bottom:calc(var(--pad) + 22px); right:var(--pad); min-width:181px; padding:9px 14px; }
     .instruments div { display:flex; align-items:baseline; justify-content:space-between; color:#acc4d7; gap:14px; font-size:11px; }
     .instruments b { font-size:16px; color:white; letter-spacing:.02em; }
+    #super-missiles { display:block; font-size:10px; line-height:1.04; letter-spacing:0; color:#ffe189; white-space:nowrap; }
+    #super-missiles:empty { display:none; }
+    @media (max-width:920px),(max-height:540px) { #super-missiles { font-size:8px; } }
     #reload { color:var(--amber); }
     #reload.ready { color:var(--cyan); }
     #help { position:absolute; bottom:10px; left:50%; transform:translateX(-50%); color:#d5e7ee; white-space:nowrap; letter-spacing:0; font-size:12px; padding:6px 11px; background:#081927c9; }
@@ -253,8 +256,8 @@
   <div id="hud">
     <div class="panel">
       <div class="crew"><div id="crew-monitor" role="img" aria-label="Pilote" data-state="forward"><img id="hud-pilot-photo" alt=""></div><div><small>K-4000 / PILOTE</small><span id="hud-pilot-name"></span><small id="crew-face-status">EN ALERTE</small></div></div>
-      <span id="armor-label">BLINDAGE 200 / 200</span>
-      <div id="hpbar" role="progressbar" aria-label="Blindage" aria-valuemin="0" aria-valuemax="200" aria-valuenow="200"><div id="hpfill"></div></div>
+      <span id="armor-label">BLINDAGE 280 / 280</span>
+      <div id="hpbar" role="progressbar" aria-label="Blindage" aria-valuemin="0" aria-valuemax="280" aria-valuenow="280"><div id="hpfill"></div></div>
     </div>
     <div class="mission">
       <div>VAGUE<b id="wave">1</b></div><div>ENNEMIS<b id="contacts">4</b></div>
@@ -267,7 +270,7 @@
       <div>VITESSE <b id="speed">0 km/h</b></div>
       <div>TOURELLE <b id="bearing">000°</b></div>
       <div>CANON <b id="reload">PRÊT</b></div>
-      <div>MISSILES <b id="missiles">02</b></div>
+      <div><span>MISSILES <small id="super-missiles" aria-label="Charges super disponibles"></small></span><b id="missiles">06</b></div>
     </div>
     <div id="pause-hint"><strong>PAUSE</strong><span>Appuie sur P ou sur le bouton pour reprendre.</span></div>
     <button id="btn-pause" type="button" aria-label="Mettre en pause">Ⅱ</button>
@@ -329,10 +332,10 @@
   const ctx = canvas.getContext("2d", { alpha: false });
   const UP = [0, 1, 0];
   const MAP = 64;
-  const PLAYER_ARMOR = 200;
+  const PLAYER_ARMOR = 280;
   const DEPLOYMENT_SHIELD_SECONDS = 2.5;
-  const ARMOR_PER_WAVE = 25;
-  const MISSILE_START_AMMO=2,MISSILE_MAX_AMMO=5,MISSILE_COOLDOWN=1.35;
+  const ARMOR_PER_WAVE = 35;
+  const MISSILE_START_AMMO=6,MISSILE_MAX_AMMO=14,MISSILE_COOLDOWN=1.12;
   const MISSIONS=[
     {title:"COULOIR D’ASSAUT",objective:"Neutralise les blindés du secteur",kind:"kills",target:4,reward:300},
     {title:"CIBLE PRIORITAIRE",objective:"Détruis un char BASTION",kind:"bastion",target:1,reward:450},
@@ -343,14 +346,14 @@
     {name:"RELAIS BORÉAL",sky:[[0,"#08263b"],[.28,"#23677a"],[.61,"#65a99e"],[.84,"#b8bd9d"],[1,"#738a88"]],glow:"#70f3df",sun:"#d6fff0",ridges:["#436b73","#315363","#20394d"],city:"#20394c",ground:[[0,"#647c83"],[.22,"#475e6c"],[.48,"#2a4154"],[1,"#132b40"]],grid:"#98e6df35",track:"#6de5d2ae",center:"#d5fff2a8"},
     {name:"ZONE VOLCANIQUE",sky:[[0,"#241e3c"],[.25,"#6f3b55"],[.58,"#da624c"],[.83,"#ff9b55"],[1,"#bf5e4d"]],glow:"#ff704a",sun:"#ffe0a6",ridges:["#8d4652","#5f344c","#38283f"],city:"#30273d",ground:[[0,"#815363"],[.18,"#5b3e50"],[.42,"#3e3348"],[1,"#1b2438"]],grid:"#f4b77a2c",track:"#ff9668a8",center:"#ffe0b0a8"}
   ];
-  function currentSector(){return SECTORS[Math.floor((wave-1)/2)%SECTORS.length]}
+  function currentSector(){return SECTORS[(stage-1)%SECTORS.length]}
   const GROUND_Y = 0;
   const HULL_Y = 0.58;
   const keys = Object.create(null);
   let W = 0, H = 0, running = false, paused = false, over = false, pointerLocked = false;
   let audioCtx = null, masterGain = null;
-  let score = 0, wave = 1, kills = 0, time = 0, last = 0, shake = 0;
-  let mission=MISSIONS[0],missionProgress=0,missionElapsed=0,missionComplete=false,missileAmmo=MISSILE_START_AMMO,missileCool=0,toastText="",toastUntil=0;
+  let score = 0, wave = 1, stage=1, kills = 0, time = 0, last = 0, shake = 0;
+  let mission=MISSIONS[0],missionProgress=0,missionElapsed=0,missionComplete=false,missileAmmo=MISSILE_START_AMMO,superAmmo=0,missileCool=0,toastText="",toastUntil=0;
   const CREW = Object.freeze([
     { id:"manix", name:"Manix", alias:"Étalon", role:"Commandement", portrait:"/static/games/battle-of-tanks/assets/tankiste-manix.jpg", paint:"#6b9b74", trim:"#9ffed1" },
     { id:"jo", name:"Jo", alias:"Vesper", role:"Fiction arcade : détective du crépuscule, veste bleue, répartie sèche et un faible pour les missions qui commencent au néon.", portrait:"/static/games/battle-of-tanks/assets/tankiste-jo.jpg", paint:"#496fa8", trim:"#ff915a" },
@@ -365,24 +368,57 @@
   const enemies = [];
   const shots = [];
   const bonuses=[];
-  // Fiction arcade: optional rescue, independent of the current wave.
-  const hangar={x:0,z:-45,entryZ:-39.5,exitZ:-34};
+  // Four rescue locations are an arcade campaign, separate from the combat waves.
   const hangarWalls=[
-    {x:-5.2,z:-44,w:.55,d:10.4},{x:5.2,z:-44,w:.55,d:10.4},
-    {x:0,z:-49.2,w:10.9,d:.55},{x:-4.3,z:-38.9,w:2.1,d:.55},
-    {x:4.3,z:-38.9,w:2.1,d:.55}
+    {x:-5.2,z:1,w:.55,d:10.4},{x:5.2,z:1,w:.55,d:10.4},
+    {x:0,z:-4.2,w:10.9,d:.55},{x:-4.3,z:6.1,w:2.1,d:.55},
+    {x:4.3,z:6.1,w:2.1,d:.55}
   ];
-  const captiveKitt=Object.assign(tank(0,-46.8,Math.PI,"#17242f",false),{variant:"rescue",trim:"#ed5965",callSign:"KITT"});
-  let rescue={state:"prisonnier",ally:null,clearing:0},shieldUntil=0;
+  const rescueLayout=[
+    {name:"KITT",dir:"N",x:0,z:-45,c:1,s:0,angle:0,color:"#17242f",trim:"#72f5e1"},
+    {name:"Cédric",dir:"E",x:45,z:0,c:0,s:-1,angle:-Math.PI/2,color:"#496d8c",trim:"#aaf1ff"},
+    {name:"Jo",dir:"S",x:0,z:45,c:-1,s:0,angle:Math.PI,color:"#496fa8",trim:"#ff915a"},
+    {name:"Pascal",dir:"O",x:-45,z:0,c:0,s:1,angle:Math.PI/2,color:"#6d5279",trim:"#f3c8ff"}
+  ];
+  const localToWorld=(h,x,z)=>({x:h.x+x*h.c+z*h.s,z:h.z-x*h.s+z*h.c});
+  const worldToLocal=(h,x,z)=>({x:(x-h.x)*h.c-(z-h.z)*h.s,z:(x-h.x)*h.s+(z-h.z)*h.c});
+  function resetRescues(){
+    return rescueLayout.map((layout,i)=>{
+      const h=(pilot.id==="jo"&&i===2)||(pilot.id==="cedric"&&i===1)?{...layout,name:"Virginie",color:"#836342",trim:"#ffd289"}:layout;
+      const p=localToWorld(h,0,-1.8);
+      return {...h,slot:i,state:"prisonnier",ally:null,clearing:0,captive:Object.assign(tank(p.x,p.z,Math.PI+h.angle,h.color,false),{variant:"rescue",trim:"#ed5965",callSign:h.name})};
+    });
+  }
+  let rescues=resetRescues(),shieldUntil=0,thanksAudio=null;
+  const rescueCount=()=>rescues.filter(h=>h.state!=="prisonnier").length;
+  const allies=()=>rescues.map(h=>h.ally).filter(a=>a?.alive);
   function hangarCollision(x,z,r=0){
-    return hangarWalls.some(w=>Math.hypot(Math.max(0,Math.abs(x-w.x)-w.w*.5),Math.max(0,Math.abs(z-w.z)-w.d*.5))<r+.08);
+    return rescues.some(h=>{
+      if(Math.hypot(x-h.x,z-h.z)>11+r)return false;
+      const p=worldToLocal(h,x,z);
+      return hangarWalls.some(w=>Math.hypot(Math.max(0,Math.abs(p.x-w.x)-w.w*.5),Math.max(0,Math.abs(p.z-w.z)-w.d*.5))<r+.08);
+    });
+  }
+  function stopThanks(){if(thanksAudio){try{thanksAudio.pause()}catch{}thanksAudio=null}}
+  function playKittThanks(){
+    // Only the local, specifically supplied thanks clip; no browser TTS or cloud service.
+    const id=pilot.id;
+    if(!["manix","jo","cedric","virginie"].includes(id))return;
+    stopThanks();
+    let triedOgg=false;
+    const audio=new Audio();thanksAudio=audio;audio.volume=.9;
+    const path="/static/games/battle-of-tanks/assets/merci-"+id;
+    const fallback=()=>{if(thanksAudio!==audio||triedOgg)return;triedOgg=true;audio.src=path+".ogg";audio.play().catch(()=>{});};
+    audio.addEventListener("error",fallback);
+    audio.addEventListener("ended",()=>{if(thanksAudio===audio)thanksAudio=null},{once:true});
+    audio.src=path+".wav";audio.play().catch(fallback);
   }
   const debris = [];
   const flashes = [];
   const crates = seedCrates();
   const landmarks=[
     {x:-41,z:-42,kind:"tower",color:"#4e7182"},{x:41,z:-42,kind:"tower",color:"#526f80"},
-    {x:-48,z:4,kind:"bunker",color:"#4a5967"},{x:48,z:8,kind:"bunker",color:"#53616d"},
+    {x:-48,z:22,kind:"bunker",color:"#4a5967"},{x:48,z:-22,kind:"bunker",color:"#53616d"},
     {x:-40,z:43,kind:"tower",color:"#445e72"},{x:39,z:44,kind:"tower",color:"#495d70"}
   ];
   const dust = [];
@@ -585,8 +621,8 @@
     document.getElementById("intro").classList.add("gone");
     panorama=null;
     running = true; over = false; paused = false;
-    score = 0; wave = 1; kills = 0; time = 0; shake = 0; crewHitUntil=-1; showCrewFace("forward");
-    rescue={state:"prisonnier",ally:null,clearing:0};shieldUntil=0;missileAmmo=MISSILE_START_AMMO;missileCool=0;bonuses.length=0;missionProgress=0;missionElapsed=0;missionComplete=false;toastText="";beginMission();
+    score = 0; wave = 1; stage=1; kills = 0; time = 0; shake = 0; crewHitUntil=-1; showCrewFace("forward");
+    rescues=resetRescues();shieldUntil=0;stopThanks();missileAmmo=MISSILE_START_AMMO;superAmmo=0;missileCool=0;bonuses.length=0;missionProgress=0;missionElapsed=0;missionComplete=false;toastText="";beginMission();
     Object.assign(player, tank(0, 0, 0, pilot.paint, true), {trim:pilot.trim,variant:"pilot"});
     player.tread=0; player.travelSpeed=0;
     player.hp = PLAYER_ARMOR; player.maxHp = PLAYER_ARMOR;
@@ -878,19 +914,19 @@
   function fireSuperMissile(t){
     if(!running||!t.alive||paused||over||missileCool>0)return;
     if(missileAmmo<=0){toastText="PLUS DE MISSILES · RÉCUPÈRE UN BONUS";toastUntil=time+2.6;updateHud();return;}
-    missileAmmo--;missileCool=MISSILE_COOLDOWN;
+    const enhanced=superAmmo>0;missileAmmo--;if(enhanced)superAmmo--;missileCool=MISSILE_COOLDOWN;
     const yaw=t.yaw+t.turret,f=yawFwd(yaw),origin=add(v3(t.x,1.35,t.z),scl(f,2.7));
     const target=enemies.filter(e=>e.alive).map(e=>{const dx=e.x-t.x,dz=e.z-t.z,dist=Math.hypot(dx,dz),along=dx*f[0]+dz*f[2],side=Math.abs(dx*f[2]-dz*f[0]);return{e,dist,along,side}}).filter(v=>v.along>0&&v.dist<58).sort((a,b)=>(a.side/a.dist+b.dist*.006)-(b.side/b.dist+a.dist*.006))[0]?.e||null;
-    shots.push({kind:"missile",x:origin[0],y:origin[1],z:origin[2],vx:f[0]*25,vy:0,vz:f[2]*25,life:3.6,owner:t,target,turnRate:2.6,color:"#72f4ff"});
-    flashes.push({x:origin[0],y:origin[1],z:origin[2],life:.2,yaw,owner:t,color:"#7af5ff"});
-    shake=Math.min(1,shake+.36);sfxMissile();updateHud();
+    shots.push({kind:"missile",x:origin[0],y:origin[1],z:origin[2],vx:f[0]*25,vy:0,vz:f[2]*25,life:3.6,owner:t,target,turnRate:2.6,enhanced,color:enhanced?"#ffd875":"#72f4ff"});
+    flashes.push({x:origin[0],y:origin[1],z:origin[2],life:.2,yaw,owner:t,color:enhanced?"#ffd875":"#7af5ff"});
+    shake=Math.min(1,shake+.36);sfxMissile();if(enhanced){toastText="SUPER TIR – "+superAmmo+" CHARGES";toastUntil=time+1.4;tone(880,.13,.09,"triangle");}updateHud();
   }
 
   function detonateMissile(s){
     const radius=8.5,victims=enemies.filter(e=>e.alive&&Math.hypot(e.x-s.x,e.z-s.z)<=radius);
-    for(const enemy of victims){const dist=Math.hypot(enemy.x-s.x,enemy.z-s.z);hitTank(enemy,Math.max(58,132-dist*7),s.x,1.15,s.z);}
-    explode(s.x,.65,s.z,"#72f4ff",true);
-    flashes.push({x:s.x,y:1.2,z:s.z,life:.42,yaw:0,boom:true,color:"#72f4ff"});
+    for(const enemy of victims){const dist=Math.hypot(enemy.x-s.x,enemy.z-s.z);hitTank(enemy,s.enhanced?Math.max(90,190-dist*7):Math.max(58,132-dist*7),s.x,1.15,s.z);}
+    const color=s.enhanced?"#ffd875":"#72f4ff";explode(s.x,.65,s.z,color,true);
+    flashes.push({x:s.x,y:1.2,z:s.z,life:.42,yaw:0,boom:true,color});
   }
 
   function explode(x, y, z, color, big) {
@@ -919,7 +955,7 @@
 
   function blocked(x, z, self) {
     if(hangarCollision(x,z,self.radius))return true;
-    if(rescue.ally?.alive&&self!==rescue.ally&&Math.hypot(x-rescue.ally.x,z-rescue.ally.z)<self.radius+rescue.ally.radius)return true;
+    if(self!==player)for(const a of allies())if(self!==a&&Math.hypot(x-a.x,z-a.z)<self.radius+a.radius)return true;
     if (Math.abs(x) > MAP || Math.abs(z) > MAP) return true;
     for (const c of crates) {
       if (Math.hypot(x - c.x, z - c.z) < self.radius + c.s * 0.7) return true;
@@ -973,37 +1009,60 @@
   }
 
   function rescueUpdate(dt){
-    if(rescue.state==="prisonnier"&&player.alive&&Math.abs(player.x)<2.9&&player.z<-41.5&&player.z>-48){
-      // Release one ally only; spawn behind the player inside the arcade hangar.
-      const spawn=player.z<-44?-41.0:-46.8;
-      rescue.ally=Object.assign(tank(0,spawn,Math.PI,"#17242f",false),{
-        isAlly:true,variant:"rescue",trim:"#72f5e1",hp:180,maxHp:180,callSign:"KITT"
-      });
-      rescue.state="libere";rescue.clearing=1;score+=750;
-      shieldUntil=Math.max(shieldUntil,time+6);
-      player.hp=Math.min(player.maxHp,player.hp+45);
-      toastText="KITT LIBÉRÉ – ALLIÉ +750";toastUntil=time+4;sfxReward();
+    for(const h of rescues){
+      const p=worldToLocal(h,player.x,player.z);
+      if(h.state==="prisonnier"&&player.alive&&Math.abs(p.x)<2.9&&p.z<3.5&&p.z>-3){
+        const spawn=localToWorld(h,0,p.z<1?4:-1.8);
+        h.ally=Object.assign(tank(spawn.x,spawn.z,Math.PI+h.angle,h.color,false),{
+          isAlly:true,variant:"rescue",trim:h.trim,hp:220,maxHp:220,callSign:h.name
+        });
+        h.state="libere";h.clearing=1;score+=750;
+        shieldUntil=Math.max(shieldUntil,time+6);
+        player.hp=Math.min(player.maxHp,player.hp+55);
+        missileAmmo=Math.min(MISSILE_MAX_AMMO,missileAmmo+2);
+        // Keep one rescue notification, and voice only for KITT.
+        toastText=h.name==="KITT"?"KITT : MERCI "+pilot.name.toUpperCase()+" ! ALLIÉ +750":h.name.toUpperCase()+" LIBÉRÉ – ALLIÉ +750";
+        toastUntil=time+4;sfxReward();if(h.name==="KITT")playKittThanks();
+      }
+      const a=h.ally;if(!a?.alive)continue;
+      a.cool=Math.max(0,a.cool-dt);a.hit=Math.max(0,a.hit-dt);
+      if(worldToLocal(h,a.x,a.z).z>11)h.clearing=0;
+      // Four escort slots reduce overlap; player can always drive past friends.
+      const back=yawFwd(player.yaw),right=yawRight(player.yaw);
+      const side=[-5,5,-8,8][h.slot],offset=5+(h.slot>1?3:0);
+      const dest=h.clearing?localToWorld(h,0,13):{x:Math.max(-MAP+3,Math.min(MAP-3,player.x+right[0]*side-back[0]*offset)),z:Math.max(-MAP+3,Math.min(MAP-3,player.z+right[2]*side-back[2]*offset))};
+      const dx=dest.x-a.x,dz=dest.z-a.z,dist=Math.hypot(dx,dz);
+      let dyaw=Math.atan2(-dx,-dz)-a.yaw;
+      while(dyaw>Math.PI)dyaw-=Math.PI*2;while(dyaw< -Math.PI)dyaw+=Math.PI*2;
+      const turn=Math.max(-1.9,Math.min(1.9,dyaw*3));
+      const pace=h.clearing?5.8:Math.max(0,Math.min(10.5,(dist-1.6)*1.7));
+      drive(a,Math.abs(dyaw)<.5?pace:0,turn,dt);
+      // Once free, each virtual ally helps against the game's enemy tanks.
+      let other=null,near=Infinity;
+      for(const e of enemies){if(!e.alive)continue;const d=Math.hypot(e.x-a.x,e.z-a.z);if(d<near){near=d;other=e}}
+      if(!other)continue;
+      let at=Math.atan2(-(other.x-a.x),-(other.z-a.z))-(a.yaw+a.turret);
+      while(at>Math.PI)at-=Math.PI*2;while(at< -Math.PI)at+=Math.PI*2;
+      a.turret+=Math.max(-2,Math.min(2,at))*dt;
+      if(Math.abs(at)<.13&&near<29)fire(a);
     }
-    const a=rescue.ally;
-    if(!a?.alive)return;
-    a.cool=Math.max(0,a.cool-dt);a.hit=Math.max(0,a.hit-dt);
-    if(a.z>hangar.exitZ)rescue.clearing=0;
-    const dest=rescue.clearing?{x:0,z:hangar.exitZ+2}:player;
-    const dx=dest.x-a.x,dz=dest.z-a.z,dist=Math.hypot(dx,dz);
-    let dyaw=Math.atan2(-dx,-dz)-a.yaw;
-    while(dyaw>Math.PI)dyaw-=Math.PI*2;while(dyaw< -Math.PI)dyaw+=Math.PI*2;
-    const turn=Math.max(-1.9,Math.min(1.9,dyaw*3));
-    const pace=rescue.clearing?4.7:Math.max(0,Math.min(9.0,(dist-5)*1.6));
-    drive(a,Math.abs(dyaw)<.5?pace:0,turn,dt);
-    if(rescue.clearing)return;
-    // Existing arcade shot mechanic: virtual tanks only.
-    let other=null,near=Infinity;
-    for(const e of enemies){if(!e.alive)continue;const d=Math.hypot(e.x-a.x,e.z-a.z);if(d<near){near=d;other=e}}
-    if(!other)return;
-    let at=Math.atan2(-(other.x-a.x),-(other.z-a.z))-(a.yaw+a.turret);
-    while(at>Math.PI)at-=Math.PI*2;while(at< -Math.PI)at+=Math.PI*2;
-    a.turret+=Math.max(-2,Math.min(2,at))*dt;
-    if(Math.abs(at)<.13&&near<27)fire(a);
+  }
+
+  function campaignKillRewards(t){
+    // One award per destroyed virtual enemy, no duplicate ticks.
+    if(kills%4===0){
+      const gained=Math.min(5,MISSILE_MAX_AMMO-missileAmmo);missileAmmo+=gained;
+      const upgraded=Math.min(5,missileAmmo-superAmmo);superAmmo+=upgraded;
+      score+=300;toastText=upgraded?"4 CHARS – SUPER x"+superAmmo:"4 CHARS – SUPER PLEIN";toastUntil=time+4;sfxReward();
+    }
+    if(kills%10===0){
+      player.hp=player.maxHp;shieldUntil=Math.max(shieldUntil,time+5);
+      score+=500;toastText="10 CHARS – BLINDAGE 100 %";toastUntil=time+4;sfxReward();
+    }
+    if(kills%2===0&&bonuses.length<20){
+      const types=["missiles","repair","shield","score"];
+      bonuses.push({x:t.x,z:t.z,type:types[(Math.floor(kills/2)-1)%types.length],age:0});
+    }
   }
 
   function hitTank(t, dmg, sx, sy, sz) {
@@ -1017,16 +1076,20 @@
       t.alive = false; t.hp = 0;
       explode(t.x, 0.5, t.z, t.color, t.isPlayer);
       if(t.isAlly){
-        rescue.state="perdu";toastText="KITT HORS SERVICE";toastUntil=time+3.5;
+        const h=rescues.find(h=>h.ally===t);if(h)h.state="perdu";toastText=(t.callSign||"ALLIÉ").toUpperCase()+" HORS SERVICE";toastUntil=time+3.5;
       } else if (!t.isPlayer) {
-        kills += 1; score += 100 + wave * 25;
+        kills += 1; score += 100 + wave * 25;campaignKillRewards(t);
         if(!missionComplete&&mission.kind==="kills")missionProgress++;
         if(!missionComplete&&mission.kind==="bastion"&&(t.variant==="bastion"||t.variant==="commander"))missionProgress++;
         if(!missionComplete&&missionProgress>=mission.target)completeMission(t.x,t.z);
         if (!enemies.some((e) => e.alive)) {
           wave += 1; score += 250;
           if (player.alive) player.hp = Math.min(player.maxHp, player.hp + ARMOR_PER_WAVE);
+          const completed=rescueCount()===rescues.length;
+          // All four rescues plus the current wave unlock the next stage.
+          if(completed){stage++;score+=1500;rescues=resetRescues();panorama=null;player.hp=player.maxHp;missileAmmo=Math.min(MISSILE_MAX_AMMO,missileAmmo+4);shieldUntil=Math.max(shieldUntil,time+6)}
           beginMission();
+          if(completed){toastText="STAGE "+stage+" – 4 AMIS SAUVÉS !";toastUntil=time+4.5}
           spawnWave();
         }
       } else {
@@ -1092,8 +1155,8 @@
     for(let i=bonuses.length-1;i>=0;i--){
       const b=bonuses[i];b.age+=dt;
       if(Math.hypot(player.x-b.x,player.z-b.z)<3.35){
-        if(b.type==="missiles"){const gained=Math.min(2,MISSILE_MAX_AMMO-missileAmmo);missileAmmo+=gained;score+=150;toastText=gained?"BONUS MISSILES · +"+gained:"ARSENAL PLEIN · +150 POINTS";}
-        else if(b.type==="repair"){const repaired=Math.min(60,player.maxHp-player.hp);player.hp+=repaired;score+=100;toastText=repaired?"RÉPARATION · +"+repaired+" BLINDAGE":"BLINDAGE MAX · +100 POINTS";}
+        if(b.type==="missiles"){const gained=Math.min(4,MISSILE_MAX_AMMO-missileAmmo);missileAmmo+=gained;score+=150;toastText=gained?"BONUS MISSILES · +"+gained:"ARSENAL PLEIN · +150 POINTS";}
+        else if(b.type==="repair"){const repaired=Math.min(85,player.maxHp-player.hp);player.hp+=repaired;score+=100;toastText=repaired?"RÉPARATION · +"+repaired+" BLINDAGE":"BLINDAGE MAX · +100 POINTS";}
         else if(b.type==="shield"){shieldUntil=Math.max(shieldUntil,time+9);score+=200;toastText="BOUCLIER BONUS – 9 S";}
         else{score+=500;missileAmmo=Math.min(MISSILE_MAX_AMMO,missileAmmo+1);toastText="BONUS SECTEUR · +500 · +1 MISSILE";}
         toastUntil=time+2.8;sfxReward();bonuses.splice(i,1);
@@ -1115,11 +1178,11 @@
       for (const c of crates) {
         if (Math.hypot(s.x - c.x, s.z - c.z) < c.s * 0.85) { dead = true;detonate=s.kind==="missile";flashes.push({ x: s.x, y: s.y, z: s.z, life: 0.06, yaw: 0 });break; }
       }
-      const targets = s.owner === player || s.owner.isAlly ? enemies : rescue.ally?.alive?[player,rescue.ally]:[player];
+      const targets = s.owner === player || s.owner.isAlly ? enemies : [player,...allies()];
       for (const t of targets) {
         if (!t.alive) continue;
         if (Math.hypot(s.x - t.x, s.z - t.z) < t.radius) {
-          if(s.kind==="missile")detonate=true;else hitTank(t, s.owner.isPlayer ? 34 : s.owner.isAlly?25:14, s.x, s.y, s.z);
+          if(s.kind==="missile")detonate=true;else hitTank(t, s.owner.isPlayer ? 34 : s.owner.isAlly?34:14, s.x, s.y, s.z);
           dead = true;
           break;
         }
@@ -1157,9 +1220,13 @@
   function updateHud(){
     updateCrewFace();
     display("score",score);display("wave",wave);display("kills",kills);
-    display("mission-title",currentSector().name+" · MISSION "+String((wave-1)%MISSIONS.length+1).padStart(2,"0")+" · "+mission.title);
-    display("objective",(missionComplete?"OBJECTIF VALIDÉ · bonus de soutien déployé":mission.objective+" · "+(mission.kind==="survive"?Math.floor(missionProgress)+" / ":missionProgress+" / ")+mission.target)+(rescue.state==="prisonnier"?" | KITT : HANGAR N "+Math.round(Math.hypot(player.x-hangar.x,player.z-hangar.z))+" m":rescue.state==="libere"?" | KITT ALLIÉ":" | KITT HORS SERVICE"));
+    display("mission-title","STAGE "+stage+" · "+currentSector().name+" · MISSION "+String((wave-1)%MISSIONS.length+1).padStart(2,"0")+" · "+mission.title);
+    const pending=rescues.filter(h=>h.state==="prisonnier").sort((a,b)=>Math.hypot(player.x-a.x,player.z-a.z)-Math.hypot(player.x-b.x,player.z-b.z))[0];
+    const goal="SAUVETAGE "+rescueCount()+"/4"+(pending?" · "+pending.name+" HANGAR "+pending.dir+" "+Math.round(Math.hypot(player.x-pending.x,player.z-pending.z))+" m":" · TERMINE LA VAGUE");
+    const objective=missionComplete?"OBJECTIF VALIDÉ":mission.objective+" · "+Math.floor(missionProgress)+"/"+mission.target;
+    display("objective",goal+" | "+objective);
     display("missiles",String(missileAmmo).padStart(2,"0")+(missileCool>0?" · "+missileCool.toFixed(1).replace(".",",")+" s":""));
+    display("super-missiles",superAmmo?"SUPER x"+superAmmo:"");
     display("contacts",enemies.reduce((n,e)=>n+Number(e.alive),0));
     const hp=Math.max(0,player.hp),shield=(time<DEPLOYMENT_SHIELD_SECONDS||time<shieldUntil)&&player.alive;
     const hud=document.getElementById("hud");
@@ -1602,21 +1669,30 @@
   }
 
   function drawRescueHangar(eye,target){
-    if(Math.hypot(player.x-hangar.x,player.z-hangar.z)>82)return;
-    const faces=[];
-    for(const w of hangarWalls)pushBox(faces,w.x,1.7,w.z,w.w,3.4,w.d,0,0,"#65717c");
-    pushBox(faces,0,3.45,-38.9,10.8,.42,.7,0,0,"#293c4b");
-    if(Math.hypot(player.x,player.z+45)>13)pushBox(faces,0,3.65,-44,11.4,.28,10.8,0,0,"#414e59");
-    for(const x of [-4.25,4.25]){
-      pushBox(faces,x,1.3,-38.55,.65,2.8,.32,0,0,"#243c48");
-      pushBox(faces,x,2.87,-38.34,.4,.22,.12,0,0,rescue.state==="prisonnier"?"#ffc76e":"#70f6e1");
-    }
-    renderFaces(faces,eye,target);
-    const sign=project([0,3.87,-38.5],eye,target);
-    if(sign){const k=Math.max(9,Math.min(22,180/sign.z));ctx.save();ctx.textAlign="center";ctx.font="bold "+k+"px Consolas,monospace";ctx.fillStyle="#0a1725dd";ctx.fillRect(sign.x-k*3.4,sign.y-k,k*6.8,k*1.35);ctx.fillStyle=rescue.state==="prisonnier"?"#ffd388":"#83ffeb";ctx.fillText(rescue.state==="prisonnier"?"HANGAR KITT":"HANGAR LIBÉRÉ",sign.x,sign.y);ctx.restore()}
-    if(rescue.state==="prisonnier"){
-      const p=project([0,1.45,-45.9],eye,target);
-      if(p){ctx.save();const r=Math.max(5,Math.min(20,170/p.z));ctx.fillStyle="#ed5265";ctx.fillRect(p.x-r,p.y-r*.5,r*2,r);ctx.fillStyle="#fff";ctx.font="bold "+Math.max(9,r*.72)+"px Consolas";ctx.textAlign="center";ctx.fillText("KITT",p.x,p.y+r*.25);ctx.restore()}
+    for(const h of rescues){
+      const distance=Math.hypot(player.x-h.x,player.z-h.z);
+      if(distance>72)continue;
+      const faces=[];
+      function box(x,y,z,w,ht,d,color){
+        const p=localToWorld(h,x,z);pushBox(faces,p.x,y,p.z,w,ht,d,h.angle,0,color);
+      }
+      function projectLocal(x,y,z){const p=localToWorld(h,x,z);return project([p.x,y,p.z],eye,target)}
+      for(const w of hangarWalls)box(w.x,1.7,w.z,w.w,3.4,w.d,"#65717c");
+      box(0,3.45,6.1,10.8,.42,.7,"#293c4b");
+      if(distance>13)box(0,3.65,1,11.4,.28,10.8,"#414e59");
+      for(const x of [-4.25,4.25]){
+        box(x,1.3,6.45,.65,2.8,.32,"#243c48");
+        box(x,2.87,6.66,.4,.22,.12,h.state==="prisonnier"?"#ffc76e":"#70f6e1");
+        // Industrial hazard stripe on the stationary entrance pillars.
+        if(distance<24)for(let j=0;j<4;j++)box(x,.36+j*.36,6.64,.42,.11,.07,"#e4b46a");
+      }
+      renderFaces(faces,eye,target);
+      const sign=projectLocal(0,3.87,6.5);
+      if(sign){const k=Math.max(9,Math.min(22,180/sign.z));ctx.save();ctx.textAlign="center";ctx.font="bold "+k+"px Consolas,monospace";ctx.fillStyle="#0a1725dd";ctx.fillRect(sign.x-k*3.4,sign.y-k,k*6.8,k*1.35);ctx.fillStyle=h.state==="prisonnier"?"#ffd388":"#83ffeb";ctx.fillText(h.state==="prisonnier"?"HANGAR "+h.name.toUpperCase():"LIBÉRÉ",sign.x,sign.y);ctx.restore()}
+      if(h.state==="prisonnier"){
+        const p=projectLocal(0,1.45,-.9);
+        if(p){ctx.save();const r=Math.max(5,Math.min(20,170/p.z));ctx.fillStyle="#ed5265";ctx.fillRect(p.x-r,p.y-r*.5,r*2,r);ctx.fillStyle="#fff";ctx.font="bold "+Math.max(9,r*.72)+"px Consolas";ctx.textAlign="center";ctx.fillText(h.name,p.x,p.y+r*.25);ctx.restore()}
+      }
     }
   }
   function drawBonuses(eye,target){
@@ -1668,7 +1744,7 @@
     drawRescueHangar(eye,target);
     drawBonuses(eye,target);
     const objects=[];
-    for(const obj of [player,...enemies,...(rescue.state==="prisonnier"?[captiveKitt]:rescue.ally?.alive?[rescue.ally]:[]),...crates]){
+    for(const obj of [player,...enemies,...rescues.filter(h=>h.state==="prisonnier").map(h=>h.captive),...allies(),...crates]){
       if(!obj.s&&!obj.alive&&obj!==player)continue;
       const p=project([obj.x,.6,obj.z],eye,target);
       if(!p||p.x<-4*focal/p.z||p.x>W+4*focal/p.z||p.y>H+3*focal/p.z)continue;
@@ -1715,9 +1791,9 @@
         ctx.fillStyle=e.variant==="commander"?"#ffd27b":"#ffb784";ctx.font="bold 9px Consolas,monospace";ctx.textAlign="center";ctx.fillText(e.callSign||"BASTION",p.x,p.y-19);
       }
     }
-    if(rescue.ally?.alive){
-      const a=rescue.ally,p=project([a.x,2.38,a.z],eye,target);
-      if(p){const w=Math.min(48,Math.max(23,1.8*focal/p.z));ctx.fillStyle="#142a30";ctx.fillRect(p.x-w/2-1,p.y-2,w+2,5);ctx.fillStyle="#85ffde";ctx.fillRect(p.x-w/2,p.y-1,w*a.hp/a.maxHp,3);ctx.fillStyle="#adffee";ctx.font="bold 10px Consolas,monospace";ctx.textAlign="center";ctx.fillText("KITT • ALLIÉ",p.x,p.y-8)}
+    for(const a of allies()){
+      const p=project([a.x,2.38,a.z],eye,target);
+      if(p){const w=Math.min(48,Math.max(23,1.8*focal/p.z));ctx.fillStyle="#142a30";ctx.fillRect(p.x-w/2-1,p.y-2,w+2,5);ctx.fillStyle="#85ffde";ctx.fillRect(p.x-w/2,p.y-1,w*a.hp/a.maxHp,3);ctx.fillStyle="#adffee";ctx.font="bold 10px Consolas,monospace";ctx.textAlign="center";ctx.fillText(a.callSign+" · ALLIÉ",p.x,p.y-8)}
     }
     let lockedTarget=null,lockScore=Infinity;
     if(aim){
@@ -1769,8 +1845,12 @@
       const x=dot(rel,right)*scale,y=-dot(rel,forward)*scale;
       ctx.fillStyle="#ff865b";ctx.fillRect(x-3,y-3,6,6);ctx.strokeStyle="#ffe1a3";ctx.strokeRect(x-3,y-3,6,6);
     }
-    const marker=rescue.state==="prisonnier"?hangar:rescue.ally?.alive?rescue.ally:null;
-    if(marker){const rel=[marker.x-player.x,0,marker.z-player.z],scale=(r-7)/Math.max(40,len(rel)),mx=dot(rel,right)*scale,my=-dot(rel,forward)*scale;ctx.strokeStyle="#78ffde";ctx.lineWidth=2;ctx.strokeRect(mx-4,my-4,8,8);ctx.fillStyle="#caffef";ctx.font="bold 8px Consolas";ctx.textAlign="center";ctx.fillText("K",mx,my+3)}
+    for(const h of rescues){
+      const marker=h.state==="prisonnier"?h:h.ally?.alive?h.ally:null;
+      if(!marker)continue;
+      const rel=[marker.x-player.x,0,marker.z-player.z],scale=(r-7)/Math.max(40,len(rel)),mx=dot(rel,right)*scale,my=-dot(rel,forward)*scale;
+      ctx.strokeStyle=h.state==="prisonnier"?"#ffd78b":"#78ffde";ctx.lineWidth=1.5;ctx.strokeRect(mx-4,my-4,8,8);ctx.fillStyle="#caffef";ctx.font="bold 8px Consolas";ctx.textAlign="center";ctx.fillText(h.name[0],mx,my+3);
+    }
     polygon([{x:0,y:-7},{x:5,y:5},{x:0,y:3},{x:-5,y:5}],"#afffeb");
     if(!phone&&!compact.matches){
       ctx.fillStyle="#baffef";ctx.font="bold 11px Consolas, monospace";ctx.textAlign="center";ctx.fillText("RADAR  /  40 m",0,r+16);
