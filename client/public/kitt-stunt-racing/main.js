@@ -43,8 +43,8 @@ const CONFIG = {
     spmForceMult: 1.45,         // Super Pursuit Mode : puissance réservée au SPM
     spmSpeedMult: 1.75,
     karrSpeed: 23,              // vitesse de croisière de KARR (m/s)
-    karrHealth: 5,
-    karrReturnFire: false,      // KITT est le seul à tirer ; KARR poursuit sans mitrailler le joueur
+    karrHealth: 3,
+    karrReturnFire: true,      // duel arcade réciproque, cadence limitée
     karrShootInterval: 8,
     karrProjectileSpeed: 38,
     karrProjectileLife: 1.65,
@@ -118,7 +118,7 @@ let karrMesh = null;
 let karrPathIndex = 0;
 let karrPathT = 0;
 let karrActive = false;
-let karrHealth = 0;
+let karrHealth = 0, playerDuelHealth=3, rivalWreck=null, playerWreck=0;
 let karrRespawnTimer = 0;
 let karrShootTimer = 0;
 let karrHitProtectionUntil = 0;
@@ -832,7 +832,8 @@ function shared() {
     // Warm white edge lines are wider than an aliased screen-space line.
     // Pale continuous edges and a single segmented center line read at high speed.
     rg.fillStyle='#252a31';rg.fillRect(0,0,13,512);rg.fillRect(243,0,13,512);
-    rg.fillStyle='#eee9d9';rg.fillRect(13,0,5,512);rg.fillRect(238,0,5,512);
+    rg.fillStyle='#f9f3df';rg.fillRect(13,0,6,512);rg.fillRect(237,0,6,512);
+    for(let i=0;i<120;i++){rg.fillStyle='#64686262';const y=grit()*512;const x=grit()>.5?13:242;rg.fillRect(x,y,1,1+grit()*2);}
     // Distinct grippy apron and passive reflectors, baked into the one texture.
     rg.fillStyle='#313946';rg.fillRect(18,0,10,512);rg.fillRect(228,0,10,512);
     rg.fillStyle='#1a202b';rg.fillRect(27,0,2,512);rg.fillRect(227,0,2,512);
@@ -1123,7 +1124,7 @@ function init() {
         get level() { return currentLevel; },
         get inLoop() { return inLoop; },
         get loopCompleted() { return loopCompleted; },
-        get karr() { return { active: karrActive, health: karrHealth, projectiles: projectiles.length }; },
+        get karr() { return { active: karrActive, health: karrHealth, playerHealth:playerDuelHealth, wreck:!!rivalWreck, playerWreck, projectiles: projectiles.length }; },
         get checkpoints() { return checkpoints.map(c => ({ x: +c.x.toFixed(0), y: +c.y.toFixed(1), z: +c.z.toFixed(0) })); },
         get finish() { return finishZone ? { x: +finishZone.x.toFixed(0), y: +finishZone.y.toFixed(1), z: +finishZone.z.toFixed(0) } : null; },
         get heading() {
@@ -1644,11 +1645,13 @@ function paintRaceTerrain(level) {
         if(type==='pave'){
             const a=(u*4+Math.floor(v*4)*.5)%1,b=(v*4)%1;
             const seam=Math.min(a,1-a,b,1-b);
-            shade+=seam<.016?-18:seam<.029?7:0;
+            shade+=seam<.016?-21:seam<.029?9:0;
+            shade+=(Math.floor(u*4)+Math.floor(v*4))%2===0?2.1:-1.8;
             shade+=a>.11 && a<.94 && b>.09 && b<.13 ? 3 : 0;
         }else if(type==='field'){
             const contour=Math.sin(tau*(u*16+v*3)+1.15*VY[y]);
-            shade+=contour*(4+2*VX[x])+grain*5;
+            shade+=contour*(5+2.6*VX[x])+grain*6;
+            shade+=Math.sin(tau*(u*27-v*19))*.85;
         }else if(type==='rock'){
             const strata=Math.sin(tau*(v*7+u*2)+VX[x]*2.2);
             shade+=strata*5+(Math.abs(grain)>.48?8:0);
@@ -3389,6 +3392,7 @@ function setKarrStatus(text, danger = false) {
 function resetKarr(resume = false) {
     if (!karrMesh || !trackLine || trackLine.length < 3) return;
     karrActive = true;
+    rivalWreck=null;
     karrHealth = CONFIG.karrHealth;
     karrRespawnTimer = 0;
     karrShootTimer = 7.5;
@@ -3406,7 +3410,7 @@ function resetKarr(resume = false) {
     karrMesh.userData.pursuitSpeed=resume?0:9;
     karrMesh.visible = true;
     updateKarrPose();
-    setKarrStatus('KARR // IA ACTIVE · 5 IMPACTS', false);
+    setKarrStatus('KARR // IA ACTIVE · 3 IMPACTS', false);
 }
 
 function updateKarrPose() {
@@ -3439,13 +3443,14 @@ function advanceKarr(distance) {
 function spawnCombatProjectile(owner, origin, direction) {
     const mat = new THREE.MeshBasicMaterial({ color: owner === 'player' ? 0xff2548 : 0xffb000 });
     const mesh = new THREE.Mesh(new THREE.SphereGeometry(.13, 8, 8), mat);
+    mesh.scale.set(1,1,3.6);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),direction);
     mesh.position.copy(origin);
     scene.add(mesh);
     projectiles.push({ owner, mesh, direction: direction.clone().normalize(), age: 0 });
 }
 
 function firePlayerWeapon() {
-    if (state !== 'racing' || !carMesh || playerShootTimer > 0) return;
+    if (state !== 'racing' || paused || playerWreck>0 || !carMesh || projectiles.length>=16 || playerShootTimer > 0) return;
     const direction = new THREE.Vector3(0, 0, 1).applyQuaternion(carMesh.quaternion).normalize();
     const origin = carMesh.position.clone().addScaledVector(direction, 2.45); origin.y += .32;
     spawnCombatProjectile('player', origin, direction);
@@ -3474,10 +3479,13 @@ function removeProjectile(index) {
 function hitKarr() {
     if (!karrActive) return;
     karrHealth--;
+    if(karrHealth>0)triggerPremiumImpact(.45,karrMesh.position.x,karrMesh.position.y+.3,karrMesh.position.z);
     damageFlash();
     camShake = Math.max(camShake, .2);
     if (karrHealth <= 0) {
-        karrActive = false; karrRespawnTimer = 4.5; karrMesh.visible = false;
+        karrActive = false; karrRespawnTimer = 4.5;
+        rivalWreck={age:0,origin:karrMesh.position.clone(),rotation:karrMesh.quaternion.clone(),side:new THREE.Vector3(-1,0,0).applyQuaternion(karrMesh.quaternion)};
+        duelBurst(karrMesh.position,1);
         setKarrStatus('KARR // NEUTRALISÉ · RÉINITIALISATION', true);
         showMessage('KARR neutralisé — il revient dans quelques secondes');
     } else {
@@ -3486,14 +3494,32 @@ function hitKarr() {
     }
 }
 
+function duelBurst(pos, strength){
+    const reduced=spmMotionQuery.matches, p=shared();
+    triggerPremiumImpact(strength,pos.x,pos.y+.4,pos.z);
+    const n=reduced?2:LOW_POWER_MODE?12:22;
+    for(let i=0;i<n;i++){
+        const a=i/n*Math.PI*2;
+        spawnParticle(i%3===0?p.smokeTex:p.sparkTex,pos.x,pos.y+.3,pos.z,Math.cos(a)*5,1.3+(i%4)*.7,Math.sin(a)*5,.35+(i%4)*.17,.32,1.1,.7);
+    }
+}
 function hitPlayerByKarr() {
-    if (!clock || clock.elapsedTime < karrHitProtectionUntil) return;
+    if (!clock || playerWreck>0 || clock.elapsedTime < karrHitProtectionUntil) return;
+    playerDuelHealth=Math.max(0,playerDuelHealth-1);
     karrHitProtectionUntil = clock.elapsedTime + 2.5;
     damageFlash();
     triggerPremiumImpact(.65, carBody.position.x, carBody.position.y + .35, carBody.position.z);
     carBody.velocity.x *= .9; carBody.velocity.z *= .9;
     showMessage('IMPACT KARR · protection temporaire 2,5 s');
     playCrashVoice();
+    if(playerDuelHealth===0){
+        playerWreck=1.6;
+        duelBurst(carMesh.position,1);
+        const side=new THREE.Vector3(1,0,0).applyQuaternion(carMesh.quaternion);
+        carBody.velocity.x+=side.x*8;carBody.velocity.z+=side.z*8;
+        carBody.velocity.y=Math.max(carBody.velocity.y,3.8);
+        showMessage('DUEL // KARR marque le point, retour au checkpoint');
+    }else showMessage('DUEL // '+playerDuelHealth+' / 3 protections restantes');
 }
 
 function updateProjectiles(dt) {
@@ -3516,9 +3542,19 @@ function updateKarrCombat(dt) {
     if (!karrMesh) return;
     if (state==='countdown'){karrMesh.visible=karrActive;updateKarrPose();return;}
     if (state !== 'racing') { karrMesh.visible = false; return; }
-    karrMesh.visible = karrActive;
+    karrMesh.visible = karrActive || !!rivalWreck;
+    if(playerWreck>0){playerWreck=Math.max(0,playerWreck-dt);if(playerWreck===0){rescueToTrack();playerDuelHealth=3;}}
+    if(rivalWreck){
+        rivalWreck.age+=dt;
+        const t=rivalWreck.age;
+        karrMesh.position.copy(rivalWreck.origin).addScaledVector(rivalWreck.side,7*t);
+        karrMesh.position.y+=3*t-2.8*t*t;
+        karrMesh.quaternion.copy(rivalWreck.rotation);
+        karrMesh.rotateZ(t*1.7);
+        if(t>=1.5){rivalWreck=null;karrMesh.visible=false;}
+    }
     playerShootTimer = Math.max(0, playerShootTimer - dt);
-    if (keys['KeyF']) firePlayerWeapon();
+    if (keys['KeyK'] || keys['KeyF']) firePlayerWeapon();
     if (!karrActive) {
         karrRespawnTimer -= dt;
         if (karrRespawnTimer <= 0) resetKarr(true);
@@ -3557,6 +3593,7 @@ function updateKarrCombat(dt) {
     }
     updateKarrPose();
     if (karrStatusEl) {
+        karrStatusEl.dataset.duel='BOUCLIER '+playerDuelHealth+'/3';
         karrStatusEl.classList.remove('warning', 'close', 'danger');
         if (karrProximityState !== 'normal') karrStatusEl.classList.add(karrProximityState);
         const metres = Math.max(0, Math.round(distance));
@@ -3827,7 +3864,7 @@ function updateMusicButtons(on) {
 function raceControlCode(event) {
     const letter = (event.key || '').toLowerCase();
     return ({q:'KeyA', a:'KeyA', z:'KeyW', w:'KeyW', d:'KeyD', s:'KeyS',
-        g:'KeyG', j:'KeyJ', ' ':'Space', spacebar:'Space'})[letter] || event.code;
+        g:'KeyG', j:'KeyJ', k:'KeyK', ' ':'Space', spacebar:'Space'})[letter] || event.code;
 }
 function jumpPlayer() {
     if (!carBody || !wasGrounded || paused || state !== 'racing') return false;
@@ -3854,7 +3891,7 @@ function setupControls() {
             if (code === 'KeyJ' && !e.repeat) jumpPlayer();
             if ((code === 'Space' || code === 'ShiftLeft' || code === 'ShiftRight') && !e.repeat) activateTurbo();
             if ((code === 'KeyS' || code === 'KeyG') && !e.repeat) toggleSPM();
-            if (e.code === 'KeyF') e.preventDefault(); // tir maintenu, cadence limitée dans updateKarrCombat
+            if (e.code === 'KeyF' || code === 'KeyK') { e.preventDefault(); if(!e.repeat)firePlayerWeapon(); } // tir maintenu, cadence limitée dans updateKarrCombat
             if (e.code === 'KeyX' && !e.repeat) activateScanner();
             if (e.code === 'KeyR' && !e.repeat) {
                 rescueToTrack();
@@ -4011,7 +4048,7 @@ const RACER_TUTORIAL_STEPS = [
     { title:'2 / TOURNER', body:'Flèches ← → ou Q / D (A / D sur QWERTY). Sur téléphone : maintiens ◀ ou ▶. Le braquage se recentre progressivement quand tu relâches.' },
     { title:'3 / FREINER', body:'Flèche ↓ ; sur téléphone, maintiens ▼. Une petite impulsion suffit avant un virage : évite de braquer à fond à grande vitesse.' },
     { title:'4 / TURBO', body:'Espace au clavier ou touche la jauge TURBO à gauche sur mobile. Garde-le pour une ligne droite ; il se recharge automatiquement.' },
-    { title:'5 / OUTILS KITT', body:'F tire sur KARR, S déploie le SPM, X active le scanner et R te replace au dernier checkpoint. Échap met la course en pause.' },
+    { title:'5 / OUTILS KITT', body:'K (ou F) lance un rayon arcade sur le rival, S déploie le SPM, X active le scanner et R te replace au dernier checkpoint. Échap met la course en pause.' },
     { title:'6 / TÉLÉPHONE', body:'Les commandes tactiles sont actives par défaut. GYRO est optionnel : si aucun capteur ne répond, les boutons tactiles reprennent automatiquement.' }
 ];
 let racerTutorialIndex = 0;
@@ -4022,7 +4059,7 @@ const TUTORIAL_ACTIONS = [
     { label:'Tourne à gauche ou à droite', keys:['ArrowLeft','ArrowRight','KeyA','KeyD'], targets:['[data-drive="left"]','[data-drive="right"]'] },
     { label:'Freine', keys:['ArrowDown'], targets:['[data-drive="brake"]'] },
     { label:'Déclenche le turbo', keys:['Space','ShiftLeft','ShiftRight'], targets:['#mobile-turbo-bar'] },
-    { label:'Utilise le tir KITT', keys:['KeyF'], targets:['#fire-toggle'] }
+    { label:'Utilise le tir KITT', keys:['KeyK','KeyF'], targets:['#fire-toggle'] }
 ];
 
 function renderRacerTutorial() {
@@ -4346,6 +4383,7 @@ function beginRace(level) {
     document.body.classList.remove('spm-on');
     if (spmIndicatorEl) spmIndicatorEl.classList.add('hidden');
     clearProjectiles();
+    playerDuelHealth=3;playerWreck=0;rivalWreck=null;
     resetKarr();
     setupRaceTraffic();
     scannerTimer = 0;
@@ -4626,6 +4664,7 @@ function applyPendingRailImpact(dt) {
     const v=RacerImpact.railBreak(vx,vz,nx,nz);
     carBody.velocity.x=v.x;carBody.velocity.z=v.z;
     smokeTime=Math.max(smokeTime,1.08);
+    if(!spmMotionQuery.matches){const p=shared();for(let i=0;i<(LOW_POWER_MODE?3:6);i++)spawnParticle(p.sparkTex,x,y+.10,z,nx*(2+i*.45),.8+i*.35,nz*(2+i*.45),.24+i*.04,.17,.45,.65);}
     showMessage('GLISSIÈRE CÉDÉE · R pour revenir sur la piste');
 }
 function applyChassisImpact(x,y,z,nx,nz,k,loss) {

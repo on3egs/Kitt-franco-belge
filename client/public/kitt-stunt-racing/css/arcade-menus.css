@@ -606,3 +606,14 @@ body:has(#main-menu:not(.hidden),#driver-select:not(.hidden)) #btn-home{display:
 @media (max-width:700px){#hud .hud-panel{background:linear-gradient(155deg,#102635ed,#07121ce8)}
  #main-menu .course-map{box-shadow:none}}
 @media (prefers-reduced-motion:reduce){#main-menu .course-choice{transition:none}}
+
+/* V13 DUEL: coherent circuit reference cards and clearer race controls. */
+#main-menu .arcade-hero::after{content:"DUEL // V13";color:#fff3dc;border-color:#ffc375}
+#main-menu #grand-course-grid>.course-choice{border-top:2px solid #c7dce0;border-bottom:1px solid #658896;background:linear-gradient(145deg,#334c5c,#142c3d 57%,#101c29 96%)}
+#main-menu .course-map{background-color:#0b1c28;border:1px solid #94bfce80}
+#driver-select .driver-car-stage{background:radial-gradient(ellipse at 50% 70%,#b5d7e853,transparent 58%),linear-gradient(180deg,#0b1722 12%,#243a49 67%,#526570)}
+#fire-toggle{border:1px solid #ffc38c!important;background:linear-gradient(135deg,#682b25,#23171f)!important;color:#ffeedb!important;min-height:36px}
+#fire-toggle:focus-visible{outline:2px solid #fff3da}
+@media (max-width:700px){#fire-toggle{min-height:38px}}
+
+#karr-status[data-duel]::after{content:attr(data-duel);display:block;color:#ffdea3;font-size:.86em;margin-top:3px}

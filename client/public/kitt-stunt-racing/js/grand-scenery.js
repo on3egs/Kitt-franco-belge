@@ -14,7 +14,7 @@ window.RacerWorld=(()=>{
             [0x6a767f,0x85969d,0xcbd6d6,0x485c68,0xffce84];
         const {width,height,length,accent}=data, T=THREE;
         const p=[],colors=[],idx=[],spans={},tint=new T.Color(),deck=height*.5,edge=width*.5;
-        const shades=[.93,.74,1,.60,.83,.76];
+        const shades=[.95,.68,1,.60,.88,.79];
         function prism(x,y,z,w,h,d,c){
             const l=x-w*.5,r=x+w*.5,b=y-h*.5,t=y+h*.5,f=z+d*.5,k=z-d*.5;
             const face=[
@@ -29,8 +29,8 @@ window.RacerWorld=(()=>{
             // Outer bends and steep approaches get amber reflectors and a visible shoulder stripe.
             // These are cues, not collision changes. A short gap never gets a decorative bridge.
             const hazard=steep || side===-Math.sign(turn) && Math.abs(turn)>.13;
-            prism(side*(edge+.24),deck-.17,0,.62,.27,length,finish[0]);
-            prism(side*(edge+.29),deck-.05,0,.13,.025,length,0x283039);
+            prism(side*(edge+.24),deck-.17,0,.75,.27,length,finish[0]);
+            prism(side*(edge+.29),deck-.05,0,.15,.025,length,0x283039);
             if(hazard)prism(side*(edge-.23),deck+.023,0,.14,.012,length*.94,finish[4]);
             const railStart=idx.length;
             // Flat front of the double rib matches the existing containment face, at edge+.10.
@@ -193,6 +193,7 @@ window.RacerWorld=(()=>{
             const y=rng()*236,g=x.createLinearGradient(a,y,a,y+17);
             g.addColorStop(0,'#1d202531');g.addColorStop(1,'#0000');x.fillStyle=g;x.fillRect(a,y,1.5,17);
         }
+        for(let y=31;y<245;y+=27){x.fillStyle='#080d141d';x.fillRect(0,y,128,.75);x.fillStyle='#d3c4b127';x.fillRect(0,y+1,128,.65);}
         x.fillStyle='#141b29';x.fillRect(0,245,128,11);x.fillRect(0,0,128,7);
         x.fillStyle='#acb4b73d';x.fillRect(4,0,3,256);x.fillRect(122,0,2,256);
         const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=2;

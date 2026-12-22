@@ -344,7 +344,7 @@ function initFallback2D() {
         if (e.code === 'KeyP' && !e.repeat) document.getElementById('btn-music')?.click();
         if(e.code==='KeyR' && !e.repeat && state==='racing')fallback.dentLeft=fallback.dentRight=fallback.hitFlash=0;
         if (e.code === 'KeyR' && state === 'finished') startRace(fallback.level);
-        if ((e.code === 'KeyX' || e.code === 'KeyF') && fallback.active) beep(1040,.12,'sawtooth');
+        if ((e.code === 'KeyX' || e.code === 'KeyF' || e.code === 'KeyK') && fallback.active) beep(1040,.12,'sawtooth');
     });
     window.addEventListener('keyup', e => fallback.keys.delete(raceControlCode(e)));
     const suspendDriving = () => {

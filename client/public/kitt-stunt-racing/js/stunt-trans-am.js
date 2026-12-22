@@ -32,7 +32,8 @@ function treadMap(T){
   }
   x.stroke();
  }
- sipes('#b7b7ba',2.2,1);sipes('#35363a',2.1,0);
+ sipes('#b7b7ba',2.3,1);sipes('#282b2d',2.4,0);
+ for(let i=0;i<48;i++){const u=i*1024/48;x.fillStyle='#414345';x.fillRect(u,11,2,17);x.fillRect(u+8,100,2,17);x.fillStyle='#c2c2c3';x.fillRect(u+2,11,1,17);x.fillRect(u+10,100,1,17);}
  texture=new T.CanvasTexture(c);texture.encoding=T.sRGBEncoding;texture.wrapS=T.RepeatWrapping;
  sharedTread.set(T,texture);return texture;
 }
@@ -104,7 +105,7 @@ root.StuntTransAm = function(T, compact, mobile, karr=false){
  const wheels=[-1.36,1.36],R=.355,A=.409;
  const cast=paint(0x86867f,.60,.46),lipMetal=paint(0xe4e1d7,.23,.62);
  const finMetal=paint(0xd4d0c3,.29,.49),cavityMetal=paint(0x232627,.76,.19);
- const aeroCap=paint(0x050608,.29,.28),capBevel=paint(0x202428,.35,.33);
+ const aeroCap=paint(0x050608,.22,.37),capBevel=paint(0x30363c,.31,.43);
  cast.envMapIntensity=.48;lipMetal.envMapIntensity=.66;finMetal.envMapIntensity=.60;
  aeroCap.envMapIntensity=.42;capBevel.envMapIntensity=.52;
  // Preserve contrast in night circuits even where the environment map is faint.
@@ -179,7 +180,7 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
    tyre(wheel);
    wheelRevolve(wheel,cast,[[.178,.136],[.191,.125],[.201,.122],[.215,.130],[.222,.141]]);
    wheelRevolve(wheel,lipMetal,[[.220,.143],[.225,.145],[.229,.141],[.229,.126],[.224,.119]]);
-   wheelRevolve(wheel,aeroCap,[[0,.173],[.038,.174],[.077,.173],[.115,.170],[.150,.165],[.174,.157],[.180,.151]]);
+   wheelRevolve(wheel,aeroCap,[[0,.173],[.038,.174],[.077,.173],[.115,.171],[.150,.167],[.174,.157],[.180,.151]]);
    wheelRevolve(wheel,capBevel,[[.174,.157],[.180,.153],[.183,.148],[.183,.140]]);
    // The installed cap covers the spokes, with five recessed steel fasteners.
    for(let i=0;i<5;i++){
@@ -199,6 +200,7 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
   }
   grid(G,trim,36,3,(u,v)=>{const z=mix(-.955,.937,u),y=mix(.29,.54,v);return [s*(sx(y,z)+.010),y,z]});
   box(G,black,s*.887,.247,0,.087,.074,1.88);
+  path(G,trim,.007,seq(20,t=>[s*.934,.276,mix(-.925,.915,t)]));
   const mark=(y,z)=>[s*(sx(y,z)+.014),y,z];
   for(let z of [-.827,.666])path(G,joint,.005,[mark(.284,z),mark(.5,z-.028),mark(.72,z),mark(.854,z+.035)]);
   path(G,trim,.006,seq(22,t=>mark(.548,mix(-.96,.94,t))));
@@ -258,9 +260,9 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
   });
   const mirror=group(G,'Rétroviseur');
   mirror.position.set(s*.932,.929,.501);
-  oval(mirror,black,0,0,0,.117,.056,.102);
+  oval(mirror,black,0,0,0,.132,.052,.109);
   oval(mirror,joint,0,0,-.060,.095,.044,.032);
-  oval(mirror,chrome,0,.001,-.077,.088,.038,.019);
+  oval(mirror,chrome,0,.001,-.079,.099,.037,.019);
   damage[s<0?'mirrorLeft':'mirrorRight']=mirror;
   path(G,black,.026,[[s*.82,.875,.51],[s*.926,.921,.516]]);
   // Seats and inset headrests.
@@ -298,8 +300,8 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
   const accent=karr?'#ffb34e':'#ff5136',dim=karr?'#6a3613':'#551f18',tag=karr?'K.A.R.R.':'K.I.T.T.';
   const panel=(x,y,w,h)=>{
    ctx.fillStyle='#20272a';ctx.fillRect(x,y,w,h);
-   ctx.fillStyle='#101518';ctx.fillRect(x+3,y+3,w-6,h-6);
-   ctx.strokeStyle='#46504e';ctx.strokeRect(x+.5,y+.5,w-1,h-1);
+   ctx.fillStyle='#0a1118';ctx.fillRect(x+3,y+3,w-6,h-6);
+   ctx.strokeStyle='#677677';ctx.strokeRect(x+.5,y+.5,w-1,h-1);
   };
   panel(8,10,193,108);panel(212,10,125,108);panel(350,10,154,108);
   ctx.font='bold 11px monospace';ctx.textAlign='left';ctx.fillStyle='#d9c7a6';ctx.fillText('SPEED / KMH',19,31);
@@ -338,10 +340,11 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
   box(yoke,chrome,s*.106,-.009,-.018,.048,.009,.012).rotation.z=-s*.21;
  }
  box(yoke,trim,0,.002,-.016,.137,.076,.044);
+ for(const side of [-1,1]){box(yoke,shade,side*.057,-.014,-.040,.038,.021,.005);box(yoke,chrome,side*.057,-.015,-.043,.021,.004,.004);}
  box(yoke,satinLight,0,0,-.042,.025,.014,.006);
- box(G,black,0,1.217,.043,.224,.062,.05);
- box(G,trim,0,1.215,.013,.211,.041,.013);
- for(let i=-2;i<=2;i++)box(G,i===0?satinLight:joint,i*.032,1.215,.005,.012,.010,.004);
+ box(G,black,0,1.217,.043,.287,.062,.075);
+ box(G,trim,0,1.215,.003,.271,.041,.013);
+ for(let i=-3;i<=3;i++)box(G,i===0?satinLight:i%2?amber:joint,i*.031,1.215,-.005,.014,.010,.004);
  box(G,shade,0,.91,-1.315,1.34,.056,1.05);
  // Continuous transverse sections. Each row gives half width, centre height,
  // rise at the outer corner, centre depth, sweep and scanner recess.
@@ -396,14 +399,14 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
    leds.push(grid(p,mat,6,5,(t,v)=>surface(centre+(t-.5)*.059,mix(top,bottom,v),.0068)));
   });
   const glow=new T.Sprite(flare);glow.position.fromArray(surface(0,scannerMid,.013));
-  glow.scale.set(.28,.044,1);p.add(glow);
+  glow.scale.set(.25,.040,1);p.add(glow);
   const arc=seq(24,f=>surface((f-.5)*.476,scannerMid,.013));
   glows.push({mesh:glow,arc});
  }
  function updateScanner(t,alert=0){
   const center=3.5+3.5*sin(t*(5.4+alert*2.7));
   cells.forEach((m,i)=>{
-   const v=Math.max(.068,1-abs(i-center)/2.48);
+   const v=Math.max(.055,1-abs(i-center)/2.35);
    m.color.setRGB(v,karr?.47*v**2+.09*v:.047*v**4,karr?.035*v**3:.027*v**3)
   });
   const f=center*24/7,j=Math.min(23,Math.floor(f)),k=f-j;
@@ -418,7 +421,7 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
    const tray=group(p,'Fog lamps');tray.position.set(s*.501,y,z-.074);tray.rotation.y=s*.154;
    box(tray,joint,0,0,0,.691,.113,.035);
    for(let x of [.032,.232]){
-    box(tray,chrome,x*s,0,.023,.158,.081,.021);
+    box(tray,chrome,x*s,0,.023,.161,.084,.021);
     box(tray,joint,x*s,0,.033,.145,.071,.011);
     box(tray,lens,x*s,0,.039,.132,.058,.008);
     for(let i=-2;i<=2;i++)box(tray,white,x*s+i*.022,0,.044,.003,.052,.003);
@@ -506,8 +509,8 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
  chin(airdam,2.728,.281,.925);
  // The normal Turbo hood and the raised SPM intake share a swept footprint.
  const scoop=(u,v,lift)=>{
-  const span=.104+.435*(v*v*(3-2*v))+.044*v,x=.231+(u-.5)*span,z=2.009-1.162*v;
-  const height=.031*v+.003*sin(pi*v)+lift*(.157*v-.008*sin(pi*v));
+  const span=.078+.460*(v*v*(3-2*v))+.044*v,x=.231+(u-.5)*span,z=2.009-1.162*v;
+  const height=.039*v+.004*sin(pi*v)+lift*(.157*v-.008*sin(pi*v));
   return [x,surface(x,z)+.004+height*(.829+.171*(1-(2*u-1)**4)),z]
  };
  function induction(p,lift){
@@ -526,7 +529,7 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
  box(tail,black,0,.581,-2.328,1.715,.494,.108);
  box(tail,joint,0,.717,-2.39,1.683,.194,.018);
  damage.rearBumper=box(G,black,0,.435,-2.401,1.763,.19,.127);
- box(tail,black,0,.936,-2.201,1.774,.044,.248);
+ box(tail,black,0,.936,-2.201,1.774,.057,.270);
  box(tail,black,0,.883,-2.249,1.47,.083,.074);
  let plateInk;
  function plate(p,z){
