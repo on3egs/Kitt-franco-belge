@@ -45,8 +45,8 @@ root.StuntTransAm = function(T, compact, mobile, karr=false){
  const {prow,airdam,rear,wing,side,hood}=parts;
  const paint=(color,roughness=.33,metalness=.32)=>new T.MeshStandardMaterial({color,roughness,metalness,side:T.DoubleSide});
  const solid=color=>new T.MeshBasicMaterial({color,side:T.DoubleSide,toneMapped:false});
- const black=paint(0x0b0e13,.20,.53),trim=paint(0x0d1116,.32,.49),joint=paint(0x070709,.75,.1),rubber=paint(0x060607,.93,.01),chrome=paint(0xb7bdc3,.28,.74),white=paint(0xe0deda,.33,.19),tan=paint(0xb47c49,.83,.03),shade=paint(0x101214,.6),red=solid(0xc60209),darkRed=paint(0x790d12),amber=solid(0xffad39),lens=solid(0xffe6bd);
- black.envMapIntensity=1.46;
+ const black=paint(0x090b0e,.17,.48),trim=paint(0x0d1116,.32,.49),joint=paint(0x070709,.75,.1),rubber=paint(0x060607,.93,.01),chrome=paint(0xb7bdc3,.28,.74),white=paint(0xe0deda,.33,.19),tan=paint(0xb47c49,.83,.03),shade=paint(0x101214,.6),red=solid(0xc60209),darkRed=paint(0x790d12),amber=solid(0xffad39),lens=solid(0xffe6bd);
+ black.envMapIntensity=1.07;
  // Same chassis, different interiors and finish. Keep matte black inside the cockpit.
  if(karr){black.color.setHex(0x0d1116);tan.color.setHex(0x403844);}
  const alloySPM=karr?paint(0x737886,.24,.68):white;
@@ -105,7 +105,7 @@ root.StuntTransAm = function(T, compact, mobile, karr=false){
  const wheels=[-1.36,1.36],R=.355,A=.409;
  const cast=paint(0x86867f,.60,.46),lipMetal=paint(0xe4e1d7,.23,.62);
  const finMetal=paint(0xd4d0c3,.29,.49),cavityMetal=paint(0x232627,.76,.19);
- const aeroCap=paint(0x050608,.22,.37),capBevel=paint(0x30363c,.31,.43);
+ const aeroCap=paint(0x050607,.17,.36),capBevel=paint(0x272d33,.28,.48);
  cast.envMapIntensity=.48;lipMetal.envMapIntensity=.66;finMetal.envMapIntensity=.60;
  aeroCap.envMapIntensity=.42;capBevel.envMapIntensity=.52;
  // Preserve contrast in night circuits even where the environment map is faint.
@@ -180,6 +180,7 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
    tyre(wheel);
    wheelRevolve(wheel,cast,[[.178,.136],[.191,.125],[.201,.122],[.215,.130],[.222,.141]]);
    wheelRevolve(wheel,lipMetal,[[.220,.143],[.225,.145],[.229,.141],[.229,.126],[.224,.119]]);
+   wheelRevolve(wheel,capBevel,[[.229,.141],[.232,.137],[.232,.126]]);
    wheelRevolve(wheel,aeroCap,[[0,.173],[.038,.174],[.077,.173],[.115,.171],[.150,.167],[.174,.157],[.180,.151]]);
    wheelRevolve(wheel,capBevel,[[.174,.157],[.180,.153],[.183,.148],[.183,.140]]);
    // The installed cap covers the spokes, with five recessed steel fasteners.
@@ -263,6 +264,7 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
   oval(mirror,black,0,0,0,.132,.052,.109);
   oval(mirror,joint,0,0,-.060,.095,.044,.032);
   oval(mirror,chrome,0,.001,-.079,.099,.037,.019);
+  path(mirror,trim,.004,[[s*.091,.025,-.091],[s*.094,-.016,-.091],[s*.06,-.035,-.086]]);
   damage[s<0?'mirrorLeft':'mirrorRight']=mirror;
   path(G,black,.026,[[s*.82,.875,.51],[s*.926,.921,.516]]);
   // Seats and inset headrests.
@@ -283,8 +285,8 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
  box(G,trim,-.216,.957,.297,.019,.153,.016);
  box(G,joint,-.231,.884,.284,.174,.035,.038);
  for(let i=0;i<5;i++)box(G,i%2?satinLight:trim,-.29+i*.029,.89,.26,.014,.013,.008);
- const screen=document.createElement('canvas');screen.width=512;screen.height=128;
- const ctx=screen.getContext('2d'),texture=new T.CanvasTexture(screen);
+ const screen=document.createElement('canvas');screen.width=mobile?512:768;screen.height=mobile?128:192;
+ const ctx=screen.getContext('2d'),texture=new T.CanvasTexture(screen);ctx.scale(screen.width/512,screen.height/128);
  texture.encoding=T.sRGBEncoding;texture.generateMipmaps=false;texture.minFilter=T.LinearFilter;
  const display=add(G,new T.PlaneGeometry(1.27,.138),new T.MeshBasicMaterial({map:texture,toneMapped:false}),0,.959,.296);
  display.rotation.y=pi;
@@ -302,10 +304,16 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
    ctx.fillStyle='#20272a';ctx.fillRect(x,y,w,h);
    ctx.fillStyle='#0a1118';ctx.fillRect(x+3,y+3,w-6,h-6);
    ctx.strokeStyle='#677677';ctx.strokeRect(x+.5,y+.5,w-1,h-1);
+   ctx.strokeStyle='#080b0f';ctx.strokeRect(x+4.5,y+4.5,w-9,h-9);
+   ctx.fillStyle='#849395';ctx.fillRect(x+7,y+6,w-14,.75);
   };
   panel(8,10,193,108);panel(212,10,125,108);panel(350,10,154,108);
   ctx.font='bold 11px monospace';ctx.textAlign='left';ctx.fillStyle='#d9c7a6';ctx.fillText('SPEED / KMH',19,31);
-  ctx.font='bold 49px monospace';ctx.fillStyle=accent;ctx.fillText(String(speed).padStart(3,'0'),20,77);
+  // Seven-segment instrument, single small canvas; no extra mesh.
+  const numbers=[[0,1,2,3,4,5],[1,2],[0,1,6,4,3],[0,1,2,3,6],[5,6,1,2],[0,5,6,2,3],[0,5,4,3,2,6],[0,1,2],[0,1,2,3,4,5,6],[0,1,2,3,5,6]];
+  const segments=[[5,0,20,4],[25,4,4,17],[25,24,4,17],[5,41,20,4],[1,24,4,17],[1,4,4,17],[5,21,20,4]];
+  String(speed).padStart(3,'0').slice(-3).split('').forEach((digit,i)=>{for(let s=0;s<7;s++){ctx.fillStyle=numbers[+digit].includes(s)?accent:'#3c2422';const [x,y,w,h]=segments[s];ctx.fillRect(20+i*43+x,35+y,w,h)}});
+  ctx.fillStyle='#a1aca4';ctx.font='bold 8px monospace';ctx.fillText('DIGITAL SPEED',151,54);
   for(let i=0;i<20;i++){
    ctx.fillStyle=i*14>speed?dim:i<12?'#ffc472':i<17?'#ff892e':'#ff5136';
    ctx.fillRect(20+i*8,90,5,12);
@@ -328,7 +336,7 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
    ctx.fillRect(363+i*18,41+row*17,12,8);
    ctx.fillStyle='#eddfab62';ctx.fillRect(364+i*18,41+row*17,10,1);
   }
-  ctx.fillStyle='#aaa489';ctx.fillText('F.L.A.G. SYSTEMS',363,104);
+  ctx.fillStyle='#aaa489';ctx.fillText(karr?'K.A.R.R. SYSTEMS':'F.L.A.G. SYSTEMS',363,104);
   texture.needsUpdate=true
  }
  instruments(0,false);
@@ -336,13 +344,14 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
  box(yoke,joint,0,0,0,.148,.073,.045);
  for(const s of [-1,1]){
   path(yoke,trim,.022,[[s*.064,-.012,0],[s*.112,-.023,0],[s*.154,-.011,0],[s*.177,.029,0],[s*.184,.079,0],[s*.173,.107,0]]);
-  path(yoke,joint,.023,[[s*.182,.044,.002],[s*.182,.065,.001],[s*.175,.087,0],[s*.169,.1,0]]);
+  path(yoke,joint,.026,[[s*.182,.044,.002],[s*.182,.065,.001],[s*.175,.087,0],[s*.169,.1,0]]);
   box(yoke,chrome,s*.106,-.009,-.018,.048,.009,.012).rotation.z=-s*.21;
  }
  box(yoke,trim,0,.002,-.016,.137,.076,.044);
  for(const side of [-1,1]){box(yoke,shade,side*.057,-.014,-.040,.038,.021,.005);box(yoke,chrome,side*.057,-.015,-.043,.021,.004,.004);}
  box(yoke,satinLight,0,0,-.042,.025,.014,.006);
  box(G,black,0,1.217,.043,.287,.062,.075);
+ box(G,trim,0,1.248,.012,.318,.017,.108);
  box(G,trim,0,1.215,.003,.271,.041,.013);
  for(let i=-3;i<=3;i++)box(G,i===0?satinLight:i%2?amber:joint,i*.031,1.215,-.005,.014,.010,.004);
  box(G,shade,0,.91,-1.315,1.34,.056,1.05);
@@ -399,7 +408,7 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
    leds.push(grid(p,mat,6,5,(t,v)=>surface(centre+(t-.5)*.059,mix(top,bottom,v),.0068)));
   });
   const glow=new T.Sprite(flare);glow.position.fromArray(surface(0,scannerMid,.013));
-  glow.scale.set(.25,.040,1);p.add(glow);
+  glow.scale.set(.22,.037,1);p.add(glow);
   const arc=seq(24,f=>surface((f-.5)*.476,scannerMid,.013));
   glows.push({mesh:glow,arc});
  }
@@ -424,7 +433,7 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
     box(tray,chrome,x*s,0,.023,.161,.084,.021);
     box(tray,joint,x*s,0,.033,.145,.071,.011);
     box(tray,lens,x*s,0,.039,.132,.058,.008);
-    for(let i=-2;i<=2;i++)box(tray,white,x*s+i*.022,0,.044,.003,.052,.003);
+    for(let i=-3;i<=3;i++)box(tray,white,x*s+i*.017,0,.044,.002,.052,.003);
     for(const yy of [-.018,.018])box(tray,trim,x*s,yy,.045,.128,.002,.003)
    }
   }

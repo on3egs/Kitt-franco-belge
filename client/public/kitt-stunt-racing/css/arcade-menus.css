@@ -617,3 +617,105 @@ body:has(#main-menu:not(.hidden),#driver-select:not(.hidden)) #btn-home{display:
 @media (max-width:700px){#fire-toggle{min-height:38px}}
 
 #karr-status[data-duel]::after{content:attr(data-duel);display:block;color:#ffdea3;font-size:.86em;margin-top:3px}
+
+/* V14 TOURING // instrument and circuit presentation; no external asset. */
+#main-menu .arcade-hero::after{content:"TOURING // V14";color:#fff4d8;background:#102d38;border-color:#e3ba82}
+#main-menu .arcade-hero{background:radial-gradient(ellipse at 77% 69%,#f0aa5860 0,transparent 46%),linear-gradient(167deg,transparent 57%,#42515c 57.3%,#1a303d 69%,#080d13 81%),linear-gradient(118deg,#080e18 12%,#1b3c4e 65%,#26323c)}
+#main-menu #grand-course-grid>.course-choice{background:linear-gradient(160deg,#2c4a59,#152b3a 59%,#0d1d2b);outline-offset:2px;border-top-color:#e2c18b}
+#main-menu #grand-course-grid>.course-choice .course-map{box-shadow:inset 0 0 12px #020b14b8;border-color:#88b7c2}
+#main-menu .course-choice:focus-visible{outline:2px solid #ffe7b0}
+#driver-select .driver-car-stage{background:radial-gradient(ellipse at 63% 73%,#f7d8a84a 0,transparent 55%),linear-gradient(170deg,#0b1722 12%,#294652 65%,#65717b)}
+#hud .hud-panel{border-color:#86b1c3;border-top:2px solid #e1c58f;background:linear-gradient(150deg,#102734ed,#08121be8)}
+#hud #speed-value{font-variant-numeric:tabular-nums}
+#fire-toggle{box-shadow:inset 0 1px 0 #f3b77b35}
+@media (max-width:700px){#main-menu .course-choice{box-shadow:none}#hud .hud-panel{border-top-width:1px}}
+
+/* V14 mobile: protect only the live game from long press/copy. Menus remain selectable. */
+body.race-mobile-controls :is(#game-canvas,#hud,#mobile-race-controls,#btn-home,#btn-race-pause,#btn-race-fullscreen-exit),
+body.race-mobile-controls :is(#hud,#mobile-race-controls) *{
+ -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
+}
+body.race-mobile-controls :is(#game-canvas,[data-drive],#mobile-turbo-bar){touch-action:none}
+body.race-mobile-controls :is(#btn-home,#btn-race-pause,#btn-race-fullscreen-exit,#fire-toggle,#spm-toggle,#mobile-control-mode){touch-action:manipulation}
+@media (orientation:landscape) and (max-width:950px) and (max-height:520px) and (any-pointer:coarse){
+ body.race-mobile-controls #game-canvas{position:fixed;inset:0;width:100%;height:100%;height:100dvh}
+ body.race-mobile-controls #hud{width:100%;height:100%;height:100dvh}
+ #hud .hud-left:has(#knight-cluster:not([hidden])),#hud .hud-left{
+   position:absolute;top:calc(max(6px,env(safe-area-inset-top)) + 49px)!important;
+   left:max(8px,env(safe-area-inset-left))!important;width:156px!important;transform:none!important
+ }
+ #hud .driver-hud-badge{
+   position:fixed;top:max(6px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));
+   width:156px;max-width:156px;height:44px;padding:3px 6px;overflow:hidden
+ }
+ #hud .driver-hud-badge .driver-portrait{width:34px;height:38px;flex-basis:34px}
+ #hud .hud-left:has(#knight-cluster:not([hidden])) .hud-panel,#hud .hud-left .hud-panel{
+   padding:5px!important;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:3px;
+   border-radius:6px;min-width:0;width:100%;margin:0
+ }
+ #hud .hud-left :is(#knight-cluster,#mobile-turbo-bar,.turbo-label,#karr-status){grid-column:1/-1}
+ #hud .hud-left #knight-cluster{width:100%;height:auto}
+ #hud .hud-left #mobile-turbo-bar{margin:2px 0!important;height:13px;min-height:13px}
+ #hud .hud-left :is(#fire-toggle,#spm-toggle){width:100%;font-size:9px!important;min-height:44px!important;margin:0!important;padding:3px 2px}
+ #hud .hud-left #karr-status{font-size:8px;line-height:1.15;min-height:22px;margin:0;padding:2px}
+ #hud .hud-right{top:calc(max(6px,env(safe-area-inset-top)) + 49px)!important;right:max(8px,env(safe-area-inset-right))!important;width:76px!important;transform:none!important}
+ #hud .hud-right .hud-panel{min-width:0;width:100%;padding:5px 3px;margin:0 0 4px}
+ #hud .hud-right .hud-label{font-size:8px;letter-spacing:0}
+ #hud .hud-right .hud-value{font-size:16px}
+ #hud .hud-center{top:max(6px,env(safe-area-inset-top))!important;left:50%!important;transform:translateX(-50%)!important;width:max-content;max-width:calc(100% - 350px)}
+ #hud .hud-time{font-size:1.5rem;line-height:1.05;padding:5px 9px}
+ #hud .hud-level{font-size:10px}
+ #hud .race-lap{font-size:10px;gap:3px}
+ #hud .hud-bottom{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 66px)!important;left:50%;transform:translateX(-50%);width:min(48vw,380px);max-width:48vw}
+ #hud .hud-message{font-size:11px;padding:4px 6px;margin:2px 0}
+ #btn-home,#btn-race-pause,#btn-race-fullscreen-exit{min-width:44px!important;min-height:44px!important;width:44px;height:44px;padding:5px!important}
+ #btn-home{top:max(6px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right))}
+ #btn-home span,#btn-race-pause span{display:none!important}
+ #btn-race-pause{top:max(6px,env(safe-area-inset-top));right:calc(max(8px,env(safe-area-inset-right)) + 50px)!important}
+ #btn-race-fullscreen-exit{top:max(6px,env(safe-area-inset-top));right:calc(max(8px,env(safe-area-inset-right)) + 100px)!important}
+ body.race-mobile-controls #mobile-race-controls{
+   position:fixed;inset:auto max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+   grid-template-columns:max-content minmax(0,1fr) max-content max-content;grid-template-rows:58px;
+   grid-template-areas:"steer mode status pedals";gap:9px;padding:0;align-items:end;justify-content:stretch;pointer-events:none
+ }
+ #mobile-race-controls .mobile-steering-pad{grid-template-columns:50px 50px;grid-template-rows:10px 46px;gap:2px;align-items:end}
+ #mobile-race-controls .mobile-drive-btn{width:50px!important;height:46px!important;min-height:46px!important;font-size:20px!important}
+ #mobile-race-controls .mobile-control-mode{width:73px!important;height:44px!important;min-height:44px!important;justify-self:center;align-self:end}
+ #mobile-race-controls .mobile-control-status{justify-self:end;align-self:end;padding-bottom:15px;max-width:90px;white-space:nowrap;overflow:hidden}
+ #mobile-race-controls .mobile-pedals{gap:3px}
+ #spm-cinematic{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 65px)!important}
+ #countdown{top:43%!important}
+ #main-menu,#driver-select{padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
+}
+
+/* Stop instruments.css's short-screen scale from moving fixed badge into cluster. */
+@media (orientation:landscape) and (max-width:950px) and (max-height:520px) and (any-pointer:coarse){
+ body.race-mobile-controls #hud .hud-left:has(#knight-cluster:not([hidden])){transform:none!important}
+ #mobile-race-controls .mobile-control-mode{justify-self:start}
+ #hud .hud-left #mobile-turbo-bar{height:25px;min-height:25px}
+}
+@media (orientation:portrait) and (max-width:700px) and (any-pointer:coarse){
+ body.race-mobile-controls #hud .hud-left :is(#fire-toggle,#spm-toggle){min-height:55px!important}
+ body.race-mobile-controls #hud .hud-left #mobile-turbo-bar{height:25px;min-height:25px}
+}
+
+/* The new 740×341 car renders are tightly cropped; keep both bumpers inside cards. */
+#main-menu .arcade-hero-car{width:100%;margin-left:0;margin-bottom:0;align-self:center;max-width:100%;object-fit:contain;justify-self:center}
+@media (orientation:landscape) and (max-width:950px) and (max-height:520px) and (any-pointer:coarse){
+ #main-menu .arcade-hero{min-height:145px;grid-template-columns:55% 45%}
+ #main-menu .arcade-hero-copy{padding:15px 20px}
+ #main-menu .arcade-hero h1{font-size:clamp(1.7rem,4.7vw,2.7rem)}
+ #main-menu .arcade-hero-car{width:100%;max-height:170px}
+}
+@media (orientation:portrait) and (max-width:600px){#main-menu .arcade-hero-car{width:118%;max-width:118%;margin-left:-18%}}@media (orientation:portrait) and (max-width:700px) and (any-pointer:coarse){
+ body.race-mobile-controls #hud .hud-left:has(#knight-cluster:not([hidden])),body.race-mobile-controls #hud .hud-left{top:calc(max(6px,env(safe-area-inset-top)) + 48px)!important;left:max(5px,env(safe-area-inset-left))!important;width:130px!important;transform:none!important}
+ #hud .driver-hud-badge{position:fixed;top:max(6px,env(safe-area-inset-top));left:max(5px,env(safe-area-inset-left));width:130px;max-width:130px;height:44px;padding:3px 4px;overflow:hidden}
+ #hud .driver-hud-badge .driver-portrait{height:36px;width:32px;flex-basis:32px}
+ #hud .hud-left .hud-panel{min-width:0;width:100%;padding:5px!important}
+ body.race-mobile-controls #hud .hud-left :is(#fire-toggle,#spm-toggle){min-height:44px!important;height:44px;margin:3px 0!important}
+ #hud .hud-center{top:calc(max(6px,env(safe-area-inset-top)) + 56px)!important;left:calc(50% + 15px)!important;transform:translateX(-50%)!important;width:max-content;max-width:calc(100% - 155px)}
+ #hud .hud-time{font-size:1.35rem;line-height:1.05;padding:5px 8px}
+ #hud .hud-level{font-size:10px}
+ #btn-home{top:max(5px,env(safe-area-inset-top));right:max(4px,env(safe-area-inset-right))}
+ #btn-race-pause{top:max(6px,env(safe-area-inset-top));right:calc(max(4px,env(safe-area-inset-right)) + 54px)!important}
+}

@@ -14,7 +14,7 @@ window.RacerWorld=(()=>{
             [0x6a767f,0x85969d,0xcbd6d6,0x485c68,0xffce84];
         const {width,height,length,accent}=data, T=THREE;
         const p=[],colors=[],idx=[],spans={},tint=new T.Color(),deck=height*.5,edge=width*.5;
-        const shades=[.95,.68,1,.60,.88,.79];
+        const shades=[.96,.68,1,.57,.88,.77];
         function prism(x,y,z,w,h,d,c){
             const l=x-w*.5,r=x+w*.5,b=y-h*.5,t=y+h*.5,f=z+d*.5,k=z-d*.5;
             const face=[
@@ -37,6 +37,7 @@ window.RacerWorld=(()=>{
             prism(side*(edge+.23),deck+.63,0,.26,.26,length,finish[1]);
             prism(side*(edge+.22),deck+.772,0,.24,.055,length,finish[2]);
             prism(side*(edge+.24),deck+.518,0,.27,.055,length,finish[3]);
+            prism(side*(edge+.197),deck+.596,0,.049,.024,length,finish[2]);
             const n=Math.max(1,Math.min(12,Math.ceil(length/(hazard?5.5:8))));
             for(let i=0;i<n;i++){
                 const z=-length*.5+(i+.5)*length/n;
@@ -194,6 +195,8 @@ window.RacerWorld=(()=>{
             g.addColorStop(0,'#1d202531');g.addColorStop(1,'#0000');x.fillStyle=g;x.fillRect(a,y,1.5,17);
         }
         for(let y=31;y<245;y+=27){x.fillStyle='#080d141d';x.fillRect(0,y,128,.75);x.fillStyle='#d3c4b127';x.fillRect(0,y+1,128,.65);}
+        // Recessed facade joints and lintel weather lines baked in the existing tile.
+        for(let a=12;a<127;a+=29){x.fillStyle='#727e7e22';x.fillRect(a,8,1,235);x.fillStyle='#17222d26';x.fillRect(a+1,8,.7,235);}
         x.fillStyle='#141b29';x.fillRect(0,245,128,11);x.fillRect(0,0,128,7);
         x.fillStyle='#acb4b73d';x.fillRect(4,0,3,256);x.fillRect(122,0,2,256);
         const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=2;
@@ -534,7 +537,7 @@ window.RacerWorld=(()=>{
                     }
                 }
             }else{
-                const size=.68+detailRng()*.47,a=detailRng()*Math.PI*2,dx=Math.sin(a),dz=Math.cos(a);
+                const size=.63+detailRng()*.57,a=detailRng()*Math.PI*2,dx=Math.sin(a),dz=Math.cos(a);
                 const tree=(shape,u,y,v,w,h,d,c,yaw=a)=>instance(shape,x+(u*dx+v*dz)*size,-2+y*size,z+(u*dz-v*dx)*size,w*size,h*size,d*size,c,yaw);
                 tree('cylinder',0,2.25,0,.56,4.5,.52,0x584b41);
                 if(['NL','JP','BE','IT'].includes(theme.country)){

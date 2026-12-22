@@ -340,9 +340,9 @@ window.KA = (function () {
         loopSuccess: () => phrase([523,659,784,1047],.069,.074),
         // A short mechanical launch, a rising airflow and one turbine note.
         turbo: () => {
-            tone(93,.23,'sine',.17,0,48);
-            noiseHit(.57,380,.16,'bandpass',.018,2450);
-            tone(215,.48,'triangle',.092,.045,1020);
+            tone(93,.23,'sine',.15,0,48);
+            noiseHit(.57,420,.15,'bandpass',.018,2350);
+            tone(225,.48,'triangle',.086,.045,1050);
         },
         scanner: () => {
             tone(232,.37,'sine',.105,0,1080);
@@ -351,8 +351,8 @@ window.KA = (function () {
         karrProximity: () => { tone(487,.105,'triangle',.071); tone(728,.14,'sine',.068,.12); },
         collision: (i) => {
             const k = Math.max(.15,Math.min(1,i || .4));
-            tone(92-k*24,.11+k*.10,'sine',.10+k*.13,0,43);
-            noiseHit(.08+k*.12,370+k*1150,.07+k*.12,'bandpass',.004,250);
+            tone(92-k*24,.11+k*.10,'sine',.09+k*.12,0,43);
+            noiseHit(.08+k*.14,400+k*1210,.07+k*.105,'bandpass',.004,220);
         },
         thud: (i) => {
             const k = Math.max(.2,Math.min(1,i || .5));
@@ -362,7 +362,7 @@ window.KA = (function () {
         land: () => { tone(86,.13,'sine',.11,0,51); noiseHit(.08,580,.058,'lowpass',0,230); },
         fanfare: () => phrase([440,523,659,880],.11,.095),
         record: () => phrase([440,554,659,880,1109],.078,.09),
-        menuOpen: () => { tone(330,.082,'triangle',.065); tone(554,.15,'sine',.06,.051); },
+        menuOpen: () => { tone(330,.082,'triangle',.055); tone(554,.15,'sine',.055,.051); },
         pilotSelect: () => { tone(518,.074,'triangle',.066); tone(777,.16,'sine',.07,.05); },
         whoosh: (direction = 1) => {
             const inwards = direction < 0;

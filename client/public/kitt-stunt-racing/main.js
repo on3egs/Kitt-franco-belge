@@ -851,7 +851,8 @@ function shared() {
     // A wide amber line stays readable through distant bends; shoulder paint stays neutral.
     for (let start=14; start<512; start+=256) {
         rg.fillStyle='#171d25a0';rg.fillRect(124,start-1,8,148);
-        rg.fillStyle='#e2c47d';rg.fillRect(125,start,6,146);
+        rg.fillStyle='#f0ead4';rg.fillRect(125,start,6,146);
+        rg.fillStyle='#fff9e3';rg.fillRect(126,start,1,146);
     }
     // Drains and subtle patch repairs at fixed world scale; no extra mesh or shadow.
     for(let i=0;i<4;i++){
@@ -1375,11 +1376,18 @@ function setupStandaloneFullscreen() {
     syncStandaloneFullscreen();
 }
 
-const stuntDriveTarget = '#game-canvas, #mobile-race-controls [data-drive], #mobile-turbo-bar';
+const stuntDriveTarget = '#game-canvas, #hud, #mobile-race-controls, #btn-home, #btn-race-pause, #btn-race-fullscreen-exit';
 function stuntDriveActive(){return state==='racing'&&!paused;}
 function setupRaceGestureGuards(){
-    const guard=event=>{if(stuntDriveActive()&&event.target.closest?.(stuntDriveTarget))event.preventDefault();};
+    const guard=event=>{
+        if(!stuntDriveActive()||!event.target.closest?.(stuntDriveTarget))return;
+        if(event.cancelable)event.preventDefault();
+        if(event.type==='contextmenu')clearDriveInputs();
+    };
     for(const type of ['contextmenu','selectstart','dragstart'])document.addEventListener(type,guard,true);
+    let landscape=innerWidth>innerHeight;
+    window.addEventListener('resize',()=>{const next=innerWidth>innerHeight;if(next!==landscape){landscape=next;clearDriveInputs();}});
+    window.addEventListener('orientationchange',clearDriveInputs);
 }
 function bindRacePointerControl(control,onActive) {
     if(!control)return;
@@ -5851,13 +5859,13 @@ function updateChaseCamera(dt) {
     const angle = Math.PI - orbit * 2.47; // front three-quarter on reverse, preserving the original chase rig
     // Add a gentle high-speed lead rather than sudden shifts during turbo.
     const speedLead = Math.min(1,Math.max(0,(displayedSpeed-105)/130))*(1-orbit);
-    const dist = 8.7 - 2.0 * reveal + speedLead*.65;
+    const dist = 8.5 - 1.8 * reveal + speedLead*.72;
     const targetPos = chaseRig.target.copy(pos).addScaledVector(fwd, Math.cos(angle)*dist);
     if (orbit > .001) {
         chaseRig.right.set(1,0,0).applyQuaternion(carMesh.quaternion);
         targetPos.addScaledVector(chaseRig.right, Math.sin(angle)*dist);
     }
-    targetPos.y += (compactLandscape ? 3.85 : 3.55) - reveal*1.52;
+    targetPos.y += (compactLandscape ? 3.85 : 3.48) - reveal*1.46;
     // Keep an ordinary chase angle at racing speed, and soften impact shake
     // while showing the front of the car.
     if (spmMotionQuery.matches) {
@@ -5874,7 +5882,7 @@ function updateChaseCamera(dt) {
     } else {
         camShake=0;impactCamera.push=impactCamera.phase=0;
     }
-    camera.position.lerp(targetPos, 1-Math.exp(-(5+reveal*2)*dt));
+    camera.position.lerp(targetPos, 1-Math.exp(-(5.3+reveal*2)*dt));
 
     // Look past the car in the direction of travel so following the track
     // remains possible in both directions. Launch, loop and roll use car up.
