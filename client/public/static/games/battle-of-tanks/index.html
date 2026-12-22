@@ -247,7 +247,44 @@
       #hud.live #mission-title { top:calc(var(--pad) + 175px); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
       #hud.live #objective { top:calc(var(--pad) + 204px); font-size:9px; }
     }
-</style>
+
+    /* Mobile field-of-view HUD: only essential information during play. */
+    #mobile-summary,#mobile-pause-details { display:none; }
+    @media (max-width:600px), (pointer:coarse) and (max-height:600px) {
+      #hud.live { --pad:max(7px,env(safe-area-inset-left)); }
+      #hud.live .panel { left:var(--pad); top:max(7px,env(safe-area-inset-top)); width:147px; padding:4px 6px; background:#081827c2; box-shadow:none; border-top-width:1px; }
+      #hud.live .crew { margin:0 0 3px; gap:5px; font-size:11px; }
+      #hud.live #crew-monitor { width:32px; height:32px; flex-basis:32px; }
+      #hud.live .crew > div:last-child { min-width:0; flex:1; }
+      #hud.live .crew > div:last-child > small:first-child { display:none; }
+      #hud.live #hud-pilot-name { display:block; font-size:10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      #hud.live #crew-face-status { margin-top:1px; font-size:8px; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      #hud.live #armor-label { margin-bottom:2px; font-size:9px; line-height:1.05; letter-spacing:0; }
+      #hud.live #hpbar { height:4px; }
+      #hud.live .mission,#hud.live .instruments,#hud.live #status,#hud.live #mission-title,#hud.live #objective,#hud.live #help { display:none; }
+      #hud.live #mobile-summary { position:absolute; display:grid; top:calc(max(7px,env(safe-area-inset-top)) + 63px); left:var(--pad); right:auto; width:max-content; max-width:min(290px,calc(100vw - 83px)); color:#d5fff3; background:linear-gradient(110deg,#081827a8,#08182778); border-left:2px solid #78e8d4a0; border-radius:3px; padding:3px 5px; font:700 10px/1.26 Consolas,monospace; letter-spacing:0; text-align:left; pointer-events:none; text-shadow:0 1px 3px #000; gap:2px; }
+      #mobile-summary > div { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      #mobile-goal { color:#ffe0a2; }
+      #mobile-ammo { color:#96f4ff; }
+      #mobile-alert { color:#ffe0a2; }
+      #mobile-alert:empty { display:none; }
+      #mobile-pause-details { display:grid; gap:5px; max-width:min(330px,80vw); margin-top:10px; text-align:left; font-size:11px; line-height:1.35; letter-spacing:0; color:#d5fff3; }
+      #mobile-pause-details span { white-space:normal; }
+      #hud.live #btn-pause { right:max(7px,env(safe-area-inset-right)); top:max(7px,env(safe-area-inset-top)); width:42px; height:42px; font-size:15px; background:#081827aa; }
+      #hud.live ~ #touch { --key:clamp(44px,min(12vw,11vh),50px);--dx:max(8px,env(safe-area-inset-left));--dy:max(8px,env(safe-area-inset-bottom)); }
+      #touch button { background:#08182778; border-color:#c3dfeb8a; box-shadow:none; font-size:16px; }
+      #touch #btn-fire { right:max(9px,env(safe-area-inset-right)); bottom:calc(var(--dy) + var(--key)*.35); width:calc(var(--key)*1.3); height:calc(var(--key)*1.3); background:#52271d95; font-size:12px; }
+      #touch #btn-missile { right:calc(max(9px,env(safe-area-inset-right)) + var(--key)*1.3 + 9px); bottom:var(--dy); width:calc(var(--key)*1.06); height:calc(var(--key)*1.06); background:#0b3d4b8c; font-size:9px; letter-spacing:0; }
+      #touch button[aria-pressed=true] { background:#336075e8; }
+    }
+    @media (pointer:coarse) and (max-height:600px) and (min-width:601px) {
+      #hud.live #mobile-summary { top:max(7px,env(safe-area-inset-top)); left:calc(var(--pad) + 154px); right:auto; max-width:min(300px,calc(100vw - 290px)); }
+    }
+    @media (max-width:350px) {
+      #hud.live #mobile-summary { font-size:9px; max-width:calc(100vw - 77px); }
+      #hud.live .panel { width:137px; }
+    }
+    </style>
 <link rel="stylesheet" href="/site-assets/project-donate.css">
 <script defer src="/site-assets/project-donate.js"></script>
 </head>
@@ -272,7 +309,13 @@
       <div>CANON <b id="reload">PRÊT</b></div>
       <div><span>MISSILES <small id="super-missiles" aria-label="Charges super disponibles"></small></span><b id="missiles">06</b></div>
     </div>
-    <div id="pause-hint"><strong>PAUSE</strong><span>Appuie sur P ou sur le bouton pour reprendre.</span></div>
+    <div id="mobile-summary" aria-label="Informations essentielles de combat">
+      <div id="mobile-stage"></div>
+      <div id="mobile-goal"></div>
+      <div id="mobile-ammo"></div>
+      <div id="mobile-alert"></div>
+    </div>
+    <div id="pause-hint"><strong>PAUSE</strong><span>Appuie sur P ou sur le bouton pour reprendre.</span><div id="mobile-pause-details"><span id="mobile-pause-mission"></span><span id="mobile-pause-stats"></span></div></div>
     <button id="btn-pause" type="button" aria-label="Mettre en pause">Ⅱ</button>
     <div id="help">Z/W · S avancer/reculer　 Q/A · D tourner　 Souris ou E/R viser　 Clic gauche/espace tirer · clic droit/X missile　 P pause</div>
   </div>
@@ -1225,6 +1268,14 @@
     const goal="SAUVETAGE "+rescueCount()+"/4"+(pending?" · "+pending.name+" HANGAR "+pending.dir+" "+Math.round(Math.hypot(player.x-pending.x,player.z-pending.z))+" m":" · TERMINE LA VAGUE");
     const objective=missionComplete?"OBJECTIF VALIDÉ":mission.objective+" · "+Math.floor(missionProgress)+"/"+mission.target;
     display("objective",goal+" | "+objective);
+    if(W<=600||(compact.matches&&H<=600)){
+      const remaining=enemies.reduce((n,e)=>n+Number(e.alive),0);
+      display("mobile-stage","NIV "+stage+" · V"+wave+" · AMIS "+rescueCount()+"/4 · "+remaining+" ENN.");
+      display("mobile-goal",pending?pending.name+" · HANGAR "+pending.dir+" · "+Math.round(Math.hypot(player.x-pending.x,player.z-pending.z))+" m":"4/4 LIBÉRÉS · FINIS LA VAGUE");
+      display("mobile-ammo","MISSILES "+String(missileAmmo).padStart(2,"0")+(superAmmo?" · SUPER "+superAmmo:"")+" · SCORE "+score);
+      if(paused){display("mobile-pause-mission",goal+" | "+objective);display("mobile-pause-stats","Vitesse "+Math.round(player.travelSpeed*3.6||0)+" km/h · "+kills+" détruits · "+score+" pts");}
+      display("mobile-alert",paused?"PAUSE":over?"CHAR DÉTRUIT":toastUntil>time?toastText:player.hp<=player.maxHp*.3?"BLINDAGE CRITIQUE":time<shieldUntil||time<DEPLOYMENT_SHIELD_SECONDS?"BOUCLIER ACTIF":"");
+    }
     display("missiles",String(missileAmmo).padStart(2,"0")+(missileCool>0?" · "+missileCool.toFixed(1).replace(".",",")+" s":""));
     display("super-missiles",superAmmo?"SUPER x"+superAmmo:"");
     display("contacts",enemies.reduce((n,e)=>n+Number(e.alive),0));
@@ -1825,9 +1876,10 @@
     }
 
     // Chassis-up scope. Beam follows the turret. Distant targets stay on the rim.
-    const phone=W<=600,r=phone?42:compact.matches||H<550?Math.min(50,H*.121):77;
-    const x=phone?W-r-9:compact.matches?W-r-70:r+22;
-    const y=phone?r+61:compact.matches?r+10:H-r-46;
+    const phone=W<=600,mobileHud=phone||(compact.matches&&H<=600),
+      r=mobileHud?Math.min(30,Math.max(25,W*.081)):compact.matches||H<550?Math.min(50,H*.121):77;
+    const x=phone?W-r-8:mobileHud?W-r-58:compact.matches?W-r-70:r+22;
+    const y=phone?r+52:mobileHud?r+8:compact.matches?r+10:H-r-46;
     ctx.translate(x,y);
     const circle=(r,color,fill=false)=>{
       ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);
