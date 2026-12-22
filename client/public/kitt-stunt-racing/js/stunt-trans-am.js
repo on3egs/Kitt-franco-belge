@@ -158,7 +158,8 @@ root.StuntTransAm = function(T, compact, mobile, karr=false){
  }
  function arch(z){const d=Math.min(...wheels.map(a=>abs(a-z)));return d<A?R+Math.sqrt(A*A-d*d):mix(R,.274,Math.min(1,(d-A)*45))}
  function sx(y,z){const a=shoulder(z)-y;return w(z)-.028*Math.exp(-Math.max(0,a)*25)-.058*Math.pow(Math.max(0,(.565-y)/.31),1.5)+.008*Math.cos((y-.56)*13)}
- function surface(x,z){const t=abs(x)/w(z);return deck(z)+(shoulder(z)-deck(z))*t*t-.011*t*t+.012*Math.exp(-Math.pow((t-.79)*11,2))-.023*Math.pow(t,18)}
+ function smoothstep(a,b,x){const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)}
+ function surface(x,z){const t=abs(x)/w(z),hood=smoothstep(.708,.93,z)*(1-smoothstep(2.07,2.29,z));return deck(z)+(shoulder(z)-deck(z))*Math.pow(t,2+5*hood)-.011*t*t-.023*Math.pow(t,18)}
  grid(G,black,155,48,(u,v)=>{const z=mix(-2.34,2.39,u),x=(v*2-1)*sx(shoulder(z),z);return [x,surface(x,z),z]});
  for(const s of [-1,1]){
   // Répartir les sections sur les arcs, avec un sommet à chaque tangence.
@@ -357,7 +358,7 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
  box(G,shade,0,.91,-1.315,1.34,.056,1.05);
  // Continuous transverse sections. Each row gives half width, centre height,
  // rise at the outer corner, centre depth, sweep and scanner recess.
- function mould(parent,mat,rows,round=.056){
+ function mould(parent,mat,rows,round=.056,scannerY=null){
   const rowsAt=rows.map((r,i)=>[i,...r]);
   function sample(u,t){
    const a=u*(rows.length-1),f=k=>interp(rowsAt,a,k);
@@ -365,10 +366,21 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
    const sweep=(Math.sqrt(q*q+.005)-.071)*.989+.079*q*q;
    const pad=1-Math.min(1,Math.max(0,(abs(x)-.217-.061*f(6))/.036));
    return [x,f(2)+f(3)*q**1.42-round*(roll*.15+edge*.16)-.013*f(6)*pad,
-           f(4)-f(5)*sweep-round*(.37*roll+.63*edge)-f(6)*pad*.044]
+           f(4)-f(5)*sweep-round*(.37*roll+.63*edge)-f(6)*pad*.066]
   }
   const n=(rows.length-1)*4;
-  grid(parent,mat,n,86,(u,v)=>sample(u,2*v-1));
+  if(scannerY===null)grid(parent,mat,n,86,(u,v)=>sample(u,2*v-1));
+  else{
+   // Same V8.4 opening with a bounded mesh resolution for mobile racing.
+   const rowsN=mobile?Math.max(28,rows.length*3):n,k=mobile?52:72,points=[],indices=[];
+   for(let i=0;i<=rowsN;i++)for(let j=0;j<=k;j++)points.push(...sample(i/rowsN,2*j/k-1));
+   for(let i=0;i<rowsN;i++)for(let j=0;j<k;j++){
+    const u=(i+.5)/rowsN,v=2*(j+.5)/k-1,[x,y]=sample(u,v),recess=interp(rowsAt,u*(rows.length-1),6);
+    const opening=recess>.35&&abs(x)<.312&&abs(y-scannerY)<.044;
+    if(!opening){let a=i*(k+1)+j,b=a+k+1;indices.push(a,b,a+1,a+1,b,b+1)}
+   }
+   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(points,3));geo.setIndex(indices);geo.computeVertexNormals();add(parent,geo,mat)
+  }
   for(const s of [-1,1]){
    const centre=sample(.48,s);
    const root=[s*(abs(centre[0])-.044),rows.reduce((n,r)=>n+r[1],0)/rows.length,rows.reduce((n,r)=>n+r[3]-r[4],0)/rows.length-round];
@@ -385,7 +397,7 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
   [.885,.473,.01,2.49,.16,.05],[.86,.453,0,2.456,.159,0],
   [.851,.325,.012,2.394,.147,0],[.856,.293,.006,2.245,.037,0],
   [.862,.299,.001,2.043,.009,0]
- ]);
+ ],.056,.536);
  // Une seule rampe de huit cellules, partagée entre les deux nez.
  const cells=Array.from({length:8},()=>solid(karr?0xb17000:0x8c0008));
  const halo=document.createElement('canvas');halo.width=128;halo.height=32;
@@ -393,24 +405,17 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
  grad.addColorStop(0,karr?'rgba(255,155,20,.82)':'rgba(255,32,28,.76)');grad.addColorStop(1,karr?'rgba(255,110,0,0)':'rgba(200,0,0,0)');
  h.fillStyle=grad;h.fillRect(0,0,128,32);
  const flare=new T.SpriteMaterial({map:new T.CanvasTexture(halo),blending:T.AdditiveBlending,transparent:true,opacity:.66,depthWrite:false});
- function scanner(p,sample,top,bottom){
-  // The slot and every lens use the very same surface as the bumper.
-  // This follows its shallow V instead of mounting a flat bar on top of the hood.
-  const surface=(x,u,offset)=>{
-   const width=sample(u,1)[0],pt=sample(u,x/width);
-   return [x,pt[1],pt[2]+offset];
-  };
-  const scannerMid=(top+bottom)*.5;
-  grid(p,joint,26,6,(t,v)=>surface((t-.5)*.597,mix(top-.012,bottom+.012,v),.0035));
-  grid(p,trim,26,2,(t,v)=>surface((t-.5)*.59,mix(top-.013,top-.009,v),.0045));
+ function scanner(p,y,noseZ,halfWidth=.91,curveDepth=.16,recess=.02){
+  const sweep=q=>(Math.sqrt(q*q+.005)-.071)*.989+.079*q*q;
+  const derivative=q=>q/Math.sqrt(q*q+.005)*.989+.158*q;
+  const face=x=>noseZ-curveDepth*sweep(abs(x)/halfWidth)-recess;
   cells.forEach((mat,i)=>{
-   const centre=(i-3.5)*.068;
-   leds.push(grid(p,mat,6,5,(t,v)=>surface(centre+(t-.5)*.059,mix(top,bottom,v),.0068)));
+   const x=(i-3.5)*.067,q=abs(x)/halfWidth,faceZ=face(x),angle=Math.sign(x)*Math.atan(curveDepth*derivative(q)/halfWidth);
+   const backing=box(p,joint,x,y,faceZ-.028,.078,.068,.037);backing.rotation.y=angle;
+   const cell=box(p,mat,x,y,faceZ+.001,.061,.032,.01);cell.rotation.y=angle;leds.push(cell);
   });
-  const glow=new T.Sprite(flare);glow.position.fromArray(surface(0,scannerMid,.013));
-  glow.scale.set(.22,.037,1);p.add(glow);
-  const arc=seq(24,f=>surface((f-.5)*.476,scannerMid,.013));
-  glows.push({mesh:glow,arc});
+  const glow=new T.Sprite(flare);glow.position.set(0,y,face(0)+.018);glow.scale.set(.20,.034,1);p.add(glow);
+  glows.push({mesh:glow,arc:seq(24,f=>{const x=(f-.5)*.469;return [x,y,face(x)+.018]})});
  }
  function updateScanner(t,alert=0){
   const center=3.5+3.5*sin(t*(5.4+alert*2.7));
@@ -424,7 +429,7 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
    mesh.position.set(mix(a[0],b[0],k),mix(a[1],b[1],k),mix(a[2],b[2],k));
   }
  }
- scanner(front,normalFascia,.428,.480);
+ scanner(front,.536,2.49,.89,.185,.02);
  function lamps(p,z,y){
   for(const s of [-1,1]){
    const tray=group(p,'Fog lamps');tray.position.set(s*.501,y,z-.074);tray.rotation.y=s*.154;
@@ -458,6 +463,20 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
  frontBumper.geometry.translate(0,-.28,-2.32);
  frontBumper.position.set(0,.28,2.32);
  damage.frontBumper=frontBumper;
+ const noseProfile=[[.325,.851,2.394,.147],[.453,.86,2.456,.159],[.473,.885,2.49,.16],[.51,.894,2.478,.179]];
+ const noseZ=(y,x)=>{
+  const width=interp(noseProfile,y,1),q=Math.abs(x)/width;
+  const sweep=(Math.sqrt(q*q+.005)-.071)*.989+.079*q*q;
+  const roll=q**18,edge=q**36;
+  return interp(noseProfile,y,2)-interp(noseProfile,y,3)*sweep-.056*(.37*roll+.63*edge)
+ };
+ const centerProw=(u,v,s)=>{
+  const y=.473-.151*v,half=.276*Math.pow(Math.max(0,1-v),.92),x=s*half*u;
+  const rise=.078*smoothstep(0,.18,v)*Math.pow(1-u,.82);
+  return [x,y,noseZ(y,x)+rise]
+ };
+ for(const s of [-1,1])grid(front,black,20,24,(u,v)=>centerProw(u,v,s));
+ path(front,trim,.0025,seq(16,v=>centerProw(0,v,1).map((x,i)=>i===0?0:x)));
 
  for(const s of [-1,1]){
   // Return of the normal chin around the corner lamp.
@@ -471,38 +490,49 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
    return [s*(.879+.025*sin(v*pi)-.04*u**4+.015*(1-u)),y,z-.027*(1-v)]
   });
  }
- // Raised hood lip, dipped scanner pocket and the V-shaped two outer wings.
- const spmFascia=mould(prow,black,[
-  [.838,.745,.002,1.895,.016,0],[.876,.813,.019,2.119,.098,0],
-  [.911,.852,.012,2.314,.122,0],[.938,.848,.008,2.453,.132,0],
-  [.946,.834,.014,2.519,.136,.11],[.946,.801,.027,2.585,.154,.95],
-  [.941,.74,.048,2.675,.184,.95],[.928,.696,.052,2.733,.197,.61],
-  [.922,.679,.052,2.742,.198,.12],[.916,.666,.047,2.724,.19,0],
-  [.895,.655,.034,2.533,.129,0],[.879,.602,.021,2.29,.052,0],
-  [.873,.606,.008,2.153,.024,0],[.84,.719,.004,1.895,.016,0]
- ],.046);
- box(airdam,joint,0,.487,2.195,1.74,.4,.085);
- scanner(prow,spmFascia,.479,.525);
+ // SPM: upper element ends in a cut-back face. The separated lower chin and thin stays remain visible.
+ mould(prow,black,[
+  [.916,.729,.004,2.402,.13,0],[.927,.784,.006,2.397,.127,0],
+  [.931,.820,.008,2.399,.126,0],
+  [.938,.825,.008,2.453,.132,0],
+  [.947,.819,.015,2.519,.136,.11],[.956,.792,.027,2.585,.154,.95],
+  [.951,.733,.044,2.675,.184,.95],[.938,.681,.048,2.733,.197,.61],
+  [.932,.664,.046,2.742,.198,.12],[.916,.654,.044,2.724,.19,0],
+  [.895,.655,.028,2.533,.129,0],[.907,.686,.015,2.433,.130,0],
+  [.911,.713,.008,2.402,.130,0]
+ ],.046,.803);
+ // Set the interior bulkhead well behind the split, not between the two exposed lips.
+ box(airdam,joint,0,.468,2.165,1.70,.30,.06);
+ grid(airdam,shade,32,8,(u,v)=>[(2*u-1)*.851,.561+.082*v,2.290-.073*abs(2*u-1)]);
+ // Silver filler only on each outer shoulder; open centre and support cut-outs.
+ for(const s of [-1,1]){
+   grid(airdam,chrome,18,4,(u,v)=>{
+     const x=s*mix(.459,.886,u), taper=.019+.011*sin(u*pi);
+     return [x,.584+.015*u+taper*v,2.569-.149*u-.014*v]
+   });
+   grid(airdam,trim,18,2,(u,v)=>[s*mix(.451,.888,u),.589+.018*u,2.574-.149*u-.105*v]);
+ }
+ const inset=group(prow,'Scanner');inset.position.set(0,.796,2.621);inset.rotation.x=-.19;
+ scanner(inset,0,0,.93,.192/Math.cos(.19),.020);
  for(let s of [-1,1]){
-  path(prow,trim,.008,[[s*.294,.825,2.568],[s*.258,.756,2.669],[s*.22,.677,2.721]]);
-  const brace=box(airdam,black,s*.624,.607,2.491,.022,.248,.071);brace.rotation.x=-.15;
-  // Wrap the side of the front extension around the leading edge of the fender.
+  // Faint crease surrounding the recessed scanner; lower trapezoid is actual surface.
+ const lips=[[s*.298,.794,2.561],[s*.269,.741,2.647],[s*.225,.680,2.704]];
+ path(prow,trim,.005,lips);
+ grid(prow,black,16,5,(u,v)=>{
+   const x=s*mix(.044,mix(.271,.225,v),u);
+   return [x,.767-.090*v+.013*u,2.587+.137*v-.027*u-.015*u*u];
+ });
+  const brace=box(airdam,black,s*.666,.636,2.451,.075,.173,.041);brace.rotation.x=-.19;
+ grid(airdam,trim,6,2,(u,v)=>[s*(.634+.008*v),.565+.142*u,2.475+.026*u-.015*v]);
+  // Lower side cheek has its own sharp top and rear edge, not a cape over the fender.
   const cheek=(u,v)=>{
-   const z=mix(2.168,2.403,u)+.069*v,y=mix(.302+.008*u,.629+.015*u,v);
-   return [s*(.938+.008*sin(u*pi)-.011*v-.015*u**5),y,z]
+   const z=mix(2.170,2.407,u)+.033*v,y=mix(.292+.008*u,.551+.032*u,v);
+   return [s*(.938+.004*sin(u*pi)-.007*v-.012*u**5),y,z]
   };
   grid(airdam,alloySPM,14,9,cheek);
-  grid(airdam,black,15,8,(u,v)=>{
-   const z=mix(2.024,2.245,u)+.049*v;
-   return [s*(.92+.015*u),mix(.553+.076*u,.686+.054*u,v),z]
-  });
-  grid(airdam,alloySPM,12,4,(u,v)=>{const a=cheek(u,1);return [mix(a[0],s*.754,v),a[1]-.017*v,a[2]-.013*v]});
-  grid(airdam,alloySPM,9,6,(u,v)=>{const a=cheek(1,u);return [mix(a[0],s*.783,v),a[1]-.033*v,a[2]-.043*v]});
+  grid(airdam,trim,12,4,(u,v)=>{const a=cheek(u,1);return [mix(a[0],s*.754,v),a[1]-.017*v,a[2]-.013*v]});
+  grid(airdam,alloySPM,9,6,(u,v)=>{const a=cheek(1,u);return [mix(a[0],s*.82,v),a[1]-.033*v,a[2]-.043*v]});
   grid(airdam,black,10,8,(u,v)=>{const a=cheek(0,u);return [mix(a[0],s*.89,v),a[1],a[2]-.063*v]});
-  grid(airdam,black,8,8,(u,v)=>{
-   const a=cheek(u,.9);
-   return [mix(a[0]-.024*s,s*.73,v),.575+.101*u-.011*v,2.36-.16*u-.039*v]
-  });
   box(airdam,chrome,s*.969,.538,2.035,.209,.024,.068);
   oval(airdam,alloySPM,s*1.074,.538,2.035,.012,.055,.088);
   oval(airdam,trim,s*1.083,.531,2.07,.008,.036,.062);
@@ -518,9 +548,9 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
  chin(airdam,2.728,.281,.925);
  // The normal Turbo hood and the raised SPM intake share a swept footprint.
  const scoop=(u,v,lift)=>{
-  const span=.078+.460*(v*v*(3-2*v))+.044*v,x=.231+(u-.5)*span,z=2.009-1.162*v;
-  const height=.039*v+.004*sin(pi*v)+lift*(.157*v-.008*sin(pi*v));
-  return [x,surface(x,z)+.004+height*(.829+.171*(1-(2*u-1)**4)),z]
+  const span=.068+.479*(v*v*(3-2*v))+.028*v,xPassenger=mix(.259,-.0625,v),xDriver=.225+.5*span,x=mix(xPassenger,xDriver,u)-.259*(1-v),z=2.34-1.493*v;
+  const height=.031*v+.003*sin(pi*v)+lift*(.163*v-.043*sin(pi*v));
+  return [x,surface(x,z)+.004+height*(.703+.297*(1-(2*u-1)**4)),z]
  };
  function induction(p,lift){
   grid(p,black,30,28,(u,v)=>scoop(u,v,lift));
