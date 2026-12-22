@@ -28,7 +28,7 @@ import { getApiBase } from "@/lib/tunnel";
 const HERO_BG = "/kitt-blueprint.png";
 const DASHBOARD_IMG = "/kitt-blueprint.png";
 const AI_CIRCUIT_IMG = "/kitt-blueprint.png";
-const SCANNER_BAR_IMG = "/media/accueil-kitt-kyronext.png";
+const SCANNER_BAR_IMG = "/media/accueil-kitt-kyronext.png?v=01d6c1";
 
 // ─── Data ─────────────────────────────────────────────────────────────────────
 const SERVICES = [

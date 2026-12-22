@@ -313,7 +313,7 @@
  .home-page .hero-copy-panel [class*="flex flex-wrap"]>*{width:100%;min-height:46px;justify-content:center}
 }
 @media(orientation:landscape) and (max-height:520px){.home-page #hero{min-height:640px}.home-page .hero-container{padding-top:110px;padding-bottom:60px}}
-.home-page #hero>div:first-of-type{background-image:url('/media/accueil-kitt-kyronext.png')!important;background-position:center center!important;background-size:cover!important;filter:none}
+.home-page #hero>div:first-of-type{background-image:url('/media/accueil-kitt-kyronext.png?v=01d6c1')!important;background-position:center center!important;background-size:cover!important;filter:none}
 @media(max-width:700px){.home-page #hero>div:first-of-type{background-size:100% auto!important;background-repeat:no-repeat!important;background-position:center 75px!important;background-color:#080a0d}.home-page #hero>div:nth-of-type(2){background:linear-gradient(0deg,#080a0d 18%,#080a0ded 46%,#080a0d33 80%)!important}.home-page .hero-container{padding-top:clamp(280px,80vw,390px)}}
 .home-page #hero>div:first-of-type{background-size:contain!important;background-repeat:no-repeat!important;background-position:center center!important;background-color:#080a0d}
 .home-page #hero>div:nth-of-type(2){background:linear-gradient(90deg,rgba(5,7,10,.88),rgba(5,7,10,.52) 32%,rgba(5,7,10,.04) 70%),linear-gradient(0deg,#080a0d 0%,transparent 14%,transparent 88%,#080a0d55 100%)!important}
