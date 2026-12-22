@@ -404,3 +404,9 @@ body:has(#main-menu:not(.hidden),#driver-select:not(.hidden)) #btn-home{display:
  #main-menu .course-view-switch button{min-width:48px}
  #main-menu .course-view-toolbar .course-legend{font-size:11px}
 }
+
+/* The old negative margin crossed the section border on both layouts. */
+#main-menu #menu-best:not(.hidden){
+ margin:8px 0 7px;padding:5px 8px;justify-content:flex-start;
+ color:#efe3d5;text-shadow:none;background:#1a222e;border:1px solid #48596d;border-radius:4px;
+}
