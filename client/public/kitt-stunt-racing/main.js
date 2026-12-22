@@ -3839,10 +3839,12 @@ function setupControls() {
                 rescueToTrack();
             }
             if (e.code === 'Escape' && !e.repeat) pauseGame();
+        } else if (state === 'countdown') {
+            if (e.code === 'Escape' && !e.repeat) pauseGame();
         } else if (state === 'paused') {
             if (e.code === 'Escape' && !e.repeat) resumeGame();
         } else if (state === 'finished') {
-            if (e.code === 'KeyR') startRace();
+            if (e.code === 'KeyR' && !e.repeat) replayRace();
             if (e.code === 'KeyM') backToMenu();
             if (e.code === 'KeyS' && !e.repeat && window.KS) KS.open();
         } else if (state === 'select') {
@@ -3884,7 +3886,7 @@ function setupControls() {
         keys[raceControlCode(e)] = false;
     });
     const suspendDriving = () => {
-        if (state === 'racing') pauseGame(false);
+        if (state === 'racing' || state === 'countdown') pauseGame(false);
         else clearDriveInputs();
     };
     window.addEventListener('blur', suspendDriving);
@@ -4131,7 +4133,7 @@ function setupUI() {
     if (bFire) bFire.addEventListener('click', firePlayerWeapon);
     document.getElementById('btn-resume').addEventListener('click', resumeGame);
     document.getElementById('btn-quit').addEventListener('click', backToMenu);
-    document.getElementById('btn-restart').addEventListener('click', () => startRace(currentLevel, careerRunActive));
+    document.getElementById('btn-restart').addEventListener('click', replayRace);
     document.getElementById('btn-career-next')?.addEventListener('click', startCareerMission);
     document.getElementById('btn-menu').addEventListener('click', backToMenu);
     // Bouton ACCUEIL flottant : toujours accessible (tactile ou souris).
@@ -4265,6 +4267,11 @@ function startRace(level, career = false, tutorial = false) {
     showKironextIntro(level);
 }
 
+function replayRace() {
+    if (state !== 'finished') return;
+    startRace(currentLevel, careerRunActive);
+}
+
 function beginRace(level) {
     initAudio();
     if (window.KA) KA.ensure();
@@ -4376,8 +4383,12 @@ function beginRacing() {
     showTutorialCoach();
 }
 
+let pausedRaceState = 'racing';
+
 function pauseGame(focusResume = true) {
-    if (state !== 'racing') return;
+    if (state !== 'racing' && state !== 'countdown') return;
+    pausedRaceState = state;
+    if (pausedRaceState === 'countdown') countdownEl.classList.add('hidden');
     paused = true;
     state = 'paused';
     setMobileControlsVisible(false);
@@ -4389,12 +4400,16 @@ function pauseGame(focusResume = true) {
 function resumeGame() {
     if (state !== 'paused') return;
     paused = false;
-    state = 'racing';
+    state = pausedRaceState;
+    clearDriveInputs();
+    if (state === 'countdown') countdownEl.classList.remove('hidden');
     setMobileControlsVisible(true);
     if (window.KA) KA.resumeAll();  // réveil WebAudio (+ musique si activée)
-    raceElapsedBeforeLap = raceTime;
-    raceLapStartTime = Date.now();
-    raceStartTime = raceLapStartTime - raceElapsedBeforeLap * 1000;
+    if (state === 'racing') {
+        raceElapsedBeforeLap = raceTime;
+        raceLapStartTime = Date.now();
+        raceStartTime = raceLapStartTime - raceElapsedBeforeLap * 1000;
+    }
     document.getElementById('pause-menu').classList.add('hidden');
 }
 
