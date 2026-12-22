@@ -330,10 +330,10 @@
   let score = 0, wave = 1, kills = 0, time = 0, last = 0, shake = 0;
   let mission=MISSIONS[0],missionProgress=0,missionElapsed=0,missionComplete=false,missileAmmo=MISSILE_START_AMMO,missileCool=0,toastText="",toastUntil=0;
   const CREW = Object.freeze([
-    { id:"manix", name:"Manix", alias:"Étalon", role:"Commandement", portrait:"/static/kitt-stunt-racing/assets/portrait-manix-uniform.jpg", paint:"#6b9b74", trim:"#9ffed1" },
-    { id:"jo", name:"Jo", alias:"Vesper", role:"Fiction arcade : détective du crépuscule, veste bleue, répartie sèche et un faible pour les missions qui commencent au néon.", portrait:"/site-assets/pilots/jo.jpg", paint:"#496fa8", trim:"#ff915a" },
-    { id:"cedric", name:"Cédric", alias:"Quartz", role:"Reconnaissance", portrait:"/static/kitt-stunt-racing/assets/portrait-cedric-uniform.jpg", paint:"#496d8c", trim:"#aaf1ff" },
-    { id:"virginie", name:"Virginie", alias:"Ambre", role:"Soutien d’escouade", portrait:"/static/kitt-stunt-racing/assets/portrait-virginie-uniform.jpg", paint:"#836342", trim:"#ffd289" }
+    { id:"manix", name:"Manix", alias:"Étalon", role:"Commandement", portrait:"/static/games/battle-of-tanks/assets/tankiste-manix.jpg", paint:"#6b9b74", trim:"#9ffed1" },
+    { id:"jo", name:"Jo", alias:"Vesper", role:"Fiction arcade : détective du crépuscule, veste bleue, répartie sèche et un faible pour les missions qui commencent au néon.", portrait:"/static/games/battle-of-tanks/assets/tankiste-jo.jpg", paint:"#496fa8", trim:"#ff915a" },
+    { id:"cedric", name:"Cédric", alias:"Quartz", role:"Reconnaissance", portrait:"/static/games/battle-of-tanks/assets/tankiste-cedric.jpg", paint:"#496d8c", trim:"#aaf1ff" },
+    { id:"virginie", name:"Virginie", alias:"Ambre", role:"Soutien d’escouade", portrait:"/static/games/battle-of-tanks/assets/tankiste-virginie.jpg", paint:"#836342", trim:"#ffd289" }
   ]);
   let pilot=CREW[0];
   try{pilot=CREW.find(p=>p.id===localStorage.getItem("kx-tanks-pilot"))||pilot}catch{}
