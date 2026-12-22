@@ -32,7 +32,7 @@ function treadMap(T){
   }
   x.stroke();
  }
- sipes('#d2d2d2',2.4,1);sipes('#4c4c51',2,0);
+ sipes('#b7b7ba',2.2,1);sipes('#35363a',2.1,0);
  texture=new T.CanvasTexture(c);texture.encoding=T.sRGBEncoding;texture.wrapS=T.RepeatWrapping;
  sharedTread.set(T,texture);return texture;
 }
@@ -102,9 +102,9 @@ root.StuntTransAm = function(T, compact, mobile, karr=false){
  const wallMap=new T.CanvasTexture(sidewall);wallMap.encoding=T.sRGBEncoding;
  const letters=new T.MeshBasicMaterial({map:wallMap,alphaTest:.38,toneMapped:false});
  const wheels=[-1.36,1.36],R=.355,A=.409;
- const cast=paint(0x8a8881,.62,.41),lipMetal=paint(0xd5d3c8,.26,.50);
- const finMetal=paint(0xc9c7bc,.31,.43),cavityMetal=paint(0x292a29,.73,.22);
- const aeroCap=paint(0x020304,.24,.25),capBevel=paint(0x17191a,.34,.31);
+ const cast=paint(0x86867f,.60,.46),lipMetal=paint(0xe4e1d7,.23,.62);
+ const finMetal=paint(0xd4d0c3,.29,.49),cavityMetal=paint(0x232627,.76,.19);
+ const aeroCap=paint(0x050608,.29,.28),capBevel=paint(0x202428,.35,.33);
  cast.envMapIntensity=.48;lipMetal.envMapIntensity=.66;finMetal.envMapIntensity=.60;
  aeroCap.envMapIntensity=.42;capBevel.envMapIntensity=.52;
  // Preserve contrast in night circuits even where the environment map is faint.
@@ -396,14 +396,14 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
    leds.push(grid(p,mat,6,5,(t,v)=>surface(centre+(t-.5)*.059,mix(top,bottom,v),.0068)));
   });
   const glow=new T.Sprite(flare);glow.position.fromArray(surface(0,scannerMid,.013));
-  glow.scale.set(.32,.048,1);p.add(glow);
+  glow.scale.set(.28,.044,1);p.add(glow);
   const arc=seq(24,f=>surface((f-.5)*.476,scannerMid,.013));
   glows.push({mesh:glow,arc});
  }
  function updateScanner(t,alert=0){
   const center=3.5+3.5*sin(t*(5.4+alert*2.7));
   cells.forEach((m,i)=>{
-   const v=Math.max(.095,1-abs(i-center)/2.58);
+   const v=Math.max(.068,1-abs(i-center)/2.48);
    m.color.setRGB(v,karr?.47*v**2+.09*v:.047*v**4,karr?.035*v**3:.027*v**3)
   });
   const f=center*24/7,j=Math.min(23,Math.floor(f)),k=f-j;

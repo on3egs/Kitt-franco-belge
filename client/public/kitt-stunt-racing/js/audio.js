@@ -117,7 +117,7 @@ window.KA = (function () {
         const wGain = ctx.createGain(); wGain.gain.value = 0;
         wSrc.connect(wLP); wLP.connect(wGain); wGain.connect(master);
         wSrc.start();
-        wind = { lp: wLP, gain: wGain };
+        wind = { lp: wLP, gain: wGain, targetGain:0, targetCutoff:380 };
 
         // ---- Dérapage (boucle de bruit passe-bande)
         const sSrc = ctx.createBufferSource(); sSrc.buffer = noiseBuf; sSrc.loop = true;
@@ -168,7 +168,7 @@ window.KA = (function () {
         const t = ctx.currentTime;
         try {
             eng.gain.gain.setTargetAtTime(0, t, 0.08);
-            if (wind) wind.gain.gain.setTargetAtTime(0, t, 0.08);
+            if (wind) { wind.targetGain=0; wind.gain.gain.setTargetAtTime(0, t, 0.08); }
             if (skid) skid.gain.gain.setTargetAtTime(0, t, 0.06);
             if (ambience) ambience.gain.gain.setTargetAtTime(0, t, 0.15);
         } catch (e) { /* noop */ }
@@ -190,7 +190,7 @@ window.KA = (function () {
         return { engineCalls: dbg.engineCalls, stopCalls: dbg.stopCalls, lastKmh: +dbg.lastKmh.toFixed(1), lastActive: dbg.lastActive, rpm: Math.round(eng?.rpm||0), gear: (eng?.gear??0)+1, load: +(eng?.load||0).toFixed(3), targetGain: +(eng?.targetGain||0).toFixed(4),
             contextState: ctx?.state ?? 'uninitialized', musicScene, musicRunning: !!musicNodes,
             musicStep: musicNodes ? musicStep : 0, musicGain: +(musicNodes?.bus.gain.value ?? 0).toFixed(4),
-            masterGain: +(master?.gain.value ?? 0).toFixed(4), voiceDucked, hardStopped };
+            masterGain: +(master?.gain.value ?? 0).toFixed(4), windTargetGain:+(wind?.targetGain||0).toFixed(4), windTargetCutoff:Math.round(wind?.targetCutoff||0), voiceDucked, hardStopped };
     }
 
     // ---------- moteur ----------
@@ -205,6 +205,7 @@ window.KA = (function () {
         if (!active || hardStopped) {
             eng.targetGain=0;
             eng.gain.gain.setTargetAtTime(0, t, 0.2);
+            wind.targetGain=0;
             wind.gain.gain.setTargetAtTime(0, t, 0.2);
             skid.gain.gain.setTargetAtTime(0, t, 0.15);
             if (ambience) ambience.gain.gain.setTargetAtTime(0, t, 0.15);
@@ -245,9 +246,14 @@ window.KA = (function () {
         eng.gain.gain.setTargetAtTime(eng.targetGain,t,.064);
 
         // Vent : croît avec le carré de la vitesse
-        const wn = Math.pow(Math.min(1, v / 64), 1.8) * .083;
-        wind.gain.gain.setTargetAtTime(wn, t, 0.25);
-        wind.lp.frequency.setTargetAtTime(300 + Math.min(1, v / 62) * 900, t, 0.3);
+        // Separate acceleration airflow from regular wind with the existing filter.
+        // Preserve the prior peak gain and the shared compressor/voice ducking.
+        const breeze = Math.pow(Math.min(1, v / 64), 1.8);
+        const boostAir = turbo ? clamp01((speed-20)/100) : 0;
+        wind.targetGain = Math.min(.083, .083*(breeze + .055*boostAir));
+        wind.targetCutoff = 300 + Math.min(1, v / 62) * 900 + 230*boostAir;
+        wind.gain.gain.setTargetAtTime(wind.targetGain, t, 0.22);
+        wind.lp.frequency.setTargetAtTime(wind.targetCutoff, t, 0.25);
     }
 
     function setSkid(amount) {

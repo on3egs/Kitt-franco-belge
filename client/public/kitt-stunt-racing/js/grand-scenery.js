@@ -9,12 +9,12 @@ window.RacerWorld=(()=>{
     }
     function roadsidePart(data,turn,steep,level){
         // Spa: dull galvanized steel and ochre aggregate. Monaco: bright Armco on pale concrete.
-        const finish=level===1?[0x706f63,0x777e81,0xaab4b6,0x4a5357,0xf5c776]:
-            level===2?[0xb3a99a,0x9caab5,0xe3e9ee,0x627889,0xffcc63]:
-            [0x69767e,0x82919b,0xd1d8da,0x4c6069,0xf5c776];
+        const finish=level===1?[0x757165,0x7d858b,0xb4bbb9,0x49515a,0xffd186]:
+            level===2?[0xb6aea1,0x9daeb7,0xe6e9e7,0x5c6e7c,0xffd184]:
+            [0x6a767f,0x85969d,0xcbd6d6,0x485c68,0xffce84];
         const {width,height,length,accent}=data, T=THREE;
         const p=[],colors=[],idx=[],spans={},tint=new T.Color(),deck=height*.5,edge=width*.5;
-        const shades=[.96,.79,1,.63,.87,.82];
+        const shades=[.93,.74,1,.60,.83,.76];
         function prism(x,y,z,w,h,d,c){
             const l=x-w*.5,r=x+w*.5,b=y-h*.5,t=y+h*.5,f=z+d*.5,k=z-d*.5;
             const face=[
@@ -160,7 +160,7 @@ window.RacerWorld=(()=>{
                     x.fillStyle='#4b5957';x.fillRect(a-3,y,2,12);x.fillRect(a+16,y,2,12);
                     x.fillStyle='#313038';x.fillRect(a-4,y+11,23,5);x.fillRect(a+7,y,2,10);
                     for(let r=0;r<23;r+=3){x.fillStyle='#adb0a7';x.fillRect(a-4+r,y+11,1,4);}
-                    x.fillStyle='#cfb38b';x.fillRect(a-5,y+16,25,1.5);
+                    x.fillStyle='#cfb38b';x.fillRect(a-5,y+16,25,1.5);x.fillStyle='#63595060';x.fillRect(a-5,y+17.5,25,.75);
                 }
             }
         }else{
@@ -175,7 +175,7 @@ window.RacerWorld=(()=>{
                     pane.addColorStop(0,warm?'#ffffce6b':'#d6ecfc5a');pane.addColorStop(.52,'#d9f7fe16');pane.addColorStop(1,'#11182293');
                     x.fillStyle=pane;x.fillRect(a,y+3,12,12);
                     x.fillStyle='#101925b0';x.fillRect(a+5,y+3,1.6,12);x.fillRect(a,y+10,12,.8);
-                    x.fillStyle='#b9ccdf75';x.fillRect(a,y+3,12,.75);
+                    x.fillStyle='#b9ccdf96';x.fillRect(a,y+3,12,.75);
                     x.fillStyle='#9daab456';x.fillRect(a-3,y+17,19,1);
                     if(warm && rng()>.48){
                         x.fillStyle='#503e3855';x.fillRect(a+1,y+12,4,3);

@@ -818,6 +818,17 @@ function shared() {
     const wear=rg.createLinearGradient(0,0,256,0);
     [[0,'#0000'],[.31,'#0000'],[.35,'#05080b27'],[.39,'#0000'],[.62,'#0000'],[.66,'#05080b27'],[.7,'#0000'],[1,'#0000']].forEach(([p,c])=>wear.addColorStop(p,c));
     rg.fillStyle=wear;rg.fillRect(0,0,256,512);
+    // Fine longitudinal sealant repairs, aggregate variation and worn racing lanes.
+    // These are pixels in the existing texture: no additional draw call or physics.
+    rg.lineWidth=.85;
+    for(const [x,y,dx] of [[48,17,3],[95,92,-2],[177,274,4],[207,390,-3]]){
+        rg.strokeStyle='#1a20265c';rg.beginPath();rg.moveTo(x,y);
+        rg.lineTo(x+dx,y+13);rg.lineTo(x+dx-1,y+28);rg.lineTo(x+dx+2,y+41);rg.stroke();
+        rg.strokeStyle='#87918d24';rg.beginPath();rg.moveTo(x+1,y);rg.lineTo(x+dx+1,y+13);rg.lineTo(x+dx,y+28);rg.stroke();
+    }
+    const laneWear=rg.createLinearGradient(0,0,256,0);
+    [[0,'#0000'],[.19,'#0000'],[.22,'#171c2250'],[.26,'#0000'],[.73,'#0000'],[.77,'#171c2250'],[.81,'#0000'],[1,'#0000']].forEach(([p,c])=>laneWear.addColorStop(p,c));
+    rg.fillStyle=laneWear;rg.fillRect(0,0,256,512);
     // Warm white edge lines are wider than an aliased screen-space line.
     // Pale continuous edges and a single segmented center line read at high speed.
     rg.fillStyle='#252a31';rg.fillRect(0,0,13,512);rg.fillRect(243,0,13,512);
@@ -833,7 +844,7 @@ function shared() {
         const y = i * 64;
         rg.fillStyle = i % 2 ? '#ad4241' : '#cbbfac';
         rg.fillRect(2,y+1,9,62);rg.fillRect(245,y+1,9,62);
-        rg.fillStyle = i % 2 ? '#ff8b6a58' : '#fff4d05c';
+        rg.fillStyle = i % 2 ? '#ff8b6a78' : '#fff4d085';
         rg.fillRect(10,y+1,1,62);rg.fillRect(245,y+1,1,62);
     }
     // A wide amber line stays readable through distant bends; shoulder paint stays neutral.
@@ -2482,29 +2493,11 @@ function buildRoadPiece(cx, cy, cz, yaw, len, dy, supports = true, bank = 0, ove
         lvlAddBody(wallBody);
     }
 
-    // Supports visuels si la section est en l'air
-    if (cy > 1 && supports) {
-        const pillarMat = s.grandSupportMat ||= new THREE.MeshStandardMaterial({color:0x465269,roughness:.7});
-        pillarMat.userData.shared=true;
-        const count = Math.max(2, Math.floor(segLen / 10));
-        const f = { x: Math.sin(yaw), z: Math.cos(yaw) };
-        for (let i = 0; i < count; i++) {
-            const t = i / (count - 1);
-            const px = cx - f.x * segLen * (t - 0.5);
-            const pz = cz - f.z * segLen * (t - 0.5);
-            const py = cy - dy * (t - 0.5);
-            const h = py + 2;
-            if (h < 1) continue;
-            const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.6, h, 0.6), pillarMat);
-            pillar.position.set(px + Math.cos(yaw) * (CONFIG.trackWidth / 2 - 0.5), -2 + h / 2, pz - Math.sin(yaw) * (CONFIG.trackWidth / 2 - 0.5));
-            pillar.castShadow = true;
-            group.add(pillar);
-            const pillar2 = new THREE.Mesh(new THREE.BoxGeometry(0.6, h, 0.6), pillarMat);
-            pillar2.position.set(px - Math.cos(yaw) * (CONFIG.trackWidth / 2 - 0.5), -2 + h / 2, pz + Math.sin(yaw) * (CONFIG.trackWidth / 2 - 0.5));
-            pillar2.castShadow = true;
-            group.add(pillar2);
-        }
-    }
+    // The safe world-space supports are batched by RacerWorld.decorate().
+    // Do not also attach world-space pillars to this transformed deck group:
+    // that applied the segment transform twice, producing floating concrete
+    // columns in unrelated lanes (including Spa's start grid).
+    // Physical deck and crash rail bodies above are deliberately unchanged.
 }
 
 // Monaco's tunnel is original batched scenery aligned to the deck, no collision body.
@@ -5816,8 +5809,10 @@ function updateChaseCamera(dt) {
     const orbit = chaseRig.orbit;
     const pos = carMesh.position;
     const compactLandscape = chaseLandscapeQuery.matches;
-    const angle = Math.PI - orbit * 2.47;
-    const dist = 8.7 - 2.0 * reveal;
+    const angle = Math.PI - orbit * 2.47; // front three-quarter on reverse, preserving the original chase rig
+    // Add a gentle high-speed lead rather than sudden shifts during turbo.
+    const speedLead = Math.min(1,Math.max(0,(displayedSpeed-105)/130))*(1-orbit);
+    const dist = 8.7 - 2.0 * reveal + speedLead*.65;
     const targetPos = chaseRig.target.copy(pos).addScaledVector(fwd, Math.cos(angle)*dist);
     if (orbit > .001) {
         chaseRig.right.set(1,0,0).applyQuaternion(carMesh.quaternion);
@@ -5844,7 +5839,7 @@ function updateChaseCamera(dt) {
 
     // Look past the car in the direction of travel so following the track
     // remains possible in both directions. Launch, loop and roll use car up.
-    const aimForward = 4.8*(1-orbit) - 2.55*orbit*chaseRig.reverseMix;
+    const aimForward = (4.8 + speedLead*1.35)*(1-orbit) - 2.55*orbit*chaseRig.reverseMix;
     const lookAt = chaseRig.look.copy(pos).addScaledVector(fwd, aimForward);
     lookAt.y += (compactLandscape ? .58 : 1.05)*(1-orbit) + .38*orbit;
     camera.up.lerp(carUp, Math.min(1,dt*4)).normalize();

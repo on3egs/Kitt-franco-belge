@@ -410,3 +410,199 @@ body:has(#main-menu:not(.hidden),#driver-select:not(.hidden)) #btn-home{display:
  margin:8px 0 7px;padding:5px 8px;justify-content:flex-start;
  color:#efe3d5;text-shadow:none;background:#1a222e;border:1px solid #48596d;border-radius:4px;
 }
+
+/* V11 NIGHT RUN / visual-only Sentinel candidate.
+   All asset URLs, markup, physics, and input hitboxes come from V10. */
+:root{--run-ink:#040b13;--run-panel:#0d1b29;--run-line:#466477;--run-cyan:#9ce9f4;--run-amber:#ffd18d;--run-hot:#ff6e52}
+#main-menu>.menu-box,#driver-select .driver-select-shell{
+  background:linear-gradient(147deg,#111e2a 0,#091420 37%,#101a25);
+  border:1px solid var(--run-line);box-shadow:0 12px 40px #020711aa;
+  border-radius:8px;
+}
+#main-menu .arcade-hero{
+  position:relative;isolation:isolate;
+  background:radial-gradient(ellipse at 73% 80%,#ffc26b42 0%,transparent 42%),
+    linear-gradient(172deg,transparent 58%,#25313d 58.2%,#14202b 66%,#080d13 80%),
+    linear-gradient(124deg,#101d2b 18%,#203845 58%,#1d222b 100%);
+  border:1px solid #728795;border-left:4px solid var(--run-hot);
+  box-shadow:inset 0 -3px 0 #d18a502d;
+}
+#main-menu .arcade-hero::before{
+  inset:0;opacity:.72;
+  background:repeating-linear-gradient(90deg,transparent 0 22px,#91d0de20 23px,transparent 24px),
+    linear-gradient(135deg,#0b172b80,transparent 62%);
+  mask-image:linear-gradient(180deg,#000 0,transparent 65%);
+}
+#main-menu .arcade-hero::after{
+  content:"NIGHT RUN // V11";position:absolute;z-index:2;inset:8px 9px auto auto;width:max-content;height:auto;
+  pointer-events:none;color:#edfaff;background:#071723d9;border:1px solid #689da8;
+  letter-spacing:.12em;font:850 9px/1.35 ui-monospace,monospace;padding:4px 7px;border-radius:3px;
+}
+#main-menu .arcade-hero h1{color:#f4faff;text-shadow:0 2px 6px #030913}
+#main-menu .arcade-hero h1 em{color:var(--run-amber);text-shadow:0 2px 7px #2b0d02}
+#main-menu .arcade-hero .subtitle{color:#d8eaf2}
+#main-menu .arcade-kicker span{background:var(--run-cyan);box-shadow:0 0 10px #9ce9f44f}
+#main-menu .arcade-section-head{border-color:#7392a15c}
+#main-menu .course-view-switch{border-color:#577184;background:#0b141f}
+#main-menu .course-view-switch button[aria-pressed=true]{color:#10202a;background:var(--run-cyan);border-color:#d6fbff}
+#main-menu #grand-course-grid>.course-choice{
+  position:relative;border-radius:5px;border-color:#536f81;border-top-color:var(--course-accent,#ffd18d);
+  background:linear-gradient(150deg,#26394a,#142432 61%,#12202d);
+  box-shadow:inset 0 1px 0 #cfedff25,0 3px 6px #02071146;
+}
+#main-menu #grand-course-grid[data-view=liste]>.course-choice{border-left-color:var(--course-accent,#ffd18d);border-top-color:#536f81}
+#main-menu #grand-course-grid>.course-choice:is(:hover,:focus-visible){
+  background:linear-gradient(150deg,#375161,#243d4f 64%,#1c3445);
+  border-color:#a2e3eb;border-top-color:var(--course-accent,#ffd18d);
+}
+#main-menu .course-map{
+ background:repeating-linear-gradient(0deg,#91c8d622 0 1px,transparent 1px 13px),
+   repeating-linear-gradient(90deg,#91c8d622 0 1px,transparent 1px 13px),
+   radial-gradient(ellipse,#203d50 0,#0b1926 85%);
+ border-color:#5a7b8d;border-radius:4px;
+}
+#main-menu .course-number{color:#e1f3fc}
+#main-menu .course-code{color:#ffd994}
+#main-menu .course-distance{color:#ffdcaa}
+#main-menu .course-gates{color:#def6fb}
+#main-menu .game-portal,.arcade-tools .menu-btn{border-color:#7498ad}
+#driver-select .driver-select-header{
+ background:linear-gradient(100deg,#114059,#152e41 65%,transparent);
+ border-left:3px solid #8ccfdf;
+}
+#driver-select .driver-kicker{color:#a6e9f4}
+#driver-select .driver-car-stage{
+ background:radial-gradient(ellipse at 50% 87%,#f0aa5850 0,transparent 57%),
+   repeating-linear-gradient(90deg,transparent 0 21px,#accfd629 22px,transparent 23px),
+   linear-gradient(180deg,#0d1826 29%,#1a2e3f 64%,#45596a);
+ border-color:#8ba8b5;
+}
+#driver-select .driver-card.selected,#driver-select .driver-ready{
+ border-color:var(--run-amber);background:#33302c;color:#fff4db;
+}
+#driver-select .driver-card-selected{background:var(--run-amber);color:#2c1e0e}
+#driver-select .driver-filter-row button[aria-pressed=true]{color:#10202a;background:var(--run-cyan);border-color:#d6fbff}
+
+#hud .hud-panel{
+ background:linear-gradient(155deg,#152b3af7,#07121cf2 64%,#0a161ff2);
+ border-color:#759aab;border-top-color:#9fe0e7;border-radius:6px;
+ box-shadow:0 3px 8px #000b,inset 0 1px 0 #c0e8f525;
+ backdrop-filter:none;
+}
+#hud .hud-label,#hud .hud-unit{color:#c2e9f0;text-shadow:0 1px 3px #000}
+#hud .hud-value,#hud #speed-value{
+ color:#ffdf9d;font-variant-numeric:tabular-nums;text-shadow:0 2px 5px #000,0 0 7px #ffba773f;
+}
+#hud :is(#checkpoint-info,#position-value){color:#c6f7ff;text-shadow:0 2px 5px #000}
+#hud .hud-time{
+ background:linear-gradient(180deg,#182c39f5,#0b1721f5);border-color:#80abbc;color:#e5faff;
+ border-radius:5px;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000;
+ box-shadow:0 3px 6px #020608b0,inset 0 1px 0 #c5f6ff44;
+}
+#hud .race-lap-segments i.active{background:#ffcb83;box-shadow:none}
+#hud .driver-hud-badge{border-color:#729aab;background:#102735ee}
+#hud #mobile-turbo-bar{border-color:#8ebacb;background:#0b1c29}
+#hud #turbo-fill{
+ background:repeating-linear-gradient(90deg,transparent 0 12px,#4c421e8c 12px 14px),
+   linear-gradient(90deg,#58dce5,#ffe496 79%,#ffaa62);
+ box-shadow:0 0 8px #c7efa355;
+}
+#hud :is(#spm-toggle,#fire-toggle),#btn-race-pause{
+ border-color:#7996a7;background:#132b3bde;color:#e0f9ff;
+}
+#hud .hud-message{background:#0b1c2cf5;border-color:#8fbdc9;color:#eff8ff;text-shadow:0 1px 2px #000}
+#countdown{
+ font-size:clamp(54px,13vw,132px);line-height:1;min-width:1.04em;
+ padding:.1em .18em .09em;border:1px solid #ffe3a2;border-top:4px solid #ff9960;
+ border-radius:6px;background:#0a1926f2;color:#ffdb98;text-align:center;
+ text-shadow:0 3px 7px #000,0 0 20px #ffa34c54;
+ box-shadow:0 8px 26px #050b12bb,0 0 0 4px #0f1822b3;
+}
+#countdown.go{
+ color:#c2faff;border-color:#b1ebf3;border-top-color:#69e8ec;
+ text-shadow:0 3px 7px #000,0 0 18px #65e9ef49;
+}
+#spm-cinematic{
+ border-color:#94c8d5;background:#0c1e2cf5;box-shadow:0 5px 16px #02070caa;
+}
+#spm-cinematic span{color:#ffd193}
+#spm-cinematic b{color:#d4edf3}
+#screen-vignette{background:radial-gradient(ellipse at center,transparent 56%,#040c1942 100%)}
+#speed-lines.turbo{
+ background:linear-gradient(111deg,#ff9b4e40 0%,transparent 28%),
+   linear-gradient(249deg,#82eaff40 0%,transparent 28%),
+   radial-gradient(ellipse at center,transparent 60%,#ffb35a45 100%);
+}
+#game-canvas.turbo-chromatic{filter:none}
+:is(#pause-menu,#results-screen)>.menu-box{
+ border-color:#86bdcb;border-top:4px solid #ffd490;
+ background:linear-gradient(145deg,#17364a,#0c1722 69%);border-radius:8px;
+}
+:is(#pause-menu,#results-screen)>.menu-box h1{color:#fdf5db;border-bottom-color:#5c8396}
+#results-screen .results-time{background:#071521;color:#ffdf9d;border-color:#7caec0;border-left-color:#ffd490}
+#results-screen .results-line:not(:empty){border-color:#608096;color:#daeff6}
+
+@media(max-width:600px){
+ #main-menu .arcade-hero::after{font-size:7px;top:5px;right:5px;padding:2px 4px}
+ #main-menu .arcade-hero .arcade-hero-copy{padding-top:10px}
+ #countdown{top:39%}
+}
+@media (hover:none) and (pointer:coarse),(max-width:700px){
+ #mobile-race-controls :is(.mobile-steer-left,.mobile-steer-right){
+  background:linear-gradient(150deg,#285369,#0a1a29)!important;border-color:#a7dce5!important;color:#e4fbff!important;
+ }
+ #mobile-race-controls .mobile-accelerate{
+  background:linear-gradient(150deg,#664514,#201406)!important;border-color:#ffdc93!important;color:#fff3c9!important;
+ }
+ #mobile-race-controls .mobile-brake{
+  background:linear-gradient(150deg,#5b2725,#210f12)!important;border-color:#fd9c83!important;color:#ffded2!important;
+ }
+ #mobile-race-controls :is(.mobile-drive-btn:active,.mobile-drive-btn.pressed){
+  box-shadow:inset 0 0 0 2px #fff3,0 0 9px #fff2!important;
+ }
+}
+@media (prefers-reduced-motion:reduce){
+ #countdown,#countdown.go,#spm-cinematic{animation:none}
+ #speed-lines{transition:none}
+}
+
+
+/* V12 APEX / garage and race presentation. No new layout or hit targets. */
+#main-menu .arcade-hero::after{content:"APEX // V12";color:#ecfff7;background:#061a21e6;border-color:#509e9e}
+#main-menu .arcade-hero{
+ background:radial-gradient(ellipse at 74% 77%,#ffb35a45 0%,transparent 42%),
+ linear-gradient(168deg,transparent 58%,#354554 58.2%,#14232e 69%,#080d13 80%),
+ linear-gradient(118deg,#080e18 12%,#1d3344 65%,#26323c);
+ box-shadow:inset 0 -3px 0 #f0ad5b42,0 6px 12px #0205086b
+}
+#main-menu .arcade-hero h1 em{color:#ffe0ad;text-shadow:0 2px 6px #160b05}
+#main-menu .course-map{background:
+ repeating-linear-gradient(0deg,#91c8d622 0 1px,transparent 1px 13px),
+ repeating-linear-gradient(90deg,#91c8d622 0 1px,transparent 1px 13px),
+ radial-gradient(ellipse at 50% 40%,#234b5c 0,#091a26 93%);
+ box-shadow:inset 0 0 0 1px #bde8ed13}
+#main-menu #grand-course-grid>.course-choice{
+ background:linear-gradient(154deg,#2c4050,#162b38 50%,#101c29 96%);
+ box-shadow:inset 0 1px 0 #e0f3ff26,0 4px 8px #02071159
+}
+#main-menu #grand-course-grid>.course-choice:is(:hover,:focus-visible){
+ background:linear-gradient(154deg,#3b5667,#214052 60%,#132a3a);
+ outline:2px solid #c0f7ff;outline-offset:1px
+}
+#driver-select .driver-car-stage{
+ background:radial-gradient(ellipse at 50% 79%,#f0aa5870 0,transparent 52%),
+ repeating-linear-gradient(90deg,transparent 0 21px,#accfd629 22px,transparent 23px),
+ linear-gradient(180deg,#09121e 22%,#21384b 65%,#647483)
+}
+#driver-select .driver-card:focus-visible,
+#driver-select :is(#driver-start,#driver-back):focus-visible,
+#main-menu button:focus-visible{outline:2px solid #eafcff;outline-offset:2px}
+#driver-select .driver-card.selected{box-shadow:inset 0 0 0 1px #ffe2aa}
+#hud .hud-panel{border-color:#729ca8;border-top-color:#b6eaff;box-shadow:0 3px 8px #000b,inset 0 2px 0 #eefaff25}
+#hud #speed-value{letter-spacing:.04em}
+#hud .hud-time{border-top-color:#c4f7ff}
+#hud #turbo-fill{background:repeating-linear-gradient(90deg,transparent 0 11px,#17333e8c 11px 13px),linear-gradient(90deg,#5addd1,#fff0aa 72%,#fc9e63)}
+#hud .hud-label{letter-spacing:.065em}
+@media (max-width:700px){#hud .hud-panel{background:linear-gradient(155deg,#102635ed,#07121ce8)}
+ #main-menu .course-map{box-shadow:none}}
+@media (prefers-reduced-motion:reduce){#main-menu .course-choice{transition:none}}
