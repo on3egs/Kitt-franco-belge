@@ -266,6 +266,12 @@ window.RacerWorld=(()=>{
             }
             x.lineTo(w,h);x.closePath();x.fill();
         }
+        // Fine horizon haze and a dusk afterglow, baked into the existing map.
+        if(kind!=='orbit'){
+            const afterglow=x.createLinearGradient(0,h*.42,0,h*.70);
+            afterglow.addColorStop(0,'#0000');afterglow.addColorStop(.48,night?'#9bb2d51e':'#f6c4a02e');afterglow.addColorStop(1,'#0000');
+            x.fillStyle=afterglow;x.fillRect(0,h*.42,w,h*.28);
+        }
         const mist=x.createLinearGradient(0,h*.44,0,h*.68);
         mist.addColorStop(0,'#0000');mist.addColorStop(.45,'#d7c6ba28');mist.addColorStop(1,'#0000');
         x.fillStyle=mist;x.fillRect(0,h*.44,w,h*.24);

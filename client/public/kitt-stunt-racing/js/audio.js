@@ -359,7 +359,8 @@ window.KA = (function () {
         arcadeExplosion: () => {
             tone(112,.42,'sine',.16,0,37);
             noiseHit(.46,850,.14,'lowpass',.005,125);
-            tone(1360,.52,'sine',.055,.07,170);
+            tone(1210,.42,'sine',.048,.09,175);
+            noiseHit(.20,2350,.036,'bandpass',.04,420);
         },
         karrProximity: () => { tone(487,.105,'triangle',.071); tone(728,.14,'sine',.068,.12); },
         collision: (i) => {

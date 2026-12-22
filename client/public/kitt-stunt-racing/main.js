@@ -125,6 +125,7 @@ let karrShootTimer = 0;
 let karrHitProtectionUntil = 0;
 let playerShootTimer = 0;
 let projectiles = [];
+const arcadeRayPool={player:[],karr:[]};let arcadeRayResources=null;
 // Trafic de course léger : voitures cinématiques sur la géométrie de piste,
 // avec collisions vérifiées contre le joueur (aucun corps Cannon additionnel).
 let raceTraffic = [];
@@ -873,6 +874,19 @@ function shared() {
     const rubber=rg.createLinearGradient(0,0,256,0);
     [[0,'#0000'],[.27,'#0000'],[.30,'#06101a37'],[.34,'#0000'],[.68,'#0000'],[.71,'#06101a33'],[.75,'#0000'],[1,'#0000']].forEach(([n,c])=>rubber.addColorStop(n,c));
     rg.fillStyle=rubber;rg.fillRect(0,0,256,512);
+    // Fine paint chips and shoulder sediment: baked texture only, no additional draws.
+    for(let i=0;i<190;i++){
+        const side=grit()<.5?13:237,y=grit()*512,x=side+Math.floor(grit()*6);
+        rg.fillStyle=i%3?'#5c666b43':'#232b315b';rg.fillRect(x,y,1,1+grit()*2);
+    }
+    for(let start=14;start<512;start+=256){
+        rg.fillStyle='#4b55554f';
+        for(let i=0;i<26;i++)rg.fillRect(125+Math.floor(grit()*6),start+grit()*146,1,1);
+    }
+    for(let i=0;i<120;i++){
+        const x=grit()<.5?19+grit()*7:229+grit()*7,y=grit()*512;
+        rg.fillStyle=i%2?'#a493782b':'#10172251';rg.fillRect(x,y,1,1);
+    }
     const roadTex = new THREE.CanvasTexture(rc);
     roadTex.wrapT = THREE.RepeatWrapping;
     roadTex.encoding=THREE.sRGBEncoding;
@@ -3451,11 +3465,18 @@ function advanceKarr(distance) {
 
 function spawnCombatProjectile(owner, origin, direction) {
     // Stylised arcade streak: two tapered-looking luminous strips, no sphere.
-    const color=owner==='player'?0xff2548:0xffb000;
-    const mesh=new THREE.Group(), length=3.1;
-    const core=new THREE.Mesh(new THREE.BoxGeometry(.045,.045,length),new THREE.MeshBasicMaterial({color:0xfff4db}));
-    const glow=new THREE.Mesh(new THREE.BoxGeometry(.16,.16,length),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.58,depthWrite:false,blending:THREE.AdditiveBlending}));
-    mesh.add(core,glow);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),direction);
+    // Reuse a bounded pool of visual rays; four materials/geometries shared across shots.
+    const length=3.1;
+    if(!arcadeRayResources)arcadeRayResources={
+        core:new THREE.BoxGeometry(.045,.045,length),
+        glow:new THREE.BoxGeometry(.16,.16,length),
+        white:new THREE.MeshBasicMaterial({color:0xfff4db}),
+        tones:Object.fromEntries([['player',0xff2548],['karr',0xffb000]].map(([k,color])=>[k,new THREE.MeshBasicMaterial({color,transparent:true,opacity:.58,depthWrite:false,blending:THREE.AdditiveBlending})]))
+    };
+    const r=arcadeRayResources;
+    let mesh=arcadeRayPool[owner].pop();
+    if(!mesh){mesh=new THREE.Group();mesh.add(new THREE.Mesh(r.core,r.white),new THREE.Mesh(r.glow,r.tones[owner]));}
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),direction);
     mesh.position.copy(origin);
     scene.add(mesh);
     projectiles.push({ owner, mesh, direction: direction.clone().normalize(), age: 0 });
@@ -3483,7 +3504,7 @@ function removeProjectile(index) {
     const p = projectiles[index];
     if (!p) return;
     scene.remove(p.mesh);
-    p.mesh.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});
+    if(arcadeRayPool[p.owner].length<16)arcadeRayPool[p.owner].push(p.mesh);
     projectiles.splice(index, 1);
 }
 

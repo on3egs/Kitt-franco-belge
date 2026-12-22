@@ -2,7 +2,7 @@
 'use strict';
 // Atelier 82, carrosserie KITT/KARR adaptée au châssis de Stunt Racing.
 // X transversal, Y vertical, nez vers +Z. Les roues restent pilotées par Cannon.
-const sharedTread=new WeakMap();
+const sharedTread=new WeakMap(),sharedSidewall=new WeakMap();
 function treadMap(T){
  let texture=sharedTread.get(T);
  if(texture)return texture;
@@ -34,7 +34,7 @@ function treadMap(T){
  }
  sipes('#b7b7ba',2.3,1);sipes('#282b2d',2.4,0);
  for(let i=0;i<48;i++){const u=i*1024/48;x.fillStyle='#414345';x.fillRect(u,11,2,17);x.fillRect(u+8,100,2,17);x.fillStyle='#c2c2c3';x.fillRect(u+2,11,1,17);x.fillRect(u+10,100,1,17);}
- texture=new T.CanvasTexture(c);texture.encoding=T.sRGBEncoding;texture.wrapS=T.RepeatWrapping;
+ texture=new T.CanvasTexture(c);texture.encoding=T.sRGBEncoding;texture.wrapS=T.RepeatWrapping;texture.userData={...(texture.userData||{}),shared:true};
  sharedTread.set(T,texture);return texture;
 }
 root.StuntTransAm = function(T, compact, mobile, karr=false){
@@ -95,17 +95,20 @@ root.StuntTransAm = function(T, compact, mobile, karr=false){
   [1.78,.949,.788,.761],[2.05,.921,.693,.674],[2.24,.885,.606,.611],[2.39,.828,.531,.564]
  ];
  const w=z=>interp(stations,z,1),shoulder=z=>interp(stations,z,2),deck=z=>interp(stations,z,3);
+ let wallMap=sharedSidewall.get(T);
+ if(!wallMap){
  const sidewall=document.createElement('canvas');sidewall.width=sidewall.height=512;
  const lettering=sidewall.getContext('2d');lettering.translate(256,256);lettering.textAlign='center';lettering.font='italic bold 26px sans-serif';lettering.fillStyle='#eadfc8';
  for(const [str,start] of [['GOODYEAR',-.72],['EAGLE   GT',2.32]]){
   [...str].forEach((ch,i)=>{lettering.save();lettering.rotate(start+.094*(i-str.length/2));lettering.fillText(ch,0,-205);lettering.restore()})
  }
- const wallMap=new T.CanvasTexture(sidewall);wallMap.encoding=T.sRGBEncoding;
+ wallMap=new T.CanvasTexture(sidewall);wallMap.encoding=T.sRGBEncoding;wallMap.userData={...(wallMap.userData||{}),shared:true};sharedSidewall.set(T,wallMap);
+ }
  const letters=new T.MeshBasicMaterial({map:wallMap,alphaTest:.38,toneMapped:false});
  const wheels=[-1.36,1.36],R=.355,A=.409;
  const cast=paint(0x86867f,.60,.46),lipMetal=paint(0xe4e1d7,.23,.62);
- const finMetal=paint(0xd4d0c3,.29,.49),cavityMetal=paint(0x232627,.76,.19);
- const aeroCap=paint(0x050607,.17,.36),capBevel=paint(0x272d33,.28,.48);
+ const finMetal=paint(0xe4ded0,.26,.56),cavityMetal=paint(0x191d20,.78,.17);
+ const aeroCap=paint(0x07080a,.20,.43),capBevel=paint(0x30363c,.26,.52);
  cast.envMapIntensity=.48;lipMetal.envMapIntensity=.66;finMetal.envMapIntensity=.60;
  aeroCap.envMapIntensity=.42;capBevel.envMapIntensity=.52;
  // Preserve contrast in night circuits even where the environment map is faint.
@@ -288,6 +291,10 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
  for(let i=0;i<5;i++)box(G,i%2?satinLight:trim,-.29+i*.029,.89,.26,.014,.013,.008);
  const screen=document.createElement('canvas');screen.width=mobile?512:768;screen.height=mobile?128:192;
  const ctx=screen.getContext('2d'),texture=new T.CanvasTexture(screen);ctx.scale(screen.width/512,screen.height/128);
+ const numbers=[[0,1,2,3,4,5],[1,2],[0,1,6,4,3],[0,1,2,3,6],[5,6,1,2],[0,5,6,2,3],[0,5,4,3,2,6],[0,1,2],[0,1,2,3,4,5,6],[0,1,2,3,5,6]];
+ const segments=[[5,0,20,4],[25,4,4,17],[25,24,4,17],[5,41,20,4],[1,24,4,17],[1,4,4,17],[5,21,20,4]];
+ const crt=ctx.createLinearGradient(0,15,0,107);
+ crt.addColorStop(0,karr?'#302517':'#153839');crt.addColorStop(.58,karr?'#15170e':'#112b2a');crt.addColorStop(1,'#0a1111');
  texture.encoding=T.sRGBEncoding;texture.generateMipmaps=false;texture.minFilter=T.LinearFilter;
  const display=add(G,new T.PlaneGeometry(1.27,.138),new T.MeshBasicMaterial({map:texture,toneMapped:false}),0,.959,.296);
  display.rotation.y=pi;
@@ -311,16 +318,13 @@ return [s*(sx(y,z)+(.001+v**9)*(sx(h,z)-sx(surface(sx(h,z),z),z))),y,z]});
   panel(8,10,193,108);panel(212,10,125,108);panel(350,10,154,108);
   ctx.font='bold 11px monospace';ctx.textAlign='left';ctx.fillStyle='#d9c7a6';ctx.fillText('SPEED / KMH',19,31);
   // Seven-segment instrument, single small canvas; no extra mesh.
-  const numbers=[[0,1,2,3,4,5],[1,2],[0,1,6,4,3],[0,1,2,3,6],[5,6,1,2],[0,5,6,2,3],[0,5,4,3,2,6],[0,1,2],[0,1,2,3,4,5,6],[0,1,2,3,5,6]];
-  const segments=[[5,0,20,4],[25,4,4,17],[25,24,4,17],[5,41,20,4],[1,24,4,17],[1,4,4,17],[5,21,20,4]];
   String(speed).padStart(3,'0').slice(-3).split('').forEach((digit,i)=>{for(let s=0;s<7;s++){ctx.fillStyle=numbers[+digit].includes(s)?accent:'#3c2422';const [x,y,w,h]=segments[s];ctx.fillRect(20+i*43+x,35+y,w,h)}});
-  ctx.fillStyle='#a1aca4';ctx.font='bold 8px monospace';ctx.fillText('DIGITAL SPEED',151,54);
+  ctx.fillStyle='#b9bcae';ctx.font='bold 8px monospace';ctx.fillText('KM/H',155,54);
+  ctx.fillStyle=accent;ctx.fillRect(158,64,28,2);
   for(let i=0;i<20;i++){
    ctx.fillStyle=i*14>speed?dim:i<12?'#ffc472':i<17?'#ff892e':'#ff5136';
    ctx.fillRect(20+i*8,90,5,12);
   }
-  const crt=ctx.createLinearGradient(0,15,0,107);
-  crt.addColorStop(0,karr?'#302517':'#153839');crt.addColorStop(.58,karr?'#15170e':'#112b2a');crt.addColorStop(1,'#0a1111');
   ctx.fillStyle=crt;ctx.fillRect(218,18,112,89);
   ctx.fillStyle=karr?'#a87d482a':'#58ad9034';
   for(let y=21;y<107;y+=4)ctx.fillRect(219,y,110,1);

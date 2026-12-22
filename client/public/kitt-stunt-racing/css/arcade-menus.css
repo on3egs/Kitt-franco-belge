@@ -719,4 +719,12 @@ body.race-mobile-controls :is(#btn-home,#btn-race-pause,#btn-race-fullscreen-exi
  #btn-home{top:max(5px,env(safe-area-inset-top));right:max(4px,env(safe-area-inset-right))}
  #btn-race-pause{top:max(6px,env(safe-area-inset-top));right:calc(max(4px,env(safe-area-inset-right)) + 54px)!important}
 }
-#main-menu .arcade-hero::after{content:"DUEL CINÉMA // V16"}
+#main-menu .arcade-hero::after{content:"GRAND PRIX // V17"}
+/* Final contrast pass; no changes to hitboxes or mobile layout. */
+#main-menu #grand-course-grid>.course-choice{background:linear-gradient(156deg,#294253,#172839 58%,#0d1925);border-top-color:#e4c792}
+#main-menu #grand-course-grid>.course-choice .course-map{background-color:#0a1a2a;border-color:#96b9c9}
+#main-menu #grand-course-grid>.course-choice:is(:hover,:focus-visible){background:linear-gradient(156deg,#365565,#1c3446 65%,#102334);border-top-color:var(--course-accent,#ffd6a2)}
+#driver-select .driver-car-stage{background:radial-gradient(ellipse at 63% 73%,#f0d7b456,transparent 58%),linear-gradient(170deg,#091521 12%,#253a49 62%,#526570)}
+#driver-select .driver-card.selected{border-color:#f8cc94;box-shadow:inset 0 0 0 1px #e6ad7059}
+#driver-select .driver-ready strong{color:#fff2dc}
+:is(#pause-menu,#results-screen)>.menu-box{border-top-color:#ecbb82;background:linear-gradient(170deg,#202c3b,#141e2a 64%)}
