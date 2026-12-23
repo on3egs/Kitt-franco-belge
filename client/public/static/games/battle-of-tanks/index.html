@@ -384,12 +384,28 @@
     {title:"CIBLE PRIORITAIRE",objective:"Détruis un char BASTION",kind:"bastion",target:1,reward:450},
     {title:"TENIR LE RELAIS",objective:"Survis à l’assaut pendant 30 s",kind:"survive",target:30,reward:350}
   ];
+    MISSIONS.push(
+    {title:"RECONNAISSANCE",objective:"Traverse les 3 balises cyan",kind:"survey",target:3,reward:600},
+    {title:"RECHERCHE ET SECOURS",objective:"Retrouve les quatre amis",kind:"rescue",target:4,reward:700}
+  );
   const SECTORS=[
     {name:"DÉSERT ROUGE",sky:[[0,"#153650"],[.26,"#676089"],[.58,"#db756c"],[.82,"#ffaf70"],[1,"#e49781"]],glow:"#ff9959",sun:"#fff1ba",ridges:["#a55e6e","#774d65","#483e59"],city:"#30364c",ground:[[0,"#967078"],[.12,"#695b67"],[.34,"#424559"],[1,"#222f43"]],grid:"#0c182d61",track:"#eab16ba8",center:"#ede0ba88"},
     {name:"RELAIS BORÉAL",sky:[[0,"#08263b"],[.28,"#23677a"],[.61,"#65a99e"],[.84,"#b8bd9d"],[1,"#738a88"]],glow:"#70f3df",sun:"#d6fff0",ridges:["#436b73","#315363","#20394d"],city:"#20394c",ground:[[0,"#647c83"],[.22,"#475e6c"],[.48,"#2a4154"],[1,"#132b40"]],grid:"#98e6df35",track:"#6de5d2ae",center:"#d5fff2a8"},
     {name:"ZONE VOLCANIQUE",sky:[[0,"#241e3c"],[.25,"#6f3b55"],[.58,"#da624c"],[.83,"#ff9b55"],[1,"#bf5e4d"]],glow:"#ff704a",sun:"#ffe0a6",ridges:["#8d4652","#5f344c","#38283f"],city:"#30273d",ground:[[0,"#815363"],[.18,"#5b3e50"],[.42,"#3e3348"],[1,"#1b2438"]],grid:"#f4b77a2c",track:"#ff9668a8",center:"#ffe0b0a8"}
   ];
   function currentSector(){return SECTORS[(stage-1)%SECTORS.length]}
+    // Scenic relief surrounds the playable arena. Geometry is bounded and cached.
+  const scenery=[
+    {x:-23,z:-47,w:9,d:8,h:4.7,kind:"station"},
+    {x:23,z:-47,w:8,d:6,h:6.2,kind:"station"},
+    {x:-53,z:-29,w:8,d:7,h:4.2,kind:"station"},
+    {x:53,z:27,w:8,d:7,h:5.0,kind:"station"},
+    {x:25,z:47,w:8,d:6,h:4.5,kind:"station"},
+    {x:-26,z:47,w:7,d:6,h:3.7,kind:"station"}
+  ];
+  const surveyPoints=[{x:0,z:-25},{x:25,z:0},{x:0,z:25},{x:-25,z:0}];
+  let surveyIndex=0;
+  let noiseBuffer=null;
   const GROUND_Y = 0;
   const HULL_Y = 0.58;
   const keys = Object.create(null);
@@ -665,7 +681,7 @@
     panorama=null;
     running = true; over = false; paused = false;
     score = 0; wave = 1; stage=1; kills = 0; time = 0; shake = 0; crewHitUntil=-1; showCrewFace("forward");
-    rescues=resetRescues();shieldUntil=0;stopThanks();missileAmmo=MISSILE_START_AMMO;superAmmo=0;missileCool=0;bonuses.length=0;missionProgress=0;missionElapsed=0;missionComplete=false;toastText="";beginMission();
+    rescues=resetRescues();shieldUntil=0;stopThanks();missileAmmo=MISSILE_START_AMMO;superAmmo=0;missileCool=0;bonuses.length=0;missionProgress=0;missionElapsed=0;missionComplete=false;surveyIndex=0;toastText="";beginMission();
     Object.assign(player, tank(0, 0, 0, pilot.paint, true), {trim:pilot.trim,variant:"pilot"});
     player.tread=0; player.travelSpeed=0;
     player.hp = PLAYER_ARMOR; player.maxHp = PLAYER_ARMOR;
@@ -706,7 +722,7 @@
   }
 
   function beginMission(){
-    mission=MISSIONS[(wave-1)%MISSIONS.length];missionProgress=0;missionElapsed=0;missionComplete=false;
+    mission=MISSIONS[(wave-1)%MISSIONS.length];missionProgress=0;missionElapsed=0;missionComplete=false;surveyIndex=0;
     panorama=null;
     toastText="MISSION LANCÉE";toastUntil=time+2.2;
   }
@@ -729,7 +745,10 @@
     audioCtx = new AC();
     masterGain = audioCtx.createGain();
     masterGain.gain.value = 0.22;
-    masterGain.connect(audioCtx.destination);
+    const limiter=audioCtx.createDynamicsCompressor();
+    limiter.threshold.value=-16;limiter.knee.value=18;limiter.ratio.value=5;
+    limiter.attack.value=.005;limiter.release.value=.19;
+    masterGain.connect(limiter).connect(audioCtx.destination);
   }
 
   function announceStart() {
@@ -787,10 +806,10 @@
 
   function noiseBurst(duration, freq, vol, slide) {
     if (!audioCtx) return;
-    const n = 1 << 11;
-    const buf = audioCtx.createBuffer(1, n, audioCtx.sampleRate);
+    const n = Math.ceil(audioCtx.sampleRate*1.25);
+    const buf = noiseBuffer || (noiseBuffer=audioCtx.createBuffer(1,n,audioCtx.sampleRate));
     const d = buf.getChannelData(0);
-    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    if(!buf._ready){for(let i=0;i<n;i++)d[i]=Math.random()*2-1;buf._ready=true;}
     const src = audioCtx.createBufferSource();
     src.buffer = buf;
     const bp = audioCtx.createBiquadFilter();
@@ -801,7 +820,7 @@
     g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
     if (slide) bp.frequency.exponentialRampToValueAtTime(slide, t + duration);
     src.connect(bp).connect(g).connect(masterGain);
-    src.start(); src.stop(t + duration + 0.02);
+    src.loop=true;src.start(t,Math.random()*.7); src.stop(t + duration + 0.02);
   }
   function tone(freq, dur, vol, type) {
     if (!audioCtx) return;
@@ -815,11 +834,11 @@
     o.connect(g).connect(masterGain);
     o.start(); o.stop(t + dur + 0.02);
   }
-  function sfxShot() { noiseBurst(0.2, 1400, 0.32, 140); tone(90, 0.2, 0.14, "sawtooth"); }
-  function sfxMissile() { noiseBurst(.38,1900,.3,180);tone(165,.32,.16,"sawtooth");tone(82,.46,.12,"triangle"); }
+  function sfxShot() { noiseBurst(.055,4600,.13,1100); noiseBurst(.24,950,.27,130); tone(68,.28,.16,"triangle"); }
+  function sfxMissile() { noiseBurst(.52,2400,.24,380);tone(220,.40,.09,"triangle");tone(76,.48,.12,"sine"); }
   function sfxReward() { tone(660,.1,.11,"sine");setTimeout(()=>tone(990,.17,.1,"sine"),95); }
-  function sfxBoom() { noiseBurst(0.7, 380, 0.5, 55); tone(52, 0.55, 0.18, "sine"); }
-  function sfxHit() { noiseBurst(0.1, 1800, 0.14, 380); }
+  function sfxBoom() { noiseBurst(.07,4800,.16,1400);noiseBurst(.93,640,.42,72);tone(45,.78,.20,"sine"); }
+  function sfxHit() { noiseBurst(.13,3100,.13,450); tone(240,.085,.055,"triangle"); }
 
   const SONG = {
     intro: {
@@ -997,7 +1016,7 @@
   }
 
   function blocked(x, z, self) {
-    if(hangarCollision(x,z,self.radius))return true;
+    if(hangarCollision(x,z,self.radius)||scenery.some(b=>Math.abs(x-b.x)<b.w/2+self.radius&&Math.abs(z-b.z)<b.d/2+self.radius))return true;
     if(self!==player)for(const a of allies())if(self!==a&&Math.hypot(x-a.x,z-a.z)<self.radius+a.radius)return true;
     if (Math.abs(x) > MAP || Math.abs(z) > MAP) return true;
     for (const c of crates) {
@@ -1172,6 +1191,11 @@
       missionElapsed+=dt;missionProgress=Math.min(mission.target,missionElapsed);
       if(missionElapsed>=mission.target){const f=yawFwd(player.yaw);completeMission(player.x+f[0]*7,player.z+f[2]*7);}
     }
+    if(!missionComplete&&mission.kind==="survey"){
+      const p=surveyPoints[(stage+surveyIndex)%surveyPoints.length];
+      if(Math.hypot(player.x-p.x,player.z-p.z)<4.2){surveyIndex++;missionProgress=surveyIndex;sfxReward();if(surveyIndex>=mission.target)completeMission();}
+    }
+    if(!missionComplete&&mission.kind==="rescue"){missionProgress=rescueCount();if(missionProgress>=mission.target)completeMission();}
     const fwd = (keys.KeyW || keys.KeyZ || keys.ArrowUp) ? 1 : 0;
     const back = (keys.KeyS || keys.ArrowDown) ? 1 : 0;
     const left = (keys.KeyA || keys.KeyQ || keys.ArrowLeft) ? 1 : 0;
@@ -1217,7 +1241,7 @@
       s.x += s.vx * dt; s.z += s.vz * dt; s.y = 1.12; s.life -= dt;
       let dead = s.life <= 0 || Math.abs(s.x) > MAP + 4 || Math.abs(s.z) > MAP + 4;
       let detonate=s.kind==="missile"&&dead;
-      if(hangarCollision(s.x,s.z,.1)){dead=true;detonate=s.kind==="missile";}
+      if(hangarCollision(s.x,s.z,.1)||scenery.some(b=>Math.abs(s.x-b.x)<b.w/2&&Math.abs(s.z-b.z)<b.d/2)){dead=true;detonate=s.kind==="missile";}
       for (const c of crates) {
         if (Math.hypot(s.x - c.x, s.z - c.z) < c.s * 0.85) { dead = true;detonate=s.kind==="missile";flashes.push({ x: s.x, y: s.y, z: s.z, life: 0.06, yaw: 0 });break; }
       }
@@ -1271,7 +1295,7 @@
     if(W<=600||(compact.matches&&H<=600)){
       const remaining=enemies.reduce((n,e)=>n+Number(e.alive),0);
       display("mobile-stage","NIV "+stage+" · V"+wave+" · AMIS "+rescueCount()+"/4 · "+remaining+" ENN.");
-      display("mobile-goal",pending?pending.name+" · HANGAR "+pending.dir+" · "+Math.round(Math.hypot(player.x-pending.x,player.z-pending.z))+" m":"4/4 LIBÉRÉS · FINIS LA VAGUE");
+      display("mobile-goal",!missionComplete&&mission.kind==="survey"?"BALISE "+(surveyIndex+1)+"/3 · "+Math.round(Math.hypot(player.x-surveyPoints[(stage+surveyIndex)%surveyPoints.length].x,player.z-surveyPoints[(stage+surveyIndex)%surveyPoints.length].z))+" m":pending?pending.name+" · HANGAR "+pending.dir+" · "+Math.round(Math.hypot(player.x-pending.x,player.z-pending.z))+" m":"4/4 LIBÉRÉS · FINIS LA VAGUE");
       display("mobile-ammo","MISSILES "+String(missileAmmo).padStart(2,"0")+(superAmmo?" · SUPER "+superAmmo:"")+" · SCORE "+score);
       if(paused){display("mobile-pause-mission",goal+" | "+objective);display("mobile-pause-stats","Vitesse "+Math.round(player.travelSpeed*3.6||0)+" km/h · "+kills+" détruits · "+score+" pts");}
       display("mobile-alert",paused?"PAUSE":over?"CHAR DÉTRUIT":toastUntil>time?toastText:player.hp<=player.maxHp*.3?"BLINDAGE CRITIQUE":time<shieldUntil||time<DEPLOYMENT_SHIELD_SECONDS?"BOUCLIER ACTIF":"");
@@ -1691,6 +1715,68 @@
     }
   }
 
+  let scenicCache=null;
+  function drawTerrain(eye,target){
+    const sec=currentSector(), boreal=sec===SECTORS[1], volcanic=sec===SECTORS[2];
+    if(!scenicCache||scenicCache.sector!==sec){
+      const faces=[];
+      for(let j=0;j<13;j++){
+        const x=-72+j*12,z=-70-3*Math.sin(j*1.9),h=7+5*Math.sin(j*.83)**2;
+        const col=sec.ridges[j%3];
+        // Layered irregular rock faces, placed beyond all playable bounds.
+        const a=[x-7,.03,z+6],b=[x+7,.03,z+6],c=[x+4,h*.58,z+3.1],d=[x-4,h*.57,z+2.6],e=[x-1.6,h,z-1.5],f=[x+2.0,h*.93,z-2.7],g=[x+7,.03,z-7],k=[x-7,.03,z-7];
+        function rock(pts,color){let n=cross(sub(pts[1],pts[0]),sub(pts[2],pts[0]));n=scl(n,1/Math.max(.0001,Math.hypot(...n)));const center=scl(pts.reduce((a,b)=>add(a,b),[0,0,0]),1/pts.length);faces.push({pts,center,n,color});}
+        rock([a,b,c,d],col);rock([d,c,f,e],sec.ridges[(j+1)%3]);
+        rock([b,g,f,c],sec.ridges[(j+2)%3]);rock([k,a,d,e],col);rock([e,f,g,k],sec.ridges[(j+1)%3]);
+      }
+      pushBox(faces,14,5.75,-68.5,10,11.5,7.2,0,0,sec.ridges[1]);
+      pushBox(faces,10.5,5.2,-64.7,1.8,10.4,1.2,0,0,sec.ridges[0]);
+      pushBox(faces,17.5,5.2,-64.7,1.8,10.4,1.2,0,0,sec.ridges[0]);
+      for(const b of scenery){
+        const color=boreal?"#506d79":volcanic?"#76594d":"#77696b";
+        pushBox(faces,b.x,b.h/2,b.z,b.w,b.h,b.d,0,0,color);
+        pushBox(faces,b.x,b.h+.16,b.z,b.w+.5,.32,b.d+.5,0,0,"#253d4d");
+        for(let k=-1;k<=1;k++){
+          pushBox(faces,b.x+k*2.15,b.h*.63,b.z+b.d/2+.03,1.35,.86,.06,0,0,"#122a39");
+          pushBox(faces,b.x+k*2.15,b.h*.64,b.z-b.d/2-.03,1.35,.86,.06,0,0,"#172e40");
+        }
+        pushBox(faces,b.x,b.h+.5,b.z-.7,2.4,.65,1.5,0,0,"#485563");
+        pushBox(faces,b.x,b.h*.18,b.z+b.d/2+.025,2.2,b.h*.36,.08,0,0,"#213a46");
+        pushBox(faces,b.x+.95,b.h*.19,b.z+b.d/2+.08,.08,.28,.05,0,0,"#e7b46b");
+        pushBox(faces,b.x,b.h*.46,b.z+b.d/2+.21,b.w-.6,.12,.48,0,0,"#4c6675");
+        pushBox(faces,b.x-.7,b.h+.68,b.z-.6,.18,.72,.18,0,0,"#223542");
+      }
+      scenicCache={sector:sec,faces};
+    }
+    renderFaces(scenicCache.faces,eye,target);
+    // Animated cascade over the rear cliffs, sparkling water pooling at their base.
+    const cx=14,cz=-64.8,top=11.2;
+    const P=(x,y,z)=>project([x,y,z],eye,target);
+    const water=volcanic?"#d2a27e":boreal?"#79bfcf":"#80b7cc";
+    polygon([P(cx-2.8,top,cz),P(cx+2.8,top,cz),P(cx+3.8,.12,cz+1.6),P(cx-3.8,.12,cz+1.6)],water);
+    polygon([P(cx-6,.03,cz+1.5),P(cx+6,.03,cz+1.5),P(cx+8,.03,cz+5),P(cx-8,.03,cz+5)],"#3c8298");
+    for(let j=0;j<7;j++){
+      const x=cx-2.7+j*.9;
+      polygon([P(x,top,cz+.03),P(x+.3,top,cz+.03),P(x+.6,.1,cz+1.65),P(x-.12,.1,cz+1.65)],j%2?"#c3edf07d":"#397a9990");
+    }
+    for(let j=0;j<6;j++){
+      const x=cx+Math.sin(j*2.7)*3.1,p=P(x,.28,cz+1.8+Math.cos(j*2.2)*.7);
+      if(p){ctx.fillStyle="#eefcff77";ctx.beginPath();ctx.ellipse(p.x,p.y,Math.max(1,90/p.z),Math.max(.7,32/p.z),0,0,Math.PI*2);ctx.fill();}
+    }
+    for(let i=0;i<(compact.matches?8:15);i++){
+      const y=top-((time*4.2+i*.9)%top),x=cx+Math.sin(i*12.7)*2.6;
+      const a=P(x,y,cz+.2),b=P(x+.15,Math.max(.15,y-2.3),cz+.35);
+      if(a&&b){ctx.strokeStyle=i%3?"#d6faff9f":"#ffffffb8";ctx.lineWidth=Math.max(.7,Math.min(3,60/a.z));ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
+    }
+    if(!missionComplete&&mission.kind==="survey"){
+      const p=surveyPoints[(stage+surveyIndex)%surveyPoints.length];
+      const pts=[];for(let i=0;i<24;i++){const a=i/24*Math.PI*2;pts.push(P(p.x+Math.cos(a)*3.5,.04,p.z+Math.sin(a)*3.5));}
+      polygon(pts,"#42efdc28","#81ffed");
+      const b=P(p.x,0,p.z),t=P(p.x,6+Math.sin(time*3)*.4,p.z);
+      if(b&&t){ctx.strokeStyle="#81ffedaa";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(t.x,t.y);ctx.stroke();ctx.fillStyle="#d6fff5";ctx.font="bold 12px monospace";ctx.textAlign="center";ctx.fillText("BALISE "+(surveyIndex+1)+"/3",t.x,t.y-6);}
+    }
+  }
+
   function drawLandmarks(eye,target){
     const faces=[];
     for(const landmark of landmarks){
@@ -1791,7 +1877,7 @@
     if(!running){
       drawShadow(player,eye,target);drawTank(player,eye,target);return;
     }
-    drawLandmarks(eye,target);
+    drawTerrain(eye,target);drawLandmarks(eye,target);
     drawRescueHangar(eye,target);
     drawBonuses(eye,target);
     const objects=[];

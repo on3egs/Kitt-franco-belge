@@ -36,7 +36,7 @@ window.KA = (function () {
 
     // Two bands of phased pulses. This is expressive synthesis, not a sampled or calibrated engine.
     function exhaustWave(alternate) {
-        const a=[0,.92,.16,.34,.14,.12,.065,.044,.024];
+        const a=[0,.92,.23,.37,.18,.13,.08,.048,.029];
         const real=new Float32Array(a.length),imag=new Float32Array(a.length);
         for(let i=1;i<a.length;i++){
             const phase=alternate?(i%2?.28:-.24):0;
@@ -117,7 +117,11 @@ window.KA = (function () {
         const wGain = ctx.createGain(); wGain.gain.value = 0;
         wSrc.connect(wLP); wLP.connect(wGain); wGain.connect(master);
         wSrc.start();
-        wind = { lp: wLP, gain: wGain, targetGain:0, targetCutoff:380 };
+        // The same continuous noise source also carries tyre rolling texture.
+        const roadFilter=ctx.createBiquadFilter();roadFilter.type='bandpass';roadFilter.Q.value=.85;roadFilter.frequency.value=240;
+        const roadGain=ctx.createGain();roadGain.gain.value=0;
+        wSrc.connect(roadFilter);roadFilter.connect(roadGain);roadGain.connect(wGain);
+        wind = { lp: wLP, gain: wGain, roadFilter,roadGain,targetGain:0, targetCutoff:380 };
 
         // ---- Dérapage (boucle de bruit passe-bande)
         const sSrc = ctx.createBufferSource(); sSrc.buffer = noiseBuf; sSrc.loop = true;
@@ -254,6 +258,8 @@ window.KA = (function () {
         wind.targetCutoff = 300 + Math.min(1, v / 62) * 900 + 230*boostAir;
         wind.gain.gain.setTargetAtTime(wind.targetGain, t, 0.22);
         wind.lp.frequency.setTargetAtTime(wind.targetCutoff, t, 0.25);
+        wind.roadFilter.frequency.setTargetAtTime(190+Math.min(1,speed/240)*390,t,.20);
+        wind.roadGain.gain.setTargetAtTime(.08+.21*Math.min(1,speed/210),t,.20);
     }
 
     function setSkid(amount) {

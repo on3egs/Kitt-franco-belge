@@ -4,6 +4,7 @@ window.WorldMotion=(()=>{
         const bars=(colors,vertical)=>colors.forEach((v,i)=>{q.fillStyle=v;q.fillRect(vertical?i*64:0,vertical?0:i*128/3,vertical?64:192,vertical?128:128/3)});
         if(code==='BE')bars(['#151515','#fbd33b','#e2444d'],true);
         else if(code==='FR')bars(['#315ac7','#f5f3e9','#e34755'],true);
+        else if(code==='MC')bars(['#ce3d46','#fbf7f0'],false);
         else if(code==='IT')bars(['#2e9e73','#faf8ef','#dc4e54'],true);
         else if(code==='NL')bars(['#c74450','#f8f7ed','#365ba9'],false);
         else if(code==='DE')bars(['#17191e','#c6454d','#f2c34b'],false);
@@ -64,6 +65,95 @@ window.WorldMotion=(()=>{
             const a=new T.Vector3(start.x-56,25,start.z+65),b=new T.Vector3(start.x-150,65,start.z+225),lineGeo=new T.BufferGeometry().setFromPoints([a,b]);parent.add(new T.Line(lineGeo,new T.LineBasicMaterial({color:0x768494})));
             const cabin=new T.Group();box(cabin,4,3,3,0,0,0,mat(0xb34753));box(cabin,3.7,1.3,3.1,0,.4,0,glass);box(cabin,.12,3,.12,0,2.5,0,dark);compact(cabin);parent.add(cabin);motions.push(t=>{const u=(Math.sin(t*.12)+1)/2;cabin.position.copy(a).lerp(b,u);cabin.position.y-=3.2});
         }
+
+        // V19: country-specific scenic pockets kept beyond the playable road.
+        // Bounded instancing reuses existing meshes, with one shader only in waterfall scenes.
+        const {safe,atRoad}=context;
+        const placed=[];
+        function site(fraction, radius, side=1){
+            const index=Math.max(2,Math.min(line.length-3,Math.floor(line.length*fraction)));
+            for(const step of [0,4,-4,9,-9,16,-16]){
+                const i=Math.max(2,Math.min(line.length-3,index+step));
+                for(const offset of [26+radius,38+radius,55+radius,80+radius]){
+                    const p=atRoad(i,side,offset);
+                    if(safe(p.x,p.z,radius)&&placed.every(v=>Math.hypot(v.x-p.x,v.z-p.z)>v.radius+radius+7)){
+                        placed.push({...p,radius});return p;
+                    }
+                }
+            }
+            return null;
+        }
+        function prop(p,kind,a,b,y,w,h,d,col,turn=0,glow=false){
+            const c=Math.cos(p.yaw),s=Math.sin(p.yaw);
+            instance(kind,p.x+a*c+b*s,y,p.z-a*s+b*c,w,h,d,col,p.yaw+turn,glow);
+        }
+        if(code==='BE'||code==='CH'){
+            const p=site(.26,24,-1);
+            if(p){
+                for(let i=0;i<7;i++){
+                    const x=(i-3)*4,h=17+4*Math.cos(i*.9);
+                    prop(p,'rock',x,3,h*.43-2,9,h,11,[0x566268,0x69716c,0x414d55][i%3],i*.31);
+                    prop(p,'rock',x,8,h*.46-2,8,h*.84,9,0x39464d,i*.22);
+                }
+                prop(p,'cylinder',0,-3,-1.7,30,.3,18,0x284d65);
+                prop(p,'cylinder',0,-3,-1.52,17,.06,9,0x5591a5);
+                const flow={value:0},falls=new T.Mesh(new T.PlaneGeometry(6.7,18,1,1),new T.ShaderMaterial({
+                    transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{flow},
+                    vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+                    fragmentShader:'varying vec2 v;uniform float flow;void main(){float edge=smoothstep(0.,.12,v.x)*(1.-smoothstep(.88,1.,v.x));float rip=pow(.5+.5*sin(v.x*85.+sin(v.y*7.+flow*2.)*2.),3.);float spray=pow(.5+.5*sin(v.y*52.+flow*7.+v.x*19.),6.);vec3 c=mix(vec3(.23,.48,.61),vec3(.89,.97,1.),.38+rip*.48+spray*.13);gl_FragColor=vec4(c,edge*(.75+.16*spray));}'
+                }));
+                falls.position.set(p.x,7,p.z);falls.rotation.y=p.yaw;falls.name='SCENIC_WATERFALL';parent.add(falls);
+                motions.push(t=>flow.value=t);
+                for(let i=0;i<9;i++){
+                    const a=(i-4)*2;
+                    prop(p,'sphere',a,-4,-1.1,.9,.2,1.35,0xc3e6ee,i*.7,true);
+                }
+            }
+        }else if(code==='MC'||code==='IT'){
+            const p=site(.31,29,1);
+            if(p){
+                prop(p,'box',0,0,-1.78,44,.22,31,0x386d86);
+                prop(p,'box',0,13,-1.51,44,.55,2.4,0xb6b8ad);
+                for(let i=0;i<4;i++){
+                    const a=(i-1.5)*9,b=-3+(i%2)*2;
+                    prop(p,'box',a,b,-1.32,3.8,.85,10,0xeee7d9);
+                    prop(p,'box',a,b+1,-.28,3.1,1.3,4.1,0xc9d2d3);
+                    prop(p,'box',a,b+1.25,.04,3.18,.52,1.2,0x33596d);
+                    prop(p,'cylinder',a,b-2,1.8,.13,6.7,.13,0xcbd6d8);
+                    prop(p,'box',a,b-2,4.9,.2,.3,.2,theme.accent,0,true);
+                }
+                for(let i=0;i<11;i++)prop(p,'box',(i-5)*3.9,12.5,-.4,.15,1.7,.15,0x8c949d);
+            }
+        }else if(code==='DE'){
+            const p=site(.64,28,1);
+            if(p){for(let i=0;i<3;i++){const a=(i-1)*11;
+                prop(p,'box',a,0,2.9,10,9.8,12,0x555d64);
+                prop(p,'box',a,0,8.1,11,1.1,13,0x8b7b6e);
+                for(let j=0;j<3;j++)prop(p,'box',a+(j-1)*2.6,-6.1,5.1,1.9,3.2,.12,0xa6c6d1);
+                prop(p,'cylinder',a,3,12,1,9,1,0x8f604c);
+            }}
+        }else if(code==='JP'){
+            const p=site(.47,22,-1);
+            if(p){
+                for(let i=0;i<5;i++){
+                    const a=(i-2)*6,b=-5+(i%2)*7;
+                    prop(p,'box',a,b,.1,.48,4.2,.48,0x674944);
+                    prop(p,'sphere',a,b,3.4,5.8,3.8,5.2,[0xe498b3,0xe6b1c2,0xcc8eae][i%3]);
+                    prop(p,'sphere',a+1.7,b-.3,4.2,3.1,2.3,3.1,0xe9bccf);
+                }
+                for(let i=0;i<7;i++){const a=(i-3)*4;prop(p,'box',a,7,-.3,.25,3.5,.25,0x4c3b4e);prop(p,'box',a,7,1.48,1.2,.8,1.2,0xffbb7a,0,true);}
+            }
+        }else if(code==='FI'||code==='NL'||code==='US'){
+            const p=site(.55,23,-1);
+            if(p)for(let i=0;i<5;i++){
+                const a=(i-2)*7,b=(i%2)*5;
+                const col=code==='FI'?0x655e5b:code==='NL'?0xa17462:0xa26b50;
+                prop(p,'box',a,b,.2,6,4.4,6,col);
+                prop(p,'cone',a,b,3.5,8,2.7,8,code==='FI'?0xdce9ee:0x684e4b,Math.PI/4);
+                prop(p,'box',a,b-3.04,1.15,1.6,1.45,.12,0xf5c78b,0,true);
+            }
+        }
+        parent.userData.scenicPockets=placed.length;
         return motions;
     }
     return {add};

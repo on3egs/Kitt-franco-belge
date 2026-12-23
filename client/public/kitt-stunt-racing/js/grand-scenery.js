@@ -656,7 +656,7 @@ window.RacerWorld=(()=>{
             sign('BY MANIX','LE SIGNAL CONTINUE',mark.x,18,mark.z,0,34,8);
             for(const side of [-1,1]){instance('box',mark.x+side*21,12,mark.z,4,30,4,0x27354e);instance('box',mark.x+side*21,26,mark.z,4.3,1,4.3,theme.accent,0,true)}
         }
-        const motion=WorldMotion.add(level,group,{theme,line,instance,bounds:{minX,maxX,minZ,maxZ}});
+        const motion=WorldMotion.add(level,group,{theme,line,instance,safe,atRoad,bounds:{minX,maxX,minZ,maxZ}});
         const birds=addBirds(group,line,theme,level*307+1942);if(birds)motion.push(birds);
         let instances=0;
         for(const [key,items] of batches){

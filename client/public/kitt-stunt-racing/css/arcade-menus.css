@@ -719,7 +719,7 @@ body.race-mobile-controls :is(#btn-home,#btn-race-pause,#btn-race-fullscreen-exi
  #btn-home{top:max(5px,env(safe-area-inset-top));right:max(4px,env(safe-area-inset-right))}
  #btn-race-pause{top:max(6px,env(safe-area-inset-top));right:calc(max(4px,env(safe-area-inset-right)) + 54px)!important}
 }
-#main-menu .arcade-hero::after{content:"GRAND PRIX // V18"}
+#main-menu .arcade-hero::after{content:"SCENIC TOUR // V19"}
 /* Final contrast pass; no changes to hitboxes or mobile layout. */
 #main-menu #grand-course-grid>.course-choice{background:linear-gradient(156deg,#294253,#172839 58%,#0d1925);border-top-color:#e4c792}
 #main-menu #grand-course-grid>.course-choice .course-map{background-color:#0a1a2a;border-color:#96b9c9}
@@ -737,3 +737,9 @@ body.race-mobile-controls #mobile-race-controls [data-drive].pressed{transform:t
  body.race-mobile-controls #mobile-race-controls .mobile-steering-pad{grid-template-columns:64px 64px;grid-template-rows:15px 56px;gap:4px}
 }
 @media (prefers-reduced-motion:reduce){body.race-mobile-controls #mobile-race-controls [data-drive]{transition:none}}
+
+/* V19: premium layered contrast, preserves hit areas and mobile geometry. */
+#main-menu #grand-course-grid>.course-choice{background:linear-gradient(146deg,#365164 0%,#1d3345 33%,#101e2b 82%);border-top-color:#efcf91;box-shadow:inset 0 1px 0 #f7e4bf33,inset 0 -12px 30px #07111c55}
+#main-menu #grand-course-grid>.course-choice .course-map{filter:drop-shadow(0 1px 3px #bef2ff55)}
+#main-menu #grand-course-grid>.course-choice:focus-visible{outline:2px solid #fff3cc;outline-offset:3px}
+#main-menu .arcade-hero::after{color:#f3dcab;text-shadow:0 0 9px #edba6d55}
