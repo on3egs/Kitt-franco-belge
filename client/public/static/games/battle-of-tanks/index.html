@@ -284,6 +284,8 @@
       #hud.live #mobile-summary { font-size:9px; max-width:calc(100vw - 77px); }
       #hud.live .panel { width:137px; }
     }
+    /* V21: integrated progress meter, no extra overlay or touch interception. */
+    #objective,#mobile-goal{background-image:linear-gradient(to right,#73ffe955,#73ffe955);background-size:var(--mission-progress,0%) 2px;background-position:0 100%;background-repeat:no-repeat;padding-bottom:7px;}
     </style>
 <link rel="stylesheet" href="/site-assets/project-donate.css">
 <script defer src="/site-assets/project-donate.js"></script>
@@ -327,7 +329,7 @@
         <h1>BATTLE <small>OF</small> <span>TANKS</span></h1>
         <p class="credit">By Manix of KITT Franco-Belge</p>
         <p class="byk">K-4000 · MODE BATAILLE</p>
-        <p class="edition"><span>KYRONEXT</span> // ÉDITION CHAMP DE BATAILLE</p>
+        <p class="edition"><span>KYRONEXT</span> // V21 · CITADELLE POLAIRE</p>
       </div>
       <div class="launch">
         <fieldset id="team-picker">
@@ -386,12 +388,16 @@
   ];
     MISSIONS.push(
     {title:"RECONNAISSANCE",objective:"Traverse les 3 balises cyan",kind:"survey",target:3,reward:600},
-    {title:"RECHERCHE ET SECOURS",objective:"Retrouve les quatre amis",kind:"rescue",target:4,reward:700}
+    {title:"RECHERCHE ET SECOURS",objective:"Retrouve les quatre amis",kind:"rescue",target:4,reward:700},
+    {title:"LA LONGUE NUIT",objective:"Tiens le secteur pendant 45 s",kind:"survive",target:45,reward:850},
+    {title:"DOUBLE SENTINELLE",objective:"Neutralise 2 blindés BASTION",kind:"bastion",target:2,reward:950},
+    {title:"ROUTE DES BALISES",objective:"Retrouve les 3 balises cyan",kind:"survey",target:3,reward:900}
   );
   const SECTORS=[
     {name:"DÉSERT ROUGE",sky:[[0,"#153650"],[.26,"#676089"],[.58,"#db756c"],[.82,"#ffaf70"],[1,"#e49781"]],glow:"#ff9959",sun:"#fff1ba",ridges:["#a55e6e","#774d65","#483e59"],city:"#30364c",ground:[[0,"#967078"],[.12,"#695b67"],[.34,"#424559"],[1,"#222f43"]],grid:"#0c182d61",track:"#eab16ba8",center:"#ede0ba88"},
     {name:"RELAIS BORÉAL",sky:[[0,"#08263b"],[.28,"#23677a"],[.61,"#65a99e"],[.84,"#b8bd9d"],[1,"#738a88"]],glow:"#70f3df",sun:"#d6fff0",ridges:["#436b73","#315363","#20394d"],city:"#20394c",ground:[[0,"#647c83"],[.22,"#475e6c"],[.48,"#2a4154"],[1,"#132b40"]],grid:"#98e6df35",track:"#6de5d2ae",center:"#d5fff2a8"},
     {name:"ZONE VOLCANIQUE",sky:[[0,"#241e3c"],[.25,"#6f3b55"],[.58,"#da624c"],[.83,"#ff9b55"],[1,"#bf5e4d"]],glow:"#ff704a",sun:"#ffe0a6",ridges:["#8d4652","#5f344c","#38283f"],city:"#30273d",ground:[[0,"#815363"],[.18,"#5b3e50"],[.42,"#3e3348"],[1,"#1b2438"]],grid:"#f4b77a2c",track:"#ff9668a8",center:"#ffe0b0a8"}
+    ,{name:"CITADELLE POLAIRE",sky:[[0,"#050d23"],[.28,"#172951"],[.58,"#326777"],[.82,"#7795ac"],[1,"#91a7bb"]],glow:"#65e4d7",sun:"#e8f5ff",ridges:["#657d97","#344c6c","#19283d"],city:"#101c30",ground:[[0,"#788f9f"],[.25,"#4a6573"],[.56,"#263e53"],[1,"#14283b"]],grid:"#b7e5ef35",track:"#96e4eea8",center:"#d6f9ff88"}
   ];
   function currentSector(){return SECTORS[(stage-1)%SECTORS.length]}
     // Scenic relief surrounds the playable arena. Geometry is bounded and cached.
@@ -1292,6 +1298,10 @@
     const goal="SAUVETAGE "+rescueCount()+"/4"+(pending?" · "+pending.name+" HANGAR "+pending.dir+" "+Math.round(Math.hypot(player.x-pending.x,player.z-pending.z))+" m":" · TERMINE LA VAGUE");
     const objective=missionComplete?"OBJECTIF VALIDÉ":mission.objective+" · "+Math.floor(missionProgress)+"/"+mission.target;
     display("objective",goal+" | "+objective);
+    const hudProgress=Math.max(0,Math.min(100,Math.round(100*missionProgress/mission.target)))+'%';
+    const progressEl=document.getElementById("objective"),mobileGoal=document.getElementById("mobile-goal");
+    if(progressEl.style.getPropertyValue("--mission-progress")!==hudProgress){progressEl.style.setProperty("--mission-progress",hudProgress);mobileGoal.style.setProperty("--mission-progress",hudProgress);}
+
     if(W<=600||(compact.matches&&H<=600)){
       const remaining=enemies.reduce((n,e)=>n+Number(e.alive),0);
       display("mobile-stage","NIV "+stage+" · V"+wave+" · AMIS "+rescueCount()+"/4 · "+remaining+" ENN.");
@@ -1582,6 +1592,18 @@
       g.fillStyle=gr;g.fillRect(0,y,W,h+1);
     }
     ramp(0,line,sector.sky);
+    if(sector===SECTORS[3]||sector===SECTORS[1]){
+      // Cached polar sky: no per-frame particle cost.
+      g.save();g.globalCompositeOperation="screen";
+      for(let i=0;i<80;i++){const x=noise()*W,y=noise()*line*.58,r=.4+noise()*1.25;g.fillStyle=i%4?"#d7f0ff9a":"#ffffff";g.fillRect(x,y,r,r);}
+      for(let k=0;k<4;k++){
+        const gr=g.createLinearGradient(0,line*.05,0,line*.82);gr.addColorStop(0,"#3cdebc00");gr.addColorStop(.4,k%2?"#74e3dd44":"#70fcb742");gr.addColorStop(1,"#78d8ce00");g.fillStyle=gr;
+        g.beginPath();g.moveTo(-20,line*.18+k*line*.055);
+        for(let x=0;x<=W+18;x+=18)g.lineTo(x,line*(.19+k*.055+.13*Math.sin(x/Math.max(1,W)*7+k*.7)));
+        for(let x=W+18;x>=-20;x-=18)g.lineTo(x,line*(.49+k*.035+.16*Math.sin(x/Math.max(1,W)*7+k*.7)));
+        g.closePath();g.fill();
+      }g.restore();
+    }
     const sx=W*(running?.69:.76),sy=line*.6,sr=line*.205;
     const glow=g.createRadialGradient(sx,sy,sr,sx,sy,line*.8);
     glow.addColorStop(0,sector.glow+"c7");glow.addColorStop(1,sector.glow+"00");
@@ -1717,7 +1739,7 @@
 
   let scenicCache=null;
   function drawTerrain(eye,target){
-    const sec=currentSector(), boreal=sec===SECTORS[1], volcanic=sec===SECTORS[2];
+    const sec=currentSector(), boreal=sec===SECTORS[1]||sec===SECTORS[3], volcanic=sec===SECTORS[2];
     if(!scenicCache||scenicCache.sector!==sec){
       const faces=[];
       for(let j=0;j<13;j++){
@@ -1745,6 +1767,16 @@
         pushBox(faces,b.x+.95,b.h*.19,b.z+b.d/2+.08,.08,.28,.05,0,0,"#e7b46b");
         pushBox(faces,b.x,b.h*.46,b.z+b.d/2+.21,b.w-.6,.12,.48,0,0,"#4c6675");
         pushBox(faces,b.x-.7,b.h+.68,b.z-.6,.18,.72,.18,0,0,"#223542");
+      }
+      // An elevated, illuminated polar outpost, outside the driving boundary.
+      if(sec===SECTORS[3]){
+        for(const x of [-36,36]){
+          pushBox(faces,x,5,-69,10,10,7,0,0,"#40596e");
+          for(let y=2;y<9;y+=2)for(let k=-1;k<=1;k++)pushBox(faces,x+k*2.5,y,-65.45,1.3,1,.07,0,0,"#7fd8e9");
+          pushBox(faces,x,10.3,-69,10.8,.5,7.8,0,0,"#b1d1da");
+          pushBox(faces,x,12,-69,.22,3,.22,0,0,"#668da8");
+          pushBox(faces,x,13.55,-69,.7,.25,.7,0,0,"#85f6e1");
+        }
       }
       scenicCache={sector:sec,faces};
     }
