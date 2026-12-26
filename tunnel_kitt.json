@@ -1,7 +1,7 @@
 {
-  "status": "online",
-  "url": "https://pavilion-ccd-roles-herb.trycloudflare.com",
-  "last_update": "2026-12-26T23:36:18.556454+00:00",
+  "status": "offline",
+  "url": "",
+  "last_update": "2026-12-26T23:40:05.410987+00:00",
   "host": "kitt-jetson",
   "version": "1.0"
 }
