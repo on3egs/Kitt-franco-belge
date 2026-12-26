@@ -1,7 +1,7 @@
 {
-  "status": "online",
-  "url": "https://notebooks-institutions-trailers-sentences.trycloudflare.com",
-  "last_update": "2026-12-26T17:08:20.404440+00:00",
+  "status": "offline",
+  "url": "",
+  "last_update": "2026-12-26T17:11:20.885720+00:00",
   "host": "kitt-jetson",
   "version": "1.0"
 }
