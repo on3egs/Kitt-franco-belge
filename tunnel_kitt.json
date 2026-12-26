@@ -1,7 +1,7 @@
 {
-  "status": "online",
-  "url": "https://ranges-hills-hypothetical-trades.trycloudflare.com",
-  "last_update": "2026-12-26T23:40:47.559969+00:00",
+  "status": "offline",
+  "url": "",
+  "last_update": "2026-12-26T23:41:10.156590+00:00",
   "host": "kitt-jetson",
   "version": "1.0"
 }
