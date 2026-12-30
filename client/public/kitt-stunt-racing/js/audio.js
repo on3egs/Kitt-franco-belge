@@ -31,7 +31,7 @@ window.KA = (function () {
     let hardStopped = false;   // arrêt total demandé (quitter/pause/visibilitychange)
 
     const MUSIC_KEY = 'kittStuntRacingMusic';
-    const gearAtKmh = [0, 52, 94, 135, 180, 226, 287];
+    const gearAtKmh = [0, 48, 88, 130, 176, 224, 306];
     const clamp01 = n=>Math.max(0,Math.min(1,Number(n)||0));
 
     // Two bands of phased pulses. This is expressive synthesis, not a sampled or calibrated engine.
@@ -230,7 +230,7 @@ window.KA = (function () {
         if(desired!==eng.gear){
             const up=desired>eng.gear;
             eng.gear=desired;
-            eng.shiftUntil=t+.108;
+            eng.shiftUntil=t+.16;
             if(!voiceDucked&&speed>20){
                 noiseHit(.043,up?1180:870,.023,'bandpass');
                 tone(up?170:128,.052,'triangle',.022,0,up?122:204);
@@ -246,7 +246,7 @@ window.KA = (function () {
         eng.intakeBP.frequency.setTargetAtTime(560+rpm01*880+eng.load*170,t,.067);
         eng.gIntake.gain.setTargetAtTime(.017+eng.load*.08+rpm01*.036,t,.09);
 
-        const shiftDip=t<eng.shiftUntil ? .57+.43*clamp01(1-(eng.shiftUntil-t)/.108) : 1;
+        const shiftDip=t<eng.shiftUntil ? .46+.54*clamp01(1-(eng.shiftUntil-t)/.16) : 1;
         eng.targetGain=Math.min(.105,(.024+eng.load*.052+rpm01*.022+(turbo?.009:0))*shiftDip);
         eng.gain.gain.setTargetAtTime(eng.targetGain,t,.064);
 
