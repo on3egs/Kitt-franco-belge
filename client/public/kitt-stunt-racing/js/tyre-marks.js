@@ -88,7 +88,7 @@
                 const slip=Number.isFinite(info?.skidInfo)?Math.max(0,Math.min(1,1-info.skidInfo)):0;
                 const scrub=Math.min(1,Math.max(0,(Math.abs(lateral)-.95)/5.5));
                 const lock=braking&&i>=2&&speed>7?Math.max(.14,slip):0;
-                const power=Math.min(.59,scrub*.29+slip*.36+lock*.43);
+                const power=Math.min(.72,scrub*.35+slip*.43+lock*.48);
                 if(power<(w.valid?.077:.105)||!ray?.hasHit||!hit||!n||n.y<.56||ray.body?.mass!==0||ray.body?.kxCrashRail){w.valid=w.side=false;continue}
                 const x=hit.x+n.x*zlift,y=hit.y+n.y*zlift,z=hit.z+n.z*zlift;
                 if(!Number.isFinite(x+y+z)){w.valid=w.side=false;continue}
@@ -100,7 +100,7 @@
                 let lx=n.y*dz-n.z*dy,ly=n.z*dx-n.x*dz,lz=n.x*dy-n.y*dx;
                 const mag=Math.hypot(lx,ly,lz);
                 if(mag<.02){anchor(w,x,y,z,n,power);continue}
-                const halfWidth=.083+.057*Math.min(1,power/.59);
+                const halfWidth=.083+.057*Math.min(1,power/.72);
                 lx*=halfWidth/mag;ly*=halfWidth/mag;lz*=halfWidth/mag;
                 if(w.side&&w.lx*lx+w.ly*ly+w.lz*lz<0){anchor(w,x,y,z,n,power);continue}
                 const px=w.side?w.lx:lx,py=w.side?w.ly:ly,pz=w.side?w.lz:lz;

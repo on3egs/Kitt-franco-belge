@@ -3861,6 +3861,7 @@ const Announcer = (function () {
 // Arrêt TOTAL de tout le son : WebAudio (véhicule + musique + contexte) et voix.
 // Utilisé à la sortie, en pause, quand l'onglet passe caché et au beforeunload.
 function stopAllAudio() {
+    window.KXRadio?.pause();
     stopManualTurboGuyVoice();
     if (window.KA) KA.stopAll();
     Announcer.stop();
@@ -3890,11 +3891,12 @@ function updateEngineSound(kmh, throttle) {
 
 // V7 — musique synthwave (touche P / boutons)
 function toggleMusic() {
+    if(window.KXRadio){KXRadio.toggle();return;}
     if (!window.KA) return;
     KA.ensure();
     const on = KA.toggleMusic();
     updateMusicButtons(on);
-    showMessage(on ? '🎵 Musique activée' : '🎵 Musique coupée');
+    showMessage(on ? 'Musique activee' : 'Musique coupee');
 }
 
 function updateMusicButtons(on) {
@@ -4252,7 +4254,7 @@ function setupUI() {
         if (document.hidden) stopAllAudio();
         else if (state !== 'paused' && state !== 'editor' && window.KA) KA.resumeAll();
     });
-    updateMusicButtons(window.KA ? KA.musicOn() : false);
+    updateMusicButtons(window.KXRadio ? KXRadio.isOn() : window.KA ? KA.musicOn() : false);
     updateCareerButton();
 }
 
@@ -5700,13 +5702,18 @@ function updateRace(dt) {
     lastDustT -= dt;
     if(!inLoop)raceTyreMarks?.sample(clock.elapsedTime,vehicle?.wheelInfos,speedAbs,latSpeed,braking);
     else raceTyreMarks?.cut();
-    if (skidAmt > .38 && lastDustT <= 0 && !spmMotionQuery.matches) {
+    // V25: wheel-ray contact, two bounded rear smoke sources, no change to vehicle physics.
+    const visualGrounded=vehicle?.wheelInfos?.some(w=>w.raycastResult?.hasHit && w.raycastResult.hitNormalWorld?.y>.56);
+    const visualSkid=visualGrounded && speedAbs>5 ? clamp(latSpeed/9,0,1) : 0;
+    if (visualSkid > .29 && lastDustT <= 0 && !spmMotionQuery.matches && !inLoop) {
         const axle=vehicle?.wheelInfos;
-        const contact=axle?.[2]?.raycastResult?.hasHit?axle[2]:axle?.[3]?.raycastResult?.hasHit?axle[3]:null;
-        const hit=contact?.raycastResult?.hasHit?contact.raycastResult.hitPointWorld:null;
-        if(hit){
-            lastDustT=LOW_POWER_MODE?.25:.17;
-            spawnParticle(shared().dustTex,hit.x,hit.y+.15,hit.z,-forward.x*2,.68,-forward.z*2,.52,.45,1.5,.75);
+        lastDustT=LOW_POWER_MODE?.23:.13;
+        for (const i of [2,3]) {
+            const ray=axle?.[i]?.raycastResult,hit=ray?.hasHit?ray.hitPointWorld:null;
+            if(!hit||ray.hitNormalWorld?.y<.56)continue;
+            const side=i===2?-1:1, power=clamp(visualSkid,.25,1);
+            spawnParticle(shared().dustTex,hit.x,hit.y+.14,hit.z,-forward.x*2.2+right.x*side*.4,.65,-forward.z*2.2+right.z*side*.4,.65+power*.32,.57+power*.22,1.3+power,.85);
+            if(!LOW_POWER_MODE&&power>.55)spawnParticle(shared().smokeTex,hit.x,hit.y+.24,hit.z,-forward.x*1.9,.8,-forward.z*1.9,.85,.58,1.5,.9);
         }
     }
 

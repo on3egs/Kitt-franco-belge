@@ -1,0 +1,103 @@
+/* ORIGINAL KYRONEXT V24 virtual 320x256 PAL-like arcade screen */
+#main-menu.kx24-classic:not(.hidden){display:flex!important;position:fixed;inset:0;align-items:center;justify-content:center;padding:0!important;overflow:hidden!important;background:#02050a!important;z-index:100}
+#main-menu.kx24-classic>.menu-box{position:relative;max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;width:var(--kx24-w,320px)!important;height:var(--kx24-h,256px)!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;overflow:visible!important}
+#main-menu.kx24-classic>.menu-box>*:not(#kx24-stage){display:none!important}
+#main-menu:not(.kx24-classic) #kx24-stage{display:none!important}
+#main-menu:not(.kx24-classic) #kx24-legacy-close:not([hidden]){display:inline-block;padding:10px 14px;color:#ffdca5;background:#263a4d;border:2px solid #6c93a8;font:700 13px monospace;margin:0 0 8px;cursor:pointer}
+#kx24-stage{position:absolute;left:0;top:0;width:320px;height:256px;transform-origin:top left;overflow:hidden;background:#101b2c;color:#f5eede;box-shadow:0 0 0 2px #4e6277,0 0 0 4px #07111c;isolation:isolate;text-align:center;font:700 8px/1.1 'Courier New',monospace;letter-spacing:0;border:1px solid #66798e;box-sizing:border-box}
+#kx24-stage *{box-sizing:border-box}
+#kx24-stage .kx24-top{position:absolute;inset:0 0 auto;height:13px;display:flex;align-items:center;justify-content:space-between;padding:0 4px;background:linear-gradient(#647890,#263d55);border-bottom:1px solid #b0ccd2;color:#fff4d5;font:700 7px/1 monospace}
+#kx24-stage .kx24-bottom{position:absolute;inset:auto 0 0;height:12px;background:#182e43;border-top:1px solid #8199ae;display:flex;align-items:center;justify-content:space-between;padding:0 4px;font:700 7px/1 monospace;color:#c7e1e6}
+#kx24-stage .kx24-bottom button{height:9px;min-height:9px;padding:0 3px;line-height:1;font-size:7px}
+#kx24-stage .kx24-page{position:absolute;top:13px;bottom:12px;left:0;right:0;padding:5px 8px 3px;display:flex;flex-direction:column;align-items:center;gap:3px;overflow:hidden;background:repeating-linear-gradient(0deg,#1b314b11 0 1px,transparent 1px 3px),linear-gradient(180deg,#0e2035,#1e3852 55%,#111d2d)}
+#kx24-stage .kx24-page[hidden]{display:none!important}
+#kx24-stage h1,#kx24-stage h2,#kx24-stage p{margin:0;padding:0}
+#kx24-stage h1{font:900 20px/.83 'Courier New',monospace;letter-spacing:1px;color:#e7f2eb;text-shadow:1px 1px #030c1c,2px 2px #435c75}
+#kx24-stage h1 span{display:block;color:#ffcb6e;font-size:15px;line-height:1.04;letter-spacing:1px}
+#kx24-stage h2{color:#ffe0a2;text-shadow:1px 2px #05131e;font:bold 15px/1 'Courier New',monospace;letter-spacing:1px}
+#kx24-stage .kx24-tag,#kx24-stage .kx24-sub{font:700 8px/1 monospace;color:#b8d7e2;letter-spacing:.3px}
+#kx24-stage .kx24-credit{font:700 7px/1 monospace;color:#a8bec8;letter-spacing:.2px}
+#kx24-stage #kx24-showroom{width:300px;height:111px;max-width:100%;display:block;border:1px solid #8499af;background:#12273d;margin:0 auto;image-rendering:pixelated}
+#kx24-stage button,#kx24-stage .kx24-key,#kx24-stage select{font:700 8px/1.1 'Courier New',monospace;border:1px solid #1e3244;border-top-color:#afc3d0;border-left-color:#afc3d0;border-radius:0!important;min-height:16px;padding:2px 4px;background:linear-gradient(#70879a,#354d61);color:#f3f5ec;text-shadow:1px 1px #142733;cursor:pointer;white-space:nowrap;box-shadow:inset -1px -1px #1f3241}
+#kx24-stage button:hover,#kx24-stage button:focus-visible,#kx24-stage .kx24-key:hover,#kx24-stage button.selected,#kx24-stage [aria-selected=true]{outline:1px solid #ffe6a3;background:linear-gradient(#ffdf93,#be9650);color:#202631;text-shadow:none}
+#kx24-stage .kx24-key{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+#kx24-stage button:disabled{opacity:.55;cursor:not-allowed}
+#kx24-stage .kx24-actions{display:grid;width:100%;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px}
+#kx24-stage .title-actions{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+#kx24-stage .title-actions button{height:18px}
+#kx24-stage .title-actions button:first-child,#kx24-stage .kx24-go{background:linear-gradient(#d8ffd2,#679a7b);color:#12362c;text-shadow:none;border-top-color:#def4dc}
+#kx24-stage .kx24-circuit{gap:4px}
+#kx24-stage .kx24-race-panel{display:grid;grid-template-columns:151px minmax(0,1fr);gap:4px;width:100%;min-height:136px;padding:3px;background:#102431;border:2px ridge #8da7b7}
+#kx24-stage .kx24-course-list{display:flex;flex-direction:column;gap:1px}
+#kx24-stage .kx24-course-list button{display:flex;justify-content:flex-start;align-items:center;padding:1px 3px;min-height:11px;height:11px;text-align:left;background:#243c50;border:0;box-shadow:none;font:700 7.5px/1 monospace;letter-spacing:0}
+#kx24-stage .kx24-course-list button[aria-selected=true]{background:#e8c270;color:#172c3c;text-shadow:none}
+#kx24-stage .kx24-course-list b{width:16px;color:#9ad5e2}
+#kx24-stage .kx24-course-list [aria-selected=true] b{color:#253f53}
+#kx24-stage .kx24-course-info{display:flex;flex-direction:column;gap:2px;text-align:left;overflow:hidden}
+#kx24-stage #kx24-course-preview{width:132px;height:84px;image-rendering:pixelated;border:1px solid #8da4b1;background:#0d1927}
+#kx24-stage .kx24-course-name{color:#ffd584;font:700 8px/1 monospace}
+#kx24-stage .kx24-course-data{color:#b4d2da;font:700 7px/1.15 monospace}
+#kx24-stage .kx24-controls-hint{color:#c1d9e3;font:700 7.5px/1.15 monospace;text-align:center;line-height:1.2}
+#kx24-stage .circuit-actions{margin-top:auto}
+#kx24-stage .kx24-radio-page{background:repeating-linear-gradient(45deg,#333d4790 0 1px,transparent 1px 3px),linear-gradient(#354757,#192734)}
+#kx24-stage .kx24-radio-deck{width:100%;display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:4px;margin:3px 0;background:linear-gradient(#666d73,#3d4750 20%,#242e36 91%,#111c24);border:3px ridge #abb7bd;border-radius:0;box-shadow:0 3px #111922,inset 0 0 0 1px #131c22;text-align:left;min-width:0}
+#kx24-stage .kx24-dash{display:flex;justify-content:space-between;color:#e1e7df;font:700 7px/1 monospace;letter-spacing:0}
+#kx24-stage .kx24-disc-slot{height:18px;display:flex;align-items:center;gap:4px;background:#1a2229;border:1px inset #73838d;padding:2px 4px;font:700 7px monospace;color:#a9bdd0}
+#kx24-stage .kx24-disc-slot i{height:8px;flex:1;background:#070c12;border:1px inset #667582;box-shadow:inset 0 -1px #2c493f}
+#kx24-stage .kx24-disc-slot b{font-size:10px;background:#536473;border:1px outset #8fa0ab;padding:1px 7px}
+#kx24-stage .kx24-radio-deck .kx-radio-lcd{background:repeating-linear-gradient(0deg,#0a291e 0 1px,#0b3527 1px 3px);padding:4px 5px;border:2px inset #879098;color:#8de6b2;text-shadow:0 0 2px #55dc87;white-space:nowrap;overflow:hidden}
+#kx24-stage .kx-radio-lcd span,#kx24-stage .kx-radio-lcd b,#kx24-stage .kx-radio-lcd small{font:700 7px/1 monospace;color:#a4deb6;margin:0 3px 0 0;letter-spacing:0}
+#kx24-stage .kx24-radio-deck .kx-radio-lcd strong{display:block;font:700 13px/1.15 'Courier New',monospace;text-overflow:ellipsis;overflow:hidden}
+#kx24-stage .kx24-radio-deck .kx24-lcd-state{float:right;color:#9cc8a9;font-size:6px}
+#kx24-stage .kx24-radio-controls{display:flex;gap:3px;align-items:center;color:#e5e5db}
+#kx24-stage .kx24-radio-controls button{min-height:24px;padding:3px 7px;min-width:35px;font-size:9px}
+#kx24-stage .kx24-radio-controls button[data-radio=play]{background:linear-gradient(#e0bc73,#9b733b);color:#202733;text-shadow:none;min-width:51px}
+#kx24-stage .kx24-radio-controls button[aria-pressed=true]{background:linear-gradient(#b8e4ba,#649978)}
+#kx24-stage .kx24-radio-controls label{font:700 7px/1 monospace;margin-left:auto;display:flex;flex-direction:column;align-items:center;gap:2px}
+#kx24-stage .kx24-radio-controls input{height:9px;width:64px;accent-color:#e4b85e;margin:0}
+#kx24-stage .kx24-radio-vent{height:12px;background:repeating-linear-gradient(90deg,#1a2429 0 4px,#66737f 4px 6px);border:1px inset #8494a2}
+#kx24-stage .kx24-radio-page .kx24-actions{margin-top:auto}
+#kx24-stage .kx24-config{gap:4px}
+#kx24-stage .kx24-setting{display:flex;width:100%;gap:3px;align-items:center;justify-content:flex-end;background:#172b3b;border:1px solid #5b778a;padding:3px;font:700 7px/1 monospace}
+#kx24-stage .kx24-setting>b{flex:1;text-align:left;color:#cae2e8}
+#kx24-stage .kx24-setting button,#kx24-stage .kx24-setting select,#kx24-stage .kx24-setting a{min-height:15px;font-size:7px}
+#kx24-stage .kx24-config .kx24-actions{margin-top:auto}
+#kx24-stage.kx24-tall{height:400px}
+#kx24-stage.kx24-tall .kx24-top{height:17px;font-size:8px}
+#kx24-stage.kx24-tall .kx24-bottom{height:17px;font-size:8px}
+#kx24-stage.kx24-tall .kx24-page{top:17px;bottom:17px;padding:11px 9px;gap:8px}
+#kx24-stage.kx24-tall h1{font-size:25px}#kx24-stage.kx24-tall h1 span{font-size:19px}
+#kx24-stage.kx24-tall h2{font-size:19px}
+#kx24-stage.kx24-tall .kx24-tag,#kx24-stage.kx24-tall .kx24-sub{font-size:10px}
+#kx24-stage.kx24-tall #kx24-showroom{height:130px}
+#kx24-stage.kx24-tall .title-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+#kx24-stage.kx24-tall button,#kx24-stage.kx24-tall .kx24-key{min-height:28px;font-size:9px}
+#kx24-stage.kx24-tall .kx24-course-list button{height:21px;min-height:21px;font-size:8px}
+#kx24-stage.kx24-tall .kx24-race-panel{min-height:224px}
+#kx24-stage.kx24-tall #kx24-course-preview{height:108px;object-fit:contain}
+#kx24-stage.kx24-tall .kx24-course-name,#kx24-stage.kx24-tall .kx24-course-data,#kx24-stage.kx24-tall .kx24-controls-hint{font-size:9px}
+#kx24-stage.kx24-tall .kx24-radio-deck{padding:9px;gap:8px;margin:8px 0}
+#kx24-stage.kx24-tall .kx24-disc-slot{height:25px}
+#kx24-stage.kx24-tall .kx24-radio-controls button{min-height:31px}
+#kx24-stage.kx24-tall .kx24-radio-vent{height:19px}
+#kx24-stage.kx24-tall .kx24-setting{min-height:32px}
+#kx24-stage.kx24-tall .kx24-setting button,#kx24-stage.kx24-tall .kx24-setting select,#kx24-stage.kx24-tall .kx24-setting a{min-height:22px;font-size:8px}
+#kx24-stage .kx24-config{gap:2px}
+#kx24-stage .kx24-config .kx24-setting{padding:1px 3px}
+#kx24-stage.kx24-tall .kx24-config{gap:4px}
+#kx24-stage.kx24-tall .kx24-config .kx24-setting{min-height:29px;padding:2px 3px}
+#kx24-stage.kx24-tall .kx24-circuit{gap:6px}
+#kx24-stage.kx24-tall .kx24-course-list button{height:20px;min-height:20px}
+#kx24-stage.kx24-tall .kx24-race-panel{min-height:215px}
+
+/* V25 technical panel */
+#kx24-stage .title-actions{grid-template-columns:repeat(4,minmax(0,1fr))}
+#kx24-stage .title-actions button{font-size:7px;padding:1px 2px}
+#kx24-stage .kx25-cutaway{width:300px;height:130px;border:1px solid #7998a8;display:block}
+#kx24-stage .kx25-spec{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:3px;font:700 7px/1 monospace;color:#c9e8e4}
+#kx24-stage .kx25-spec span{background:#102431;border:1px solid #456274;padding:3px}
+#kx24-stage .kx25-garage .kx24-actions{margin-top:auto}
+#kx24-stage.kx24-tall .title-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+#kx24-stage.kx24-tall .title-actions button{font-size:9px}
+#kx24-stage.kx24-tall .kx25-cutaway{margin-top:12px;width:300px;height:147px}
+#kx24-stage.kx24-tall .kx25-spec{font-size:9px;gap:5px}

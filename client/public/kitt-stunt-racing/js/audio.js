@@ -140,7 +140,8 @@ window.KA = (function () {
         ambience = { lp: aLP, gain: aGain };
 
         // Restaure le choix musique
-        if(!engineOnly)try { musicOn = localStorage.getItem(MUSIC_KEY) === '1'; } catch (e) { /* noop */ }
+        // V23 radio requires an explicit user gesture; never restore legacy music automatically.
+        musicOn = false;
         if (musicOn) startMusic();
 
         // Quand la page devient invisible (fermeture de l'overlay kyronex,

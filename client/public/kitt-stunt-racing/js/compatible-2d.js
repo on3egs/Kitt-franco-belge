@@ -16,6 +16,10 @@ function initFallback2D() {
         audio: null, hitFlash: 0, hitSide: 0, dentLeft: 0, dentRight: 0
     };
     const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
+    document.body.classList.add('retro-race-mode');
+    const viewButton=document.getElementById('retro-view-toggle');
+    if(viewButton){viewButton.hidden=false;viewButton.addEventListener('click',()=>{const v=window.KXRetroRoad.toggle();viewButton.textContent=v==='cockpit'?'VUE ARRIERE':'COCKPIT';viewButton.setAttribute('aria-pressed',String(v==='cockpit'))})}
+
     const menu = document.getElementById('main-menu');
     const hud = document.getElementById('hud');
     const pauseMenu = document.getElementById('pause-menu');
@@ -179,81 +183,7 @@ function initFallback2D() {
     }
 
     function draw(now) {
-        const w = window.innerWidth, h = window.innerHeight;
-        const horizon = h * 0.31, roadTop = w * 0.12, roadBottom = w * 0.86;
-        const night = fallback.level === 2 || fallback.level === 3;
-        const sky = ctx.createLinearGradient(0, 0, 0, h);
-        sky.addColorStop(0, night ? '#07101e' : '#25334b');
-        sky.addColorStop(0.45, night ? '#2a1c35' : '#c66b51');
-        sky.addColorStop(0.46, '#10151d'); sky.addColorStop(1, '#05070a');
-        ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
-        if (night) {
-            ctx.fillStyle = '#dce6ff';
-            for (let i = 0; i < 42; i++) {
-                const x = (i * 137.5) % w, y = (i * 41.7) % Math.max(40, horizon * 0.8);
-                ctx.globalAlpha = 0.4 + ((i * 7) % 6) / 10; ctx.fillRect(x, y, 2, 2);
-            }
-            ctx.globalAlpha = 1;
-        }
-        ctx.fillStyle = '#111722';
-        for (let i = 0; i < 22; i++) {
-            const bw = w / 19, bh = ((i * 29) % 80) + 20;
-            ctx.fillRect(i * bw, horizon - bh, bw - 2, bh);
-            ctx.fillStyle = i % 2 ? '#cb3444' : '#34cce2';
-            ctx.fillRect(i * bw + 8, horizon - bh + 8, 3, 3); ctx.fillStyle = '#111722';
-        }
-        const topC = roadCenter(0, w), bottomC = roadCenter(1, w);
-        ctx.beginPath(); ctx.moveTo(topC - roadTop / 2, horizon); ctx.lineTo(bottomC - roadBottom / 2, h);
-        ctx.lineTo(bottomC + roadBottom / 2, h); ctx.lineTo(topC + roadTop / 2, horizon); ctx.closePath();
-        ctx.fillStyle = '#272d35'; ctx.fill();
-        ctx.strokeStyle = '#f5c848'; ctx.lineWidth = 5; ctx.beginPath();
-        ctx.moveTo(topC - roadTop / 2, horizon); ctx.lineTo(bottomC - roadBottom / 2, h);
-        ctx.moveTo(topC + roadTop / 2, horizon); ctx.lineTo(bottomC + roadBottom / 2, h); ctx.stroke();
-        const segment = Math.floor(fallback.distance / 12);
-        for (let i = 0; i < 18; i++) {
-            const z = ((i / 18) + ((fallback.distance / 180) % 1)) % 1;
-            const t = z * z, y = horizon + t * (h - horizon), cw = roadTop + (roadBottom - roadTop) * t;
-            const cx = roadCenter(t, w), dash = Math.max(2, t * 22), stripeY = (i + segment) % 2 === 0;
-            if (stripeY) {
-                ctx.fillStyle = '#d7dce2';
-                ctx.fillRect(cx - cw / 6 - dash / 2, y, dash, Math.max(2, t * 10));
-                ctx.fillRect(cx + cw / 6 - dash / 2, y, dash, Math.max(2, t * 10));
-            }
-        }
-        for (const item of fallback.obstacles) {
-            const t = Math.min(1, item.z), y = horizon + t * t * (h - horizon);
-            const laneX = roadCenter(t, w) + item.lane * (roadTop + (roadBottom - roadTop) * t) * 0.28;
-            const size = 14 + 68 * t;
-            if (item.kind === 'pickup') {
-                ctx.save(); ctx.translate(laneX, y); ctx.rotate(now / 260);
-                ctx.fillStyle = '#43d5ff'; ctx.shadowColor = '#43d5ff'; ctx.shadowBlur = 12;
-                ctx.fillRect(-size * .22, -size * .22, size * .44, size * .44); ctx.restore();
-            } else drawCar(laneX, y, size * .72, size, item.color, false);
-        }
-        const carX = roadCenter(1, w) + fallback.lane * roadBottom * 0.26;
-        const lift = Math.sin(Math.PI * fallback.jumpTime / .55) * Math.min(42, h * .08);
-        drawCar(carX, h * 0.8 - lift, Math.min(118, w * 0.13), Math.min(150, h * 0.22), '#10141c', true);
-        if(fallback.hitFlash>0 && !motion.matches){
-            ctx.save();ctx.globalAlpha=fallback.hitFlash*.86;ctx.strokeStyle='#ffcb74';
-            ctx.lineWidth=2;ctx.beginPath();
-            for(let i=0;i<4;i++){
-                const sparkX=carX+fallback.hitSide*(12+i*7);
-                const sparkY=h*.8-9+i*5+13*(1-fallback.hitFlash);
-                ctx.moveTo(sparkX,sparkY);ctx.lineTo(sparkX+fallback.hitSide*8,sparkY+4);
-            }
-            ctx.stroke();ctx.restore();
-        }
-        ctx.fillStyle = 'rgba(4,7,12,.86)'; ctx.fillRect(16, 16, 260, 62);
-        ctx.strokeStyle = '#b52b39'; ctx.strokeRect(16, 16, 260, 62);
-        ctx.font = 'bold 16px monospace'; ctx.fillStyle = '#ff3547';
-        ctx.fillText(`KITT // ${fallback.level === 3 ? 'LOOPING' : night ? 'NIGHT RUN' : 'RACE'}`, 28, 41);
-        ctx.font = '13px monospace'; ctx.fillStyle = '#d7e7f5';
-        ctx.fillText(`SCORE ${fallback.score.toString().padStart(6, '0')}   VIES ${fallback.lives}`, 28, 63);
-        if (!fallback.active && state === 'menu') {
-            ctx.fillStyle = 'rgba(4,7,12,.25)'; ctx.fillRect(0, 0, w, h);
-            ctx.font = `bold ${Math.max(18, Math.min(30, w * .035))}px monospace`;
-            ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText('MODE 2D COMPATIBLE', w / 2, h * .59); ctx.textAlign = 'start';
-        }
+        window.KXRetroRoad.render(ctx,fallback,now,motion.matches,state);
     }
 
     function frame(now) {
@@ -342,6 +272,7 @@ function initFallback2D() {
         fallback.keys.add(code);
         if (e.code === 'Escape' && !e.repeat) pauseRace();
         if (e.code === 'KeyP' && !e.repeat) document.getElementById('btn-music')?.click();
+        if(e.code==='KeyV'&&!e.repeat&&state==='racing')viewButton?.click();
         if(e.code==='KeyR' && !e.repeat && state==='racing')fallback.dentLeft=fallback.dentRight=fallback.hitFlash=0;
         if (e.code === 'KeyR' && state === 'finished') startRace(fallback.level);
         if ((e.code === 'KeyX' || e.code === 'KeyF' || e.code === 'KeyK') && fallback.active) beep(1040,.12,'sawtooth');
@@ -414,14 +345,15 @@ function initFallback2D() {
     turboBar?.addEventListener('keydown',event=>setTurboPressed(event,true));
     turboBar?.addEventListener('keyup',event=>setTurboPressed(event,false));
     turboBar?.addEventListener('blur',()=>{fallback.turboKeyHeld=false;});
+    const retroGrid=document.createElement('div');retroGrid.className='retro-level-grid';retroGrid.setAttribute('aria-label','Circuits arcade');const first=document.getElementById('btn-level1');if(first){first.before(retroGrid);for(const n of [1,2,3,5,6,7,8,9,10]){let b=document.getElementById('btn-level'+n);if(b)retroGrid.append(b)}const custom=document.getElementById('btn-custom');if(custom)retroGrid.append(custom)}
     const subtitle = menu.querySelector('.subtitle');
-    if (subtitle) subtitle.textContent = 'Course arcade en mode 2D compatible — WebGL désactivé sur cet appareil.';
+    if (subtitle) subtitle.textContent = 'Night Drive · arcade 16-bit pseudo-3D · dix parcours · vue cockpit ou arrière.';
     const controlsHelp = menu.querySelector('.controls-help');
     if (controlsHelp) controlsHelp.innerHTML = '<p><strong>Départ</strong> : choisis un niveau · <strong>Flèches / Q / D</strong> : conduire · <strong>↑ / Z / W</strong> : accélérer · <strong>↓</strong> : freiner</p><p><strong>Espace</strong> : turbo · <strong>S</strong> : SPM · <strong>J</strong> : saut · <strong>P</strong> : sons activés/coupés · <strong>Échap</strong> : pause</p><p><strong>R</strong> : rejouer après la course · Le bouton <strong>SONS</strong> règle les effets audio.</p>';
     const hint = document.createElement('p');
     hint.className = 'compatibility-note';
     hint.setAttribute('role','status');
-    hint.textContent = 'MODE PC COMPATIBLE · Flèches / Q / D conduite · ↑ / Z / W accélérer · ↓ freiner · Espace turbo · S SPM · J saut · P sons · Échap pause · R rejouer';
+    hint.textContent = 'Q/D direction · Z accélération · Espace turbo · V cockpit · Échap pause';
     subtitle?.insertAdjacentElement('afterend', hint);
     if (editorButton) { editorButton.disabled = true; editorButton.title = 'L’éditeur 3D nécessite WebGL'; }
     state = 'menu';
