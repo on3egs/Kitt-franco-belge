@@ -2,6 +2,7 @@
 (function(){
 'use strict';
 const TRACKS=[
+ {title:'OVERDRIVE RADIO V26',artist:'MANIX // KYRONEXT',file:'KYRONEXT_Overdrive_Radio_V26_Original.mod'},
  {title:'SUNRISE DRIVE',artist:'MANIX // KYRONEXT',file:'KYRONEXT_Sunrise_Drive_Original.mod'},
  {title:'ROADLIGHT',artist:'MANIX // KYRONEXT',file:'KYRONEXT_Roadlight_Original.mod'},
  {title:'AURORA A',artist:'MANIX // KYRONEXT',file:'KYRONEXT_Aurora_A.mod'},
@@ -13,7 +14,7 @@ const TRACKS=[
 ];
 let idx=0,ctx=null,gain=null,node=null,handle=null,ready=null,running=false,loading=false,generation=0,gainValue=.55,pos=0,duration=0;
 const mods=new Map();
-try{let i=Number(sessionStorage.getItem('kx24-radio-track'));if(Number.isInteger(i)&&i>=0&&i<TRACKS.length)idx=i;let v=sessionStorage.getItem('kx24-radio-volume');if(v!==null)gainValue=Math.max(0,Math.min(1,Number(v)||0))}catch(e){}
+try{let i=Number(sessionStorage.getItem('kx26-radio-track'));if(Number.isInteger(i)&&i>=0&&i<TRACKS.length)idx=i;let v=sessionStorage.getItem('kx24-radio-volume');if(v!==null)gainValue=Math.max(0,Math.min(1,Number(v)||0))}catch(e){}
 const $all=r=>document.querySelectorAll('.kx-radio [data-radio="'+r+'"]');
 const clock=t=>{t=Math.max(0,Math.floor(t||0));return Math.floor(t/60).toString().padStart(2,'0')+':'+(t%60).toString().padStart(2,'0')};
 function ui(){
@@ -44,7 +45,7 @@ async function play(){
  running=true;loading=false;node.connect(gain);ui();
  }catch(e){if(serial!==generation)return;pause();$all('status').forEach(x=>x.textContent='ERREUR : '+e.message)}
 }
-function choose(next){let was=running||loading;reset();idx=(next+TRACKS.length)%TRACKS.length;try{sessionStorage.setItem('kx24-radio-track',String(idx))}catch(e){}ui();if(was)play()}
+function choose(next){let was=running||loading;reset();idx=(next+TRACKS.length)%TRACKS.length;try{sessionStorage.setItem('kx26-radio-track',String(idx))}catch(e){}ui();if(was)play()}
 function toggle(){if(running||loading)pause();else play()}
 function bind(){
  $all('prev').forEach(x=>x.addEventListener('click',()=>choose(idx-1)));$all('next').forEach(x=>x.addEventListener('click',()=>choose(idx+1)));$all('play').forEach(x=>x.addEventListener('click',toggle));$all('volume').forEach(x=>x.addEventListener('input',e=>{gainValue=Number(e.target.value)/100;try{sessionStorage.setItem('kx24-radio-volume',String(gainValue))}catch(e){}if(gain)gain.gain.setTargetAtTime(gainValue,ctx.currentTime,.02);ui()}));ui();

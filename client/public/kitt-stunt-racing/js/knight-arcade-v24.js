@@ -50,15 +50,15 @@ function showPage(name,focus=false){syncMode();
  if(focus){let selector=name==='circuit'?'#kx24-course-list button[aria-selected="true"]':'[data-screen="'+name+'"] button';stage.querySelector(selector)?.focus({preventScroll:true})}resize();
 }
 function renderCourse(){
- const l=levels[selected];document.getElementById('kx24-course-name').textContent=l.theme+' // '+String(l.id).padStart(2,'0');let data=window.KITT?.levelData?.[l.id],line=data?.line;
- document.getElementById('kx24-course-data').textContent=l.desc+(line?.length?' • '+Math.round(data.length||0)+'m / TOUR':' • APERÇU ARCADE');
+ const l=levels[selected];document.getElementById('kx24-course-name').textContent=l.theme+' // '+String(l.id).padStart(2,'0');let data=window.KITT?.levelData?.[l.id],route=RacerTracks.arcadeRoute(l.id),line=isRetro?route.points:(data?.line||route.points);
+ document.getElementById('kx24-course-data').textContent=l.desc+(line?.length?' • '+Math.round(isRetro?route.length:(data?.length||route.length))+'m / TOUR':' • APERÇU ARCADE');
  pq.imageSmoothingEnabled=false;pq.fillStyle=l.sky;pq.fillRect(0,0,132,84);pq.fillStyle=l.col;pq.fillRect(0,28,132,56);
  for(let i=0;i<8;i++){let x=i*18,hh=5+((i*37+l.id*13)%17);path(pq,'#243b4a',[[x-9,28],[x,28-hh],[x+10,28]])}
  pq.fillStyle='#19313d';pq.fillRect(6,7,120,70);pq.strokeStyle='#7898a3';pq.strokeRect(6,7,120,70);
  let pts;
  if(line?.length){let xs=line.map(p=>p.x),zs=line.map(p=>p.z),minX=Math.min(...xs),minZ=Math.min(...zs),ww=Math.max(1,Math.max(...xs)-minX),hh=Math.max(1,Math.max(...zs)-minZ),sc=Math.min(106/ww,56/hh);pts=line.filter((_,i)=>!(i%3)||i===line.length-1).map(p=>[66-ww*sc/2+(p.x-minX)*sc,42-hh*sc/2+(p.z-minZ)*sc])}
  else{pts=Array.from({length:17},(_,i)=>[66+Math.cos(i*Math.PI/8)*(35+(l.id%3)*5)+Math.sin(i*Math.PI/4+l.id)*8,42+Math.sin(i*Math.PI/8)*(19+(l.id%2)*5)])}
- pq.strokeStyle='#d9c680';pq.lineWidth=3;pq.beginPath();pts.forEach(([x,y],i)=>i?pq.lineTo(x,y):pq.moveTo(x,y));pq.stroke();pq.strokeStyle='#606d73';pq.lineWidth=1;pq.beginPath();pts.forEach(([x,y],i)=>i?pq.lineTo(x,y):pq.moveTo(x,y));pq.stroke();pq.fillStyle='#fff0c8';pq.fillRect(pts[0][0]-2,pts[0][1]-2,4,4);
+ pq.strokeStyle='#d9c680';pq.lineWidth=3;pq.beginPath();pts.forEach(([x,y],i)=>i?pq.lineTo(x,y):pq.moveTo(x,y));pq.stroke();pq.strokeStyle='#606d73';pq.lineWidth=1;pq.beginPath();pts.forEach(([x,y],i)=>i?pq.lineTo(x,y):pq.moveTo(x,y));pq.stroke();pq.fillStyle='#fff0c8';pq.fillRect(pts[0][0]-2,pts[0][1]-2,4,4);if(isRetro){for(let q of route.checkpoints){let at=route.at(q),xs=line.map(p=>p.x),zs=line.map(p=>p.z),minX=Math.min(...xs),minZ=Math.min(...zs),ww=Math.max(1,Math.max(...xs)-minX),hh=Math.max(1,Math.max(...zs)-minZ),sc=Math.min(106/ww,56/hh);pq.fillStyle='#ffae64';pq.fillRect(66-ww*sc/2+(at.x-minX)*sc-1,42-hh*sc/2+(at.z-minZ)*sc-1,3,3)}}
 }
 function setCourse(value,focus=false){
  selected=(value+levels.length)%levels.length;list.querySelectorAll('button').forEach((x,i)=>x.setAttribute('aria-selected',String(i===selected)));renderCourse();if(focus)list.querySelectorAll('button')[selected]?.focus({preventScroll:true});

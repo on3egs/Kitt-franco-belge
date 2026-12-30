@@ -101,3 +101,8 @@
 #kx24-stage.kx24-tall .title-actions button{font-size:9px}
 #kx24-stage.kx24-tall .kx25-cutaway{margin-top:12px;width:300px;height:147px}
 #kx24-stage.kx24-tall .kx25-spec{font-size:9px;gap:5px}
+
+/* V26 sector readout, intentionally absent in the 3D HUD which has its own markers. */
+#kx26-sector{display:none}
+.retro-race-mode #kx26-sector{display:block;color:#ffdd97;font:700 11px/1.1 monospace;text-shadow:1px 1px #041220;background:#132533b5;padding:3px 6px;margin:2px auto;border:1px solid #536e7c;max-width:185px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:620px){.retro-race-mode #kx26-sector{font-size:8px;max-width:122px;padding:2px 3px}}

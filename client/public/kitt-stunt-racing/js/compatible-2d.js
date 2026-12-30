@@ -10,7 +10,7 @@ function initFallback2D() {
 
     const fallback = {
         active: false, level: 1, lane: 0, speed: 0, distance: 0,
-        elapsed: 0, spawn: 0, score: 0, lives: 3, turbo: 100, jumpTime: 0, spm: false,
+        elapsed: 0, spawn: 0, lap:1, checkpoint:0, sector:"DÉPART / ARRIVÉE", score: 0, lives: 3, turbo: 100, jumpTime: 0, spm: false,
         obstacles: [], keys: new Set(), touchKeys: new Set(), turboKeyHeld: false, turboRequested: false, muted: true, lastTime: 0,
         best: Number(localStorage.getItem('kx-stunt-2d-best') || 0),
         audio: null, hitFlash: 0, hitSide: 0, dentLeft: 0, dentRight: 0
@@ -84,6 +84,7 @@ function initFallback2D() {
         fallback.speed = 0;
         fallback.distance = 0;
         fallback.elapsed = 0;
+        fallback.lap=1;fallback.checkpoint=0;fallback.sector="DÉPART / ARRIVÉE";
         fallback.spawn = 0;
         fallback.score = 0;
         fallback.lives = 3;
@@ -191,7 +192,7 @@ function initFallback2D() {
         fallback.lastTime = now;
         if (fallback.active && !paused) {
             fallback.elapsed += dt;
-            fallback.distance += (18 + fallback.speed) * dt;
+            const route=window.RacerTracks.arcadeRoute(fallback.level);
             const accel = hasInput('ArrowUp') || hasInput('KeyW');
             const brake = hasInput('ArrowDown');
             fallback.jumpTime = Math.max(0, fallback.jumpTime - dt);
@@ -207,15 +208,24 @@ function initFallback2D() {
             if(!fallback.muted&&window.KA?.ready())window.KA.setEngine(fallback.speed*3.6,accel?1:0,true,turbo);
             const left = hasInput('ArrowLeft') || hasInput('KeyA');
             const right = hasInput('ArrowRight') || hasInput('KeyD');
-            fallback.lane = Math.max(-1.15, Math.min(1.15, fallback.lane + ((right ? 1 : 0) - (left ? 1 : 0)) * 2.4 * dt));
-            fallback.spawn += dt;
+            // Actual route progression: no distance or checkpoints while stationary.
+            // Curve pressure encourages steering, while remaining forgiving.
+            const steer=(right?1:0)-(left?1:0),curv=route.curveAt(fallback.distance);
+            const pressure=Math.max(-.95,Math.min(.95,curv*fallback.speed*fallback.speed*.045));
+            fallback.lane=Math.max(-1.15,Math.min(1.15,fallback.lane+(steer*2.4-pressure)*dt));
+            if(Math.abs(fallback.lane)>1.02&&fallback.speed>4)fallback.speed=Math.max(0,fallback.speed-8*dt);
+            fallback.distance += fallback.speed*dt;
+            const lap=Math.floor(fallback.distance/route.length)+1,dist=fallback.distance%route.length;
+            fallback.lap=Math.min(3,lap);fallback.checkpoint=route.checkpoints.filter(v=>dist>=v).length;
+            fallback.sector=route.sector(dist);
+            if(fallback.speed>4)fallback.spawn += dt;
             if (fallback.spawn > Math.max(.7, 1.7 - fallback.speed / 60)) {
                 fallback.spawn = 0;
                 const isPickup = Math.random() < .24;
                 fallback.obstacles.push({ lane: Math.floor(Math.random() * 3) - 1, z: 0, kind: isPickup ? 'pickup' : 'car', color: ['#573b96','#21635e','#6e2634'][Math.floor(Math.random()*3)] });
             }
             for (const item of fallback.obstacles) {
-                item.z += dt * (.23 + fallback.speed / 80);
+                item.z += dt * (fallback.speed / 80);
                 if (!item.hit && item.z > .86 && Math.abs(item.lane - fallback.lane) < .5 && (item.kind === 'pickup' || fallback.jumpTime === 0)) {
                     item.hit = true;
                     if (item.kind === 'pickup') {
@@ -242,11 +252,13 @@ function initFallback2D() {
             fallback.hitFlash = Math.max(0, fallback.hitFlash - dt * 2.7);
             document.getElementById('speed-value').textContent = Math.round(fallback.speed * 3.6);
             document.getElementById('timer').textContent = formatTime(fallback.elapsed);
-            document.getElementById('checkpoint-info').textContent = `${Math.floor(fallback.elapsed / 15) % 4}/3`;
+            document.getElementById('checkpoint-info').textContent = `${fallback.checkpoint}/3`;
             document.getElementById('turbo-fill').style.width = `${fallback.turbo}%`;
             const livesEl = document.getElementById('lives');
             if (livesEl) livesEl.textContent = '♥ '.repeat(Math.max(0, fallback.lives)).trim() || '—';
-            if (fallback.elapsed >= 60 || fallback.lives <= 0) endRace(fallback.lives > 0);
+            const lapLabel=document.getElementById('race-lap');if(lapLabel){lapLabel.firstChild.nodeValue='TOUR '+fallback.lap+' / 3';lapLabel.setAttribute('aria-label','Tour '+fallback.lap+' sur 3');lapLabel.querySelectorAll('i').forEach((el,k)=>el.classList.toggle('active',k<fallback.lap))}
+            const sectorLabel=document.getElementById('kx26-sector');if(sectorLabel)sectorLabel.textContent=fallback.sector;
+            if (fallback.distance>=route.length*3 || fallback.lives<=0) endRace(fallback.lives>0);
         }
         draw(now);
         window.FlagRoadEvents?.fallbackDraw(ctx,window.innerWidth,window.innerHeight,now/1000,state);
@@ -347,7 +359,7 @@ function initFallback2D() {
     turboBar?.addEventListener('blur',()=>{fallback.turboKeyHeld=false;});
     const retroGrid=document.createElement('div');retroGrid.className='retro-level-grid';retroGrid.setAttribute('aria-label','Circuits arcade');const first=document.getElementById('btn-level1');if(first){first.before(retroGrid);for(const n of [1,2,3,5,6,7,8,9,10]){let b=document.getElementById('btn-level'+n);if(b)retroGrid.append(b)}const custom=document.getElementById('btn-custom');if(custom)retroGrid.append(custom)}
     const subtitle = menu.querySelector('.subtitle');
-    if (subtitle) subtitle.textContent = 'Night Drive · arcade 16-bit pseudo-3D · dix parcours · vue cockpit ou arrière.';
+    if (subtitle) subtitle.textContent = 'Grand Circuit V26 · dix tracés distincts · distance et secteurs réels · vue cockpit ou arrière.';
     const controlsHelp = menu.querySelector('.controls-help');
     if (controlsHelp) controlsHelp.innerHTML = '<p><strong>Départ</strong> : choisis un niveau · <strong>Flèches / Q / D</strong> : conduire · <strong>↑ / Z / W</strong> : accélérer · <strong>↓</strong> : freiner</p><p><strong>Espace</strong> : turbo · <strong>S</strong> : SPM · <strong>J</strong> : saut · <strong>P</strong> : sons activés/coupés · <strong>Échap</strong> : pause</p><p><strong>R</strong> : rejouer après la course · Le bouton <strong>SONS</strong> règle les effets audio.</p>';
     const hint = document.createElement('p');
@@ -361,6 +373,6 @@ function initFallback2D() {
     setScreen('menu');
     resize();
     requestAnimationFrame(frame);
-    window.__kittFallback2D = { get state(){return state;}, get score(){return fallback.score;}, get level(){return fallback.level;}, startRace };
+    window.__kittFallback2D = { get state(){return state;}, get score(){return fallback.score;}, get level(){return fallback.level;}, get progress(){return {distance:fallback.distance,lap:fallback.lap,checkpoint:fallback.checkpoint,sector:fallback.sector,speed:fallback.speed,lane:fallback.lane}}, startRace };
 }
 

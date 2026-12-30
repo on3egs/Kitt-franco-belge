@@ -285,5 +285,38 @@ window.RacerTracks=(()=>{
         if(best){ops[best.a.index].len=+(best.a.len+best.da).toFixed(2);ops[best.b.index].len=+(best.b.len+best.db).toFixed(2)}
         return ops;
     }
-    return {themes,template,build,closePath,distance,balance,featuredCircuit,coastalFigureEight,stuntCauseway};
+    // V26 CPU-only route atlas, same sector knots as 3D featured courses.
+    const extraArcade={
+      3:[[0,0,0],[0,0,72,'ENTRÉE DU CANYON'],[0,13,128,'BOUCLE / BELVÉDÈRE'],[-18,4,183],[-66,0,203],[-118,4,176],[-132,10,129],[-104,16,85,'LACET DES ROCHES'],[-153,24,49],[-217,30,30],[-264,20,-21],[-246,6,-76],[-189,1,-108,'DESCENTE ROUGE'],[-164,2,-174],[-112,7,-191],[-60,4,-164],[-26,0,-103],[0,0,-45]],
+      4:[[0,0,0],[0,0,70],[-22,1,117],[-70,3,121,'CHICANE ATELIER'],[-91,4,91],[-124,3,107],[-186,2,91],[-222,1,34],[-211,0,-26,'ÉPINGLE'],[-157,5,-58],[-116,7,-114,'RAMPE DU GARAGE'],[-72,4,-134],[-37,0,-93],[-6,0,-55],[0,0,-25]]
+    };
+    const arcadeCache=new Map(),wrap=(v,n)=>((v%n)+n)%n,angle=(v)=>Math.atan2(Math.sin(v),Math.cos(v));
+    function arcadeRoute(level){
+      level=Math.max(1,Math.min(10,+level||1));
+      if(arcadeCache.has(level))return arcadeCache.get(level);
+      let source=featuredRoutes[level]?.points||extraArcade[level],raw=[];
+      if(level===7){
+        const c=coastalFigureEight({x:0,y:0,z:0});
+        raw=c.points.slice(0,-1).map((v,i)=>({x:v.x,y:v.y,z:v.z,label:c.checkpointLabels.get(i)||''}));
+      }else{
+        const n=source.length;
+        for(let i=0;i<n;i++){
+          let a=source[(i+n-1)%n],b=source[i],c=source[(i+1)%n],d=source[(i+2)%n],steps=Math.max(5,Math.ceil(Math.hypot(c[0]-b[0],c[2]-b[2])/4));
+          for(let j=0;j<steps;j++){let t=j/steps,t2=t*t,t3=t2*t;
+            const coord=k=>.5*((2*b[k])+(-a[k]+c[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t2+(-a[k]+3*b[k]-3*c[k]+d[k])*t3);
+            raw.push({x:coord(0),y:Math.max(0,coord(1)),z:coord(2),label:j===0?b[3]||'':''});
+          }
+        }
+      }
+      let total=0;const points=raw.map((v,i)=>{if(i){let a=raw[i-1];total+=Math.hypot(v.x-a.x,v.y-a.y,v.z-a.z)}let a=raw[(i+raw.length-1)%raw.length],b=raw[(i+1)%raw.length];return {...v,d:total,yaw:Math.atan2(b.x-a.x,b.z-a.z)}});
+      let end=points[points.length-1],start=points[0];total+=Math.hypot(start.x-end.x,start.y-end.y,start.z-end.z);points.push({...start,d:total,label:''});
+      const sectors=points.filter(v=>v.label).map(v=>({d:v.d,label:v.label})),checkpoints=[.25,.5,.75].map(t=>t*total);
+      const route={level,points,length:total,sectors,checkpoints};
+      route.at=d=>{d=wrap(d,total);let lo=0,hi=points.length-1;while(hi-lo>1){let m=(hi+lo)>>1;if(points[m].d<=d)lo=m;else hi=m}const a=points[lo],b=points[hi],t=(d-a.d)/Math.max(.0001,b.d-a.d);return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t,yaw:a.yaw+angle(b.yaw-a.yaw)*t,d}};
+      route.curveAt=d=>angle(route.at(d+18).yaw-route.at(d-8).yaw)/26;
+      route.sector=d=>{d=wrap(d,total);let label='DÉPART / ARRIVÉE';for(let v of sectors){if(v.d>d)break;label=v.label}return label};
+      route.nextSector=d=>{d=wrap(d,total);return sectors.find(v=>v.d>d+8)||{d:total,label:'DÉPART / ARRIVÉE'}};
+      arcadeCache.set(level,route);return route
+    }
+    return {themes,template,build,closePath,distance,balance,featuredCircuit,coastalFigureEight,stuntCauseway,arcadeRoute};
 })();
