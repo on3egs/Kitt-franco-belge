@@ -233,18 +233,40 @@ function render(target,f,now,reduced,state){
   // Contact shadow is anchored to road and fades as suspension extends on jump.
   g.globalAlpha=.47-lift/Math.max(1,h)*1.5;g.fillStyle='#11191e';g.beginPath();g.ellipse(x,y+1,bodyH*.72,bodyH*(.095+lift*.003),0,0,Math.PI*2);g.fill();g.globalAlpha=1;
   drawPuffs(f,w,h,center,rw,roadY,carH,reduced);
+  // One coordinate frame for the complete vehicle: jump, roll, perspective,
+  // body, wing, flaps, wheels and exhaust. Every attachment overlaps its
+  // parent body rather than floating in a separate screen-space layer.
+  g.save();g.translate(Math.round(x),Math.round(bodyY));g.rotate(reduced?0:clamp(lean*.105,-.095,.095));
+  const bw=bodyH*angles[angle][2]/angles[angle][3],X=u=>(u-.5)*bw,Y=v=>(v-.985)*bodyH;
+  const rearSpan=[[.34,.93],[.08,.92],[.07,.66]][angle],ports=[[.55,.76],[.32,.68],[.24,.46]][angle];
   if(deploy>.02){
-   // Retractable fictional aero kit, drawn behind the preserved KITT sprite.
-   for(let side of [-1,1]){let a=side*bodyH*.56,b=side*bodyH*(.56+.25*deploy);poly('#20323f',[[x+a,bodyY-bodyH*.21],[x+b,bodyY-bodyH*.32],[x+b,bodyY-bodyH*.05],[x+a,bodyY]]);poly('#9dc1cf',[[x+a,bodyY-bodyH*.21],[x+b,bodyY-bodyH*.32],[x+b,bodyY-bodyH*.27],[x+a,bodyY-bodyH*.16]]);let f0=side*bodyH*.42,f1=side*bodyH*(.42+.21*deploy);poly('#233847',[[x+f0,bodyY-bodyH*.53],[x+f1,bodyY-bodyH*.64],[x+f1,bodyY-bodyH*.51],[x+f0,bodyY-bodyH*.44]]);poly('#7698aa',[[x+f0,bodyY-bodyH*.53],[x+f1,bodyY-bodyH*.64],[x+f1,bodyY-bodyH*.60],[x+f0,bodyY-bodyH*.48]])}
+   const fenders=[[[.22,.77],[.09,.92]],[[.12,.88],[.12,.88]],[[.23,.78],[.08,.91]]][angle];
+   for(let band=0;band<2;band++)for(let side of [-1,1]){
+    let u=fenders[band][side<0?0:1],v=band?.76:.51,base=X(u),tip=base+side*bw*(band?.085:.055)*deploy;
+    poly('#182b38',[[base,Y(v-.13)],[tip,Y(v-.18)],[tip,Y(v+.08)],[base,Y(v+.11)]]);
+    poly('#647e8c',[[base,Y(v-.13)],[tip,Y(v-.18)],[tip,Y(v-.14)],[base,Y(v-.09)]])
+   }
   }
-
-  if(!spriteRear(x,bodyY,bodyH,angle,''))rear(x,bodyY,carH*1.6,carH,'#172531',true,f.spm);
-  drawWheelSpin(x,bodyY,bodyH,angle,fx.spin,fx.grounded);
-  if(deploy>.02){let wingW=bodyH*(.80+.45*deploy),wy=bodyY-bodyH*(.55+.25*deploy);rect(x-wingW*.37,wy,2,bodyH*.23*deploy,'#738e99');rect(x+wingW*.34,wy,2,bodyH*.23*deploy,'#738e99');rect(x-wingW/2,wy,wingW,Math.max(2,bodyH*.06),'#101d2a');rect(x-wingW/2,wy,wingW,1,'#acc4cf');rect(x-wingW/2,wy,1,bodyH*.12,'#b3d2db');rect(x+wingW/2,wy,1,bodyH*.12,'#b3d2db')}
-  // Two exhaust outlets on the rear bumper, twin flame tongues only under
-  // boost, SPM or strong acceleration. Sprite and body remain unchanged.
-  let flames=f.jumpTime>0||f.spm||f.turboRequested||(f.throttle&&f.speed>28);
-  for(let side of [-1,1]){let x0=x+side*bodyH*.29,y0=bodyY-bodyH*.095;rect(x0-2,y0,4,2,'#88949c');rect(x0-1,y0,2,1,'#0b121a');if(flames){let len=bodyH*(.10+.12*hash(Math.floor(now/60)+side))*((f.jumpTime>0||f.spm)?1.35:1);poly('#e76b3b',[[x0-2,y0+1],[x0+2,y0+1],[x0,y0+len]]);poly('#ffd681',[[x0-1,y0+1],[x0+1,y0+1],[x0,y0+len*.65]]);rect(x0,y0+1,1,2,'#eaffff')}}
+  if(!spriteRear(0,0,bodyH,angle,''))rear(0,0,carH*1.6,carH,'#172531',true,f.spm);
+  drawWheelSpin(0,0,bodyH,angle,fx.spin,fx.grounded);
+  if(deploy>.02){
+   let l=X(rearSpan[0]),r=X(rearSpan[1]),deck=Y(.56),wy=deck-bodyH*.13*deploy,ww=r-l;
+   // Stanchions planted in the visible rear deck, with wing slanted by angle.
+   const tilt=(angle-1)*bodyH*.045;
+   for(let inset of [.16,.84]){let bx=l+ww*inset,top=wy+tilt*(inset-.5);poly('#607987',[[bx-1,top],[bx+1,top],[bx+1,deck+bodyH*.035],[bx-1,deck+bodyH*.035]])}
+   poly('#142431',[[l,wy-tilt*.5],[r,wy+tilt*.5],[r,wy+tilt*.5+bodyH*.065],[l,wy-tilt*.5+bodyH*.065]]);
+   poly('#96acb5',[[l,wy-tilt*.5],[r,wy+tilt*.5],[r,wy+tilt*.5+1],[l,wy-tilt*.5+1]])
+  }
+  const flames=f.jumpTime>0||f.spm||f.turboRequested||(f.throttle&&f.speed>28);
+  for(let i=0;i<2;i++){
+   let x0=X(ports[i]),y0=Y(.895+(angle===1?0:(i-.5)*.032)),pw=Math.max(2,bodyH*.072);
+   rect(x0-pw/2,y0,pw,Math.max(1,bodyH*.043),'#84939b');rect(x0-pw*.28,y0+1,pw*.56,1,'#0b121a');
+   if(flames){let len=bodyH*(.07+.10*hash(Math.floor(now/60)+i)),dx=(angle-1)*len*.32;
+    poly('#dc6638',[[x0-pw*.42,y0+1],[x0+pw*.42,y0+1],[x0+dx,y0+len]]);
+    poly('#ffc76a',[[x0-pw*.21,y0+1],[x0+pw*.21,y0+1],[x0+dx*.6,y0+len*.61]]);rect(x0,y0+1,1,1,'#fff5b4')
+   }
+  }
+  g.restore();
 
 
  }

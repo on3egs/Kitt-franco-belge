@@ -2995,15 +2995,14 @@ function createCar() {
     underLight.position.set(0, -0.3, 0);
     carMesh.add(underLight);
 
-    // Deux grandes flammes, exactement dans l'axe des pots d'échappement.
-    turboFlames = [];
-    for (const sx of [-1, 1]) {
-        const flame = new THREE.Sprite(s.flameMat);
-        flame.scale.set(1.25, 2.8, 1);
-        flame.position.set(sx * .62, -.14, -3.05);
-        flame.visible = false;
-        carMesh.add(flame);
-        turboFlames.push(flame);
+    // Two short, true 3D exhaust jets. A horizontal cone is anchored at the
+    // mouth and points backwards in chassis-local -Z; never a vertical billboard.
+    turboFlames=[];
+    const outerJet=new THREE.MeshBasicMaterial({color:0xff7f37,transparent:true,opacity:.83,depthWrite:false}),innerJet=new THREE.MeshBasicMaterial({color:0xffe6a1,transparent:true,opacity:.95,depthWrite:false});
+    for(const sx of [-1,1]){
+      const group=new THREE.Group(),outer=new THREE.Mesh(new THREE.ConeGeometry(.076,.42,8),outerJet),inner=new THREE.Mesh(new THREE.ConeGeometry(.042,.23,8),innerJet);
+      outer.rotation.x=-Math.PI/2;outer.position.z=-.21;inner.rotation.x=-Math.PI/2;inner.position.z=-.115;
+      group.add(outer,inner);group.position.set(sx*.62,-.14,-2.43);group.userData.side=sx;group.visible=false;group.name='KX28_EXHAUST_'+sx;carMesh.add(group);turboFlames.push(group);
     }
     turboFlame = turboFlames[0];
     createSpmTransformParts();
@@ -5679,29 +5678,17 @@ function updateRace(dt) {
         const frac = turboActive ? 1 : clamp(1 - turboCooldown / CONFIG.turboCooldown, 0, 1);
         turboFillEl.style.width = (frac * 100).toFixed(0) + '%';
     }
-    // Flamme turbo : scintillement + gerbe d'étincelles arrière
-    if (turboFlames.length) {
-        for (const flame of turboFlames) flame.visible = turboActive;
-        if (turboActive && carMesh) {
-            const reduced=spmMotionQuery.matches, t=clock.elapsedTime;
-            const jet=.58+(reduced?0:.14*Math.sin(t*21)+.05*Math.sin(t*37));
-            for (const flame of turboFlames) {
-                flame.scale.set(jet*.69,jet*2.1,1);
-                flame.material=shared().flameMat;
-            }
-            turboSparkTimer-=dt;turboSmokeTimer-=dt;
-            // Small, intermittent hot exhaust; not a full-screen smoke curtain.
-            if(!reduced&&turboSparkTimer<=0){
-                turboSparkTimer=LOW_POWER_MODE?.42:.27;
-                spawnParticle(shared().sparkTex,carMesh.position.x-forward.x*2.56,carMesh.position.y+.04,carMesh.position.z-forward.z*2.56,
-                    -forward.x*3,.86,-forward.z*3,.24,.17,.48,.25);
-            }
-            if(!reduced&&turboSmokeTimer<=0){
-                turboSmokeTimer=LOW_POWER_MODE?.39:.30;
-                spawnParticle(shared().smokeTex,carMesh.position.x-forward.x*2.75,carMesh.position.y+.06,carMesh.position.z-forward.z*2.75,
-                    -forward.x*3,.65,-forward.z*3,.65,.34,1.6,.53);
-            }
-        }
+    // Jet direction and mount follow the same chassis quaternion / SPM deployment.
+    if(turboFlames.length){
+      const on=turboActive||spmActive||kx27JumpCooldown>1.85,reduced=spmMotionQuery.matches,t=clock.elapsedTime;
+      const b0=clamp((spmProgress-.45)/.55,0,1),b=b0*b0*(3-2*b0),legacy=!!legacyCarRuntime?.active;
+      for(const flame of turboFlames){
+        const sx=flame.userData.side;
+        if(legacy){const isSPM=b>.02;flame.position.set(sx*(isSPM?.669:.637)*1.128,(isSPM?.282-.172*(1-b):.299)-.585,(isSPM?-2.396+.101*(1-b):-2.445)*.955)}
+        else flame.position.set(sx*.62,-.14,-2.43);
+        flame.visible=on;
+        flame.scale.set(1,1,.75+(reduced?0:.14*Math.sin(t*21)+.05*Math.sin(t*37)));
+      }
     }
 
     // --- Dérapage : vitesse latérale → son + poussière ---
