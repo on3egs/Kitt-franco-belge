@@ -111,10 +111,10 @@ function initFallback2D() {
         state = 'finished';
         const elapsedText = formatTime(fallback.elapsed);
         document.getElementById('results-time').textContent = elapsedText;
-        document.getElementById('results-speed').textContent = Math.round(fallback.speed * 3.6);
-        document.getElementById('results-rank').textContent = won ? 'MISSION RÉUSSIE · MODE COMPATIBLE' : 'KITT DOIT RETOURNER AU GARAGE';
+        document.getElementById('results-speed').textContent = Math.round(fallback.topSpeed||fallback.speed*3.6);
+        document.getElementById('results-rank').textContent = won ? 'MISSION RÉUSSIE · '+fallback.totalLaps+' TOURS' : 'KITT RETOUR AU GARAGE · TOUR '+fallback.lap+'/'+fallback.totalLaps;
         document.getElementById('results-best').textContent = `SCORE ${fallback.best.toLocaleString('fr-FR')}`;
-        document.getElementById('results-record').textContent = fallback.score >= fallback.best ? 'NOUVEAU RECORD LOCAL !' : '';
+        document.getElementById('results-record').textContent = (fallback.score>=fallback.best?'RECORD LOCAL ! · ':'')+'MEILLEUR TOUR '+(fallback.bestLap?formatTime(fallback.bestLap):'—')+' · ASSISTANCES '+fallback.recoveries;
         if (fallback.score > fallback.best) {
             fallback.best = fallback.score;
             localStorage.setItem('kx-stunt-2d-best', String(fallback.best));

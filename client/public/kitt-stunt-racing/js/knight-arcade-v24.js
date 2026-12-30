@@ -8,14 +8,14 @@ let screen='title',radioReturn='title',selected=0,integer=false,lastFrame=0,anim
 const levels=[
  {id:1,name:'SPA-FRANCORCHAMPS',theme:'ARDENNES',desc:'FORETS / VIRAGES',col:'#375747',sky:'#729ec2'},
  {id:2,name:'MONACO',theme:'RIVIERA',desc:'NUIT / VILLE',col:'#34475e',sky:'#141d4c'},
- {id:3,name:'LOOPING',theme:'LIMITES',desc:'PENTES / SAUTS',col:'#755255',sky:'#b8838b'},
- {id:4,name:'PERSONNALISE',theme:'ATELIER',desc:'CIRCUIT CREE',col:'#566c4c',sky:'#7eafd0'},
- {id:5,name:'FOUDRE',theme:'ORAGE',desc:'VENT / VISIBILITE',col:'#3a5867',sky:'#7b879b'},
- {id:6,name:'NEON',theme:'CITE',desc:'LUMIERES / NUIT',col:'#3b3667',sky:'#251845'},
- {id:7,name:'PONT',theme:'TRAVERSEE',desc:'EAU / PASSAGES',col:'#356471',sky:'#7ca4bf'},
- {id:8,name:'INCENDIE',theme:'VOLCAN',desc:'CHALEUR / ROCHES',col:'#745044',sky:'#dd7651'},
- {id:9,name:'ORBITE',theme:'ESPACE',desc:'HORIZON / TECH',col:'#394268',sky:'#161c40'},
- {id:10,name:'FINALE',theme:'NIGHT DRIVE',desc:'GRAND FINAL',col:'#61566d',sky:'#c59891'},
+ {id:3,name:'CANYON LOOP',theme:'ARIZONA',desc:'PENTES / SAUTS',col:'#755255',sky:'#b8838b'},
+ {id:4,name:'MON CIRCUIT',theme:'ATELIER',desc:'CIRCUIT CREE',col:'#566c4c',sky:'#7eafd0'},
+ {id:5,name:'MOULINS',theme:'POLDER',desc:'VENT / VISIBILITE',col:'#3a5867',sky:'#7b879b'},
+ {id:6,name:'KYOTO NÉON',theme:'JAPON',desc:'LUMIERES / NUIT',col:'#3b3667',sky:'#251845'},
+ {id:7,name:'RIVIERA',theme:'PONT',desc:'EAU / PASSAGES',col:'#356471',sky:'#7ca4bf'},
+ {id:8,name:'IRON WORKS',theme:'RUHR',desc:'CHALEUR / ROCHES',col:'#745044',sky:'#dd7651'},
+ {id:9,name:'LAPONIE',theme:'AURORE',desc:'HORIZON / TECH',col:'#394268',sky:'#161c40'},
+ {id:10,name:'ALPES',theme:'FINALE',desc:'GRAND FINAL',col:'#61566d',sky:'#c59891'},
 ];
 const titleArt=new Image(),fallback=new Image();titleArt.src='assets/KYRONEXT_KITT_V24_SpriteSheet.png';fallback.src='assets/garage-kitt.webp';
 const show=document.getElementById('kx24-showroom'),q=show.getContext('2d',{alpha:false}),preview=document.getElementById('kx24-course-preview'),pq=preview.getContext('2d',{alpha:false});
@@ -51,7 +51,7 @@ function showPage(name,focus=false){syncMode();
 }
 function renderCourse(){
  const l=levels[selected];document.getElementById('kx24-course-name').textContent=l.theme+' // '+String(l.id).padStart(2,'0');let data=window.KITT?.levelData?.[l.id],route=RacerTracks.arcadeRoute(l.id),line=isRetro?route.points:(data?.line||route.points);
- document.getElementById('kx24-course-data').textContent=l.desc+(line?.length?' • '+Math.round(isRetro?route.length:(data?.length||route.length))+'m / TOUR':' • APERÇU ARCADE');
+ document.getElementById('kx24-course-data').textContent=l.desc+(line?.length?' • '+Math.round(isRetro?route.length:(data?.length||route.length))+'m / TOUR'+(isRetro?' • '+Math.max(3,Math.min(7,Math.ceil(4600/route.length)))+' T':''):' • APERÇU ARCADE');
  pq.imageSmoothingEnabled=false;pq.fillStyle=l.sky;pq.fillRect(0,0,132,84);pq.fillStyle=l.col;pq.fillRect(0,28,132,56);
  for(let i=0;i<8;i++){let x=i*18,hh=5+((i*37+l.id*13)%17);path(pq,'#243b4a',[[x-9,28],[x,28-hh],[x+10,28]])}
  pq.fillStyle='#19313d';pq.fillRect(6,7,120,70);pq.strokeStyle='#7898a3';pq.strokeRect(6,7,120,70);
