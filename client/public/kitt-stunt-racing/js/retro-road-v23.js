@@ -205,6 +205,14 @@ function render(target,f,now,reduced,state){
  panorama(f.level,w,hor,distance,night);
  rect(0,hor,w,h-hor,f.level===9?'#b3c5d0':f.level===7?'#41677d':theme[4]);
  const n=quality==='detail'?66:48;for(let i=0;i<n;i++){let t=i/n,u=(i+1)/n,y=roadY(t),yy=roadY(u),x=center(t),xx=center(u),a=rw(t),b=rw(u),phase=(Math.floor((distance+look(t))/10)&1)===0,edge=phase?'#f4dbc3':night?'#d47667':'#b9524f';poly(f.level===9?(phase?'#aabecb':'#c6d3db'):f.level===7?(phase?'#46798a':'#3e677d'):phase?theme[4]:theme[5],[[0,y],[w,y],[w,yy],[0,yy]]);poly(edge,[[x-a*.53,y],[x+a*.53,y],[xx+b*.53,yy],[xx-b*.53,yy]]);poly(phase?'#444b53':'#3e464e',[[x-a*.50,y],[x+a*.50,y],[xx+b*.50,yy],[xx-b*.50,yy]]);if(phase&&i>4)for(let lane of [-1/6,1/6])poly(theme[6],[[x+a*lane-a*.009,y],[x+a*lane+a*.009,y],[xx+b*lane+b*.009,yy],[xx+b*lane-b*.009,yy]]);}
+ // Layered asphalt: solid shoulder, rumble bands and faint longitudinal
+ // aggregate, all projected with the same route depth.
+ for(let i=12;i<48;i+=2){let t=i/48,u=(i+1)/48,y=roadY(t),yy=roadY(u),x=center(t),xx=center(u),a=rw(t),b=rw(u);g.globalAlpha=.22;
+  for(let side of [-1,1]){poly('#151e26',[[x+side*a*.462,y],[x+side*a*.477,y],[xx+side*b*.477,yy],[xx+side*b*.462,yy]]);
+   if(i%4===0)poly('#f0d1a0',[[x+side*a*.50,y],[x+side*a*.52,y],[xx+side*b*.52,yy],[xx+side*b*.50,yy]])}
+  g.globalAlpha=1;
+  let grain=hash(i+Math.floor(distance/9));if(i>21){let xx=x+(grain-.5)*a*.9;rect(xx,y,Math.max(1,t*1.5),1,i%4?'#51585e':'#252d33')}
+ }
  drawContact(f,w,h,center,rw,roadY,carH,reduced);
  // Roadside objects draw from distant to near, scaled by the same perspective.
  let roadside=[];for(let i=0;i<25;i++){let t=((i/25+(distance/150)%1)%1);if(t<.04)continue;roadside.push({t,i})}roadside.sort((a,b)=>a.t-b.t);
