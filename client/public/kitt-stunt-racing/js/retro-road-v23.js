@@ -203,6 +203,11 @@ function render(target,f,now,reduced,state){
  mountain(w,hor,distance,f.level,theme[2],hor*.4,distance*.007);
  mountain(w,hor,distance,f.level+13,theme[3],hor*.25,distance*.016);
  panorama(f.level,w,hor,distance,night);
+ // Local weather/atmosphere: depth-separated fog, snow and golden light.
+ if(f.level===5){g.globalAlpha=.26;let haze=g.createLinearGradient(0,0,0,hor);haze.addColorStop(0,'#1b3856');haze.addColorStop(1,'#92a7bb');g.fillStyle=haze;g.fillRect(0,0,w,hor);g.globalAlpha=1}
+ if(f.level===9&&!reduced){for(let i=0;i<22;i++){let px=(hash(i+400)*w+now*.009)%w,py=(hash(i+480)*h+now*.018*(1+i%3))%h;g.globalAlpha=.38;rect(px,py,i%6===0?2:1,1,'#dbeaf3')}g.globalAlpha=1}
+ if(f.level===1||f.level===4||f.level===10){let haze=g.createLinearGradient(0,hor*.55,0,hor);haze.addColorStop(0,'rgba(249,202,135,0)');haze.addColorStop(1,'rgba(247,195,128,.15)');g.fillStyle=haze;g.fillRect(0,hor*.55,w,hor*.45)}
+
  rect(0,hor,w,h-hor,f.level===9?'#b3c5d0':f.level===7?'#41677d':theme[4]);
  const n=quality==='detail'?66:48;for(let i=0;i<n;i++){let t=i/n,u=(i+1)/n,y=roadY(t),yy=roadY(u),x=center(t),xx=center(u),a=rw(t),b=rw(u),phase=(Math.floor((distance+look(t))/10)&1)===0,edge=phase?'#f4dbc3':night?'#d47667':'#b9524f';poly(f.level===9?(phase?'#aabecb':'#c6d3db'):f.level===7?(phase?'#46798a':'#3e677d'):phase?theme[4]:theme[5],[[0,y],[w,y],[w,yy],[0,yy]]);poly(edge,[[x-a*.53,y],[x+a*.53,y],[xx+b*.53,yy],[xx-b*.53,yy]]);poly(phase?'#444b53':'#3e464e',[[x-a*.50,y],[x+a*.50,y],[xx+b*.50,yy],[xx-b*.50,yy]]);if(phase&&i>4)for(let lane of [-1/6,1/6])poly(theme[6],[[x+a*lane-a*.009,y],[x+a*lane+a*.009,y],[xx+b*lane+b*.009,yy],[xx+b*lane-b*.009,yy]]);}
  // Layered asphalt: solid shoulder, rumble bands and faint longitudinal

@@ -1,0 +1,47 @@
+/* Les commandes et les compteurs d'origine gardent leurs identifiants. */
+#knight-cluster:not([hidden]) {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 4px;
+    box-shadow: 0 0 0 1px #494649, 0 0 0 3px #09090c;
+}
+#knight-cluster:not([hidden]) + .hud-label,
+#knight-cluster:not([hidden]) ~ #speed-value,
+#knight-cluster:not([hidden]) ~ .hud-unit {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+#hud .hud-left:has(#knight-cluster:not([hidden])) .hud-panel {
+    border: 1px solid #736964;
+    border-radius: 8px;
+    background: linear-gradient(155deg,#292a2f,#0e0e12 51%,#16161a);
+    box-shadow: inset 0 1px 1px #8e8784, 0 4px 12px #0007;
+}
+#hud .hud-left:has(#knight-cluster:not([hidden])) .turbo-bar {
+    border-radius: 2px;
+    margin-top: 10px;
+}
+#hud .hud-left:has(#knight-cluster:not([hidden])) .turbo-fill {
+    background: repeating-linear-gradient(90deg, transparent 0 5px, #151517 5px 6px),
+                linear-gradient(90deg,#ff4b22,#ffbe46);
+}
+@media (min-width:901px) {
+    #hud .hud-left:has(#knight-cluster:not([hidden])) {width:238px}
+    #hud .hud-left:has(#knight-cluster:not([hidden])) .hud-panel {padding:12px}
+    #hud .driver-hud-badge {margin-left:0;width:100%;max-width:none;gap:12px}
+    #hud .driver-hud-badge .driver-portrait {margin:0;transform:none;width:46px;height:53px}
+    #hud .driver-hud-badge b {font-size:13px}
+    #hud .hud-right {top:110px}
+}
+@media (max-width:900px) and (orientation:landscape) {
+    #hud .hud-left:has(#knight-cluster:not([hidden])) .hud-panel {padding:6px}
+    #hud .hud-right {top:104px!important}
+}
+@media (max-width:900px) and (max-height:365px) {
+    #hud .hud-left:has(#knight-cluster:not([hidden])) {transform:scale(.85)!important;transform-origin:top left}
+    #hud .hud-left:has(#knight-cluster:not([hidden])) .turbo-bar {margin-top:5px}
+}
