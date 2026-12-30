@@ -252,15 +252,16 @@ function initFallback2D() {
             fallback.lap=Math.min(fallback.totalLaps,lap);fallback.checkpoint=route.checkpoints.filter(v=>dist>=v).length;
             fallback.sector=route.sector(dist);
             routeItems(route);
-            if(fallback.speed>4&&fallback.distance>120)fallback.spawn += dt;
-            if (fallback.spawn > Math.max(1.05, 2.45 - fallback.speed / 60)) {
+            if(fallback.speed>4&&fallback.distance>120)fallback.spawn += fallback.speed*dt;
+            if (fallback.spawn > 58 + Math.max(0,25-fallback.speed)) {
                 fallback.spawn = 0;
                 const isPickup = Math.random() < .24;
-                fallback.obstacles.push({ lane: Math.floor(Math.random() * 3) - 1, z: 0, kind: isPickup ? 'pickup' : 'car', color: ['#573b96','#21635e','#6e2634'][Math.floor(Math.random()*3)] });
+                let lane=Math.floor(Math.random()*3)-1;if(fallback.obstacles.some(v=>!v.hit&&v.z<.28&&Math.abs(v.lane-lane)<.3))lane=lane===1?-1:lane+1;
+                fallback.obstacles.push({ lane, z: 0, pace:isPickup?0:9+Math.random()*12, kind: isPickup ? 'pickup' : 'car', color: ['#573b96','#21635e','#6e2634'][Math.floor(Math.random()*3)] });
             }
             for (const item of fallback.obstacles) {
                 if(Number.isFinite(item.world))item.z=.88-(item.world-fallback.distance)/80;
-                else item.z+=dt*(fallback.speed/80);
+                else item.z+=dt*((fallback.speed-(item.pace||0))/80);
                 if(!item.hit&&item.z>.86&&item.z<1.04&&Math.abs(item.lane-fallback.lane)<.5){
                     if(item.kind==='spm'){
                         item.hit=true;if(pursuit.collect(fallback.pursuit,fallback.speed)){fallback.score+=175;setSpm2D(fallback.pursuit.spm>0);beep(880,.12,'triangle')}
@@ -278,7 +279,7 @@ function initFallback2D() {
                 }
                 if(item.z>1.12&&item.kind==='car'&&!item.hit){item.hit=true;fallback.score+=10}
             }
-            fallback.obstacles = fallback.obstacles.filter(item => item.z < 1.16);
+            fallback.obstacles = fallback.obstacles.filter(item => item.z < 1.16 && item.z > -.4);
             fallback.score += Math.floor(fallback.speed * dt * .42);
             fallback.hitFlash = Math.max(0, fallback.hitFlash - dt * 2.7);
             document.getElementById('speed-value').textContent = Math.round(fallback.speed * 3.6);

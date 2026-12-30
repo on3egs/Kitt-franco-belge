@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="245" viewBox="0 0 640 245">
+<defs>
+ <linearGradient id="hood" x1="0" x2=".28" y1="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#65727f"/><stop offset=".18" stop-color="#3e4955"/><stop offset=".48" stop-color="#171e28"/><stop offset=".55" stop-color="#2c3643"/><stop offset="1" stop-color="#0c1019"/></linearGradient>
+ <linearGradient id="side" x2=".12" y2="1"><stop stop-color="#444e5c"/><stop offset=".22" stop-color="#212935"/><stop offset=".55" stop-color="#0c111a"/><stop offset=".85" stop-color="#161c27"/><stop offset="1" stop-color="#05080e"/></linearGradient>
+ <linearGradient id="front" x2="0" y2="1"><stop stop-color="#26303c"/><stop offset=".52" stop-color="#10151f"/><stop offset="1" stop-color="#030509"/></linearGradient>
+ <linearGradient id="glass" x2=".5" y2="1"><stop stop-color="#a1bccd"/><stop offset=".18" stop-color="#628093"/><stop offset=".59" stop-color="#253846"/><stop offset="1" stop-color="#0b121d"/></linearGradient>
+ <linearGradient id="rim" x2=".45" y2="1"><stop stop-color="#b5bbc0"/><stop offset=".27" stop-color="#697684"/><stop offset=".56" stop-color="#343c46"/><stop offset="1" stop-color="#7c8791"/></linearGradient>
+ <linearGradient id="red"><stop stop-color="#80101b"/><stop offset=".25" stop-color="#ff2638"/><stop offset=".46" stop-color="#ff8c77"/><stop offset=".55" stop-color="#fff3cd"/><stop offset=".68" stop-color="#ff313f"/><stop offset="1" stop-color="#a00023"/></linearGradient>
+ <radialGradient id="pool"><stop stop-color="#de183b" stop-opacity=".48"/><stop offset="1" stop-color="#a00727" stop-opacity="0"/></radialGradient>
+ <radialGradient id="shadow"><stop stop-color="#000" stop-opacity=".95"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+ <filter id="glow" x="-.4" y="-2" width="1.8" height="5"><feGaussianBlur stdDeviation="3"/></filter>
+ <g id="wheel">
+  <ellipse rx="39" ry="43" fill="#06090d" stroke="#525961" stroke-width="2"/>
+  <ellipse rx="30" ry="34" fill="#171c23" stroke="#262f39" stroke-width="3"/>
+  <ellipse rx="25" ry="29" fill="url(#rim)" stroke="#aab2b8" stroke-opacity=".6"/>
+  <ellipse rx="20" ry="24" fill="#293340" stroke="#111923" stroke-width="2"/>
+  <path d="M0-22v44M-18-11l36 22M-18 11l36-22" fill="none" stroke="#93a0aa" stroke-width="3.5"/>
+  <ellipse rx="7" ry="8" fill="#5a6573" stroke="#c1cbd2" stroke-width="1.2"/><ellipse rx="3" ry="4" fill="#1e222b"/>
+ </g>
+</defs>
+<ellipse cx="327" cy="214" rx="283" ry="26" fill="url(#shadow)"/>
+<ellipse cx="170" cy="208" rx="122" ry="19" fill="url(#pool)"/>
+<path d="M74 174q-8 9-5 24 6 19 24 18l31-5 10-45z" fill="#07090e" stroke="#242b35"/>
+<use href="#wheel" transform="translate(550 172) skewY(-9) scale(.83 .88)"/>
+<use href="#wheel" transform="translate(322 188) skewY(-7) scale(.98 1.03)"/>
+<!-- Long, ruled Firebird rocker and quarter; leave actual wheel openings. -->
+<path d="M258 147 352 115 452 97 569 104 599 117 604 135 597 151 579 159C576 134 561 123 543 128c-20 5-33 24-36 45l-145 34c1-32-14-57-37-59-27-3-50 24-52 57l-22 1-24-11z" fill="url(#side)" stroke="#73808b" stroke-width="2"/>
+<path d="M368 177l130-30m-119 47 117-27m-131 38 134-30m81-29 17-8" fill="none" stroke="#76818b" stroke-opacity=".56" stroke-width="1.6"/>
+<path d="m368 170 15-44 100-23 13 48-15 24-108 24" fill="none" stroke="#05080d" stroke-width="2"/>
+<path d="m463 128 25-6-2 5-24 5z" fill="#080b13" stroke="#606977" stroke-width=".8"/>
+<path d="M586 122l13-4 3 10-16 5z" fill="#7a2837" stroke="#b65c53"/>
+<!-- Hood has its own creases, distinct pop-up lids and a 1982 low pointed fascia. -->
+<path d="M45 145 146 99 348 86 441 104 354 133 254 163 105 165z" fill="url(#hood)" stroke="#86929e" stroke-width="2" stroke-linejoin="round"/>
+<path d="m50 146 110-41 190-14m-195 69 57-45 140-24m-100 71 59-42 96-20" fill="none" stroke="#a7b0b9" stroke-opacity=".46" stroke-width="1.3"/>
+<path d="m65 141 35-17 63-4-31 19zM190 140l42-24 62-4-38 23z" fill="#171e26" stroke="#697581" stroke-width="1.35" stroke-linejoin="round"/>
+<path d="m69 140 60-3m65 2 58-5" fill="none" stroke="#a2aab5" stroke-opacity=".52"/>
+<path d="m47 145 55 15 153-2 16 15-15 22-143 13-65-13-19-16 3-17z" fill="url(#front)" stroke="#788595" stroke-width="2" stroke-linejoin="round"/>
+<path d="m49 178 63 17 141-13-6 10-134 15-62-14-16-13z" fill="#06080e" stroke="#354254" stroke-width="1.2"/>
+<path d="m49 184 34 9m72 4 46-5m10-1 35-4" fill="none" stroke="#3b4552" stroke-width="2"/>
+<path d="m90 174 75-1 30-2 2 10-104 6-14-4z" fill="#2d0b14" stroke="#74404a"/>
+<path d="m92 179 100-5 1 4-100 6z" fill="#ff193e" filter="url(#glow)"/>
+<path d="m92 179 100-5 1 4-100 6z" fill="url(#red)"/>
+<path d="m105 178 .4 5m13-5 .3 4m13-5 .3 4m13-5 .3 4m13-5 .3 4m13-5 .3 4m12-5 .3 4" stroke="#4b0d1b" stroke-width="1" opacity=".8"/>
+<!-- Raked glass, thin T-roof, long side glass and separate black hatch. -->
+<path d="M195 99 264 50Q283 38 306 38l121 3q17 0 32 8l93 48 24 8-126 18-100-14z" fill="url(#hood)" stroke="#8495a2" stroke-width="2" stroke-linejoin="round"/>
+<path d="m205 96 66-43 113-3-36 57z" fill="url(#glass)" stroke="#768899" stroke-width="1.45"/>
+<path d="m216 93 58-37 104-3m-131 41 74 5" fill="none" stroke="#d0e0e9" stroke-opacity=".54" stroke-width="1.8"/>
+<path d="m302 54-45 47m74-48-43 50" fill="none" stroke="#c6d9e7" stroke-opacity=".17" stroke-width="3"/>
+<path d="m357 107 36-57 43 2 90 44-81 17z" fill="url(#glass)" stroke="#778998" stroke-width="1.5"/>
+<path d="m428 52 6 58 10 3-9-61z" fill="#0c141e" stroke="#435361" stroke-width="1.1"/>
+<path d="m445 53 89 44 31 5-94-48z" fill="#192530" stroke="#556672" stroke-width="1"/>
+<path d="m280 46 106-2 44 2" fill="none" stroke="#c1cdd4" stroke-opacity=".63" stroke-width="1.6"/>
+<path d="m350 109 22 2 6 12-24 4-13-9z" fill="url(#side)" stroke="#9ca9b3" stroke-width="1.3"/>
+<path d="M282 204c1-29 18-54 42-55 23-1 39 22 38 52m149-29c5-22 17-39 33-43 17-3 31 8 34 30" fill="none" stroke="#63737f" stroke-opacity=".9" stroke-width="2"/>
+<path d="m250 173-13 3-1 4 14-3z" fill="#d68c4d"/>
+</svg>
