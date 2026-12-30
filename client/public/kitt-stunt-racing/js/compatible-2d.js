@@ -11,7 +11,7 @@ function initFallback2D() {
     const pursuit=KXArcadePursuit, boostButton=document.getElementById('kx27-boost'),mobileBoost=document.getElementById('kx27-mobile-boost'),spmButton=document.getElementById('spm-toggle'),notice=document.getElementById('kx27-notice');
     const fallback = {
         active: false, level: 1, lane: 0, speed: 0, distance: 0,
-        pursuit:pursuit.create(),markerSet:[],markerCursor:0,markerLap:0,elapsed: 0, spawn: 0, lap:1, checkpoint:0, sector:"DÉPART / ARRIVÉE", score: 0, lives: 5,collisionCooldown:0,throttle:false, turbo: 100, jumpTime: 0, spm: false,
+        pursuit:pursuit.create(),markerSet:[],markerCursor:0,markerLap:0,elapsed: 0, spawn: 0, lap:1,totalLaps:3,recoveries:0, checkpoint:0, sector:"DÉPART / ARRIVÉE", score: 0, lives: 5,collisionCooldown:0,throttle:false, turbo: 100, jumpTime: 0, spm: false,
         obstacles: [], keys: new Set(), touchKeys: new Set(), turboKeyHeld: false, turboRequested: false, muted: true, lastTime: 0,
         best: Number(localStorage.getItem('kx-stunt-2d-best') || 0),
         audio: null, hitFlash: 0, hitSide: 0, dentLeft: 0, dentRight: 0
@@ -85,7 +85,7 @@ function initFallback2D() {
         fallback.speed = 0;
         fallback.distance = 0;
         fallback.elapsed = 0;
-        fallback.lap=1;fallback.checkpoint=0;fallback.sector="DÉPART / ARRIVÉE";
+        fallback.lap=1;fallback.checkpoint=0;fallback.recoveries=0;fallback.totalLaps=Math.max(3,Math.min(7,Math.ceil(4600/RacerTracks.arcadeRoute(fallback.level).length)));fallback.sector="DÉPART / ARRIVÉE";
         fallback.spawn = 0;
         fallback.score = 0;
         fallback.lives = 5;fallback.collisionCooldown=0;fallback.throttle=false;
@@ -98,6 +98,7 @@ function initFallback2D() {
         state = 'racing';
         paused = false;
         setScreen('race');
+        const seg=document.querySelector('#race-lap .race-lap-segments');if(seg)seg.replaceChildren(...Array.from({length:fallback.totalLaps},(_,i)=>{let el=document.createElement('i');if(!i)el.className='active';return el}));
         document.getElementById('hud-level').textContent = `NIVEAU ${fallback.level} · MODE COMPATIBLE`;
         document.getElementById('lives')?.replaceChildren(...Array.from({ length: fallback.lives }, () => {
             const life = document.createElement('span'); life.textContent = '♥'; return life;
@@ -162,7 +163,7 @@ function initFallback2D() {
         if(!fallback.markerSet.length)return;
         // Project scripted items by actual track distance. Only one lap's
         // markers are queued, no duplicated pickups across a start line.
-        while(fallback.markerLap<3){
+        while(fallback.markerLap<fallback.totalLaps){
             let m=fallback.markerSet[fallback.markerCursor];
             if(!m){fallback.markerCursor=0;fallback.markerLap++;continue}
             let d=fallback.markerLap*route.length+m.d;
@@ -248,7 +249,7 @@ function initFallback2D() {
             if(Math.abs(fallback.lane)>1.02&&fallback.speed>4)fallback.speed=Math.max(0,fallback.speed-8*dt);
             fallback.distance += fallback.speed*dt;
             const lap=Math.floor(fallback.distance/route.length)+1,dist=fallback.distance%route.length;
-            fallback.lap=Math.min(3,lap);fallback.checkpoint=route.checkpoints.filter(v=>dist>=v).length;
+            fallback.lap=Math.min(fallback.totalLaps,lap);fallback.checkpoint=route.checkpoints.filter(v=>dist>=v).length;
             fallback.sector=route.sector(dist);
             routeItems(route);
             if(fallback.speed>4&&fallback.distance>120)fallback.spawn += dt;
@@ -287,9 +288,17 @@ function initFallback2D() {
             document.getElementById('turbo-fill').style.width = `${fallback.turbo}%`;
             const livesEl = document.getElementById('lives');
             if (livesEl) livesEl.textContent = '♥ '.repeat(Math.max(0, fallback.lives)).trim() || '—';
-            const lapLabel=document.getElementById('race-lap');if(lapLabel){lapLabel.firstChild.nodeValue='TOUR '+fallback.lap+' / 3';lapLabel.setAttribute('aria-label','Tour '+fallback.lap+' sur 3');lapLabel.querySelectorAll('i').forEach((el,k)=>el.classList.toggle('active',k<fallback.lap))}
+            const lapLabel=document.getElementById('race-lap');if(lapLabel){lapLabel.firstChild.nodeValue='TOUR '+fallback.lap+' / '+fallback.totalLaps;lapLabel.setAttribute('aria-label','Tour '+fallback.lap+' sur '+fallback.totalLaps);lapLabel.querySelectorAll('i').forEach((el,k)=>el.classList.toggle('active',k<fallback.lap))}
             const sectorLabel=document.getElementById('kx26-sector');if(sectorLabel){let slope=(route.at(fallback.distance+24).y-route.at(fallback.distance-8).y)/32;sectorLabel.textContent=(slope>.035?'↗ ':slope<-.035?'↘ ':'')+fallback.sector}
-            if (fallback.distance>=route.length*3 || fallback.lives<=0) endRace(fallback.lives>0);
+            // Preserve the challenge without ending a new race after twenty seconds.
+            // Early recovery costs score and a restart from the current road position.
+            if(fallback.lives<=0 && fallback.elapsed<120){
+                fallback.recoveries++;fallback.lives=2;fallback.score=Math.max(0,fallback.score-350);
+                fallback.speed=0;fallback.lane=0;fallback.turbo=Math.max(fallback.turbo,35);fallback.collisionCooldown=4;
+                fallback.obstacles=fallback.obstacles.filter(v=>v.z<.48||v.z>1.12);
+                fallback.pursuit.notice='ASSISTANCE KITT · -350';fallback.pursuit.noticeTime=3;
+            }
+            if(fallback.distance>=route.length*fallback.totalLaps || fallback.lives<=0)endRace(fallback.lives>0);
         }
         draw(now);
         window.FlagRoadEvents?.fallbackDraw(ctx,window.innerWidth,window.innerHeight,now/1000,state);
@@ -405,6 +414,6 @@ function initFallback2D() {
     setScreen('menu');
     resize();
     requestAnimationFrame(frame);
-    window.__kittFallback2D = { get state(){return state;}, get score(){return fallback.score;}, get level(){return fallback.level;}, get progress(){return {distance:fallback.distance,lap:fallback.lap,checkpoint:fallback.checkpoint,sector:fallback.sector,speed:fallback.speed,lane:fallback.lane,lives:fallback.lives,spm:fallback.spm,jump:fallback.pursuit.jump,cooldown:fallback.pursuit.cooldown,charge:fallback.pursuit.charge,deploy:fallback.pursuit.deploy,spmTime:fallback.pursuit.spm,cleared:fallback.pursuit.cleared,spmCollected:fallback.pursuit.spmCollected,items:fallback.obstacles.filter(v=>['barrier','spm'].includes(v.kind)&&!v.hit).map(v=>({kind:v.kind,lane:v.lane,z:v.z,world:v.world}))}}, startRace };
+    window.__kittFallback2D = { get state(){return state;}, get score(){return fallback.score;}, get level(){return fallback.level;}, get progress(){return {distance:fallback.distance,lap:fallback.lap,totalLaps:fallback.totalLaps,recoveries:fallback.recoveries,checkpoint:fallback.checkpoint,sector:fallback.sector,speed:fallback.speed,lane:fallback.lane,lives:fallback.lives,spm:fallback.spm,jump:fallback.pursuit.jump,cooldown:fallback.pursuit.cooldown,charge:fallback.pursuit.charge,deploy:fallback.pursuit.deploy,spmTime:fallback.pursuit.spm,cleared:fallback.pursuit.cleared,spmCollected:fallback.pursuit.spmCollected,items:fallback.obstacles.filter(v=>['barrier','spm'].includes(v.kind)&&!v.hit).map(v=>({kind:v.kind,lane:v.lane,z:v.z,world:v.world}))}}, startRace };
 }
 
