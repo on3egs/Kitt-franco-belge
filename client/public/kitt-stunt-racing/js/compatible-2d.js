@@ -11,7 +11,7 @@ function initFallback2D() {
     const pursuit=KXArcadePursuit, boostButton=document.getElementById('kx27-boost'),mobileBoost=document.getElementById('kx27-mobile-boost'),spmButton=document.getElementById('spm-toggle'),notice=document.getElementById('kx27-notice');
     const fallback = {
         active: false, level: 1, lane: 0, speed: 0, distance: 0,
-        pursuit:pursuit.create(),markerSet:[],markerCursor:0,markerLap:0,elapsed: 0, spawn: 0, lap:1,totalLaps:3,recoveries:0, checkpoint:0, sector:"DÉPART / ARRIVÉE", score: 0, lives: 5,collisionCooldown:0,throttle:false, turbo: 100, jumpTime: 0, spm: false,
+        pursuit:pursuit.create(),markerSet:[],markerCursor:0,markerLap:0,elapsed: 0, spawn: 0, lap:1,totalLaps:3,recoveries:0,lastPassed:0,lapStart:0,bestLap:0,topSpeed:0, checkpoint:0, sector:"DÉPART / ARRIVÉE", score: 0, lives: 5,collisionCooldown:0,throttle:false, turbo: 100, jumpTime: 0, spm: false,
         obstacles: [], keys: new Set(), touchKeys: new Set(), turboKeyHeld: false, turboRequested: false, muted: true, lastTime: 0,
         best: Number(localStorage.getItem('kx-stunt-2d-best') || 0),
         audio: null, hitFlash: 0, hitSide: 0, dentLeft: 0, dentRight: 0
@@ -85,7 +85,7 @@ function initFallback2D() {
         fallback.speed = 0;
         fallback.distance = 0;
         fallback.elapsed = 0;
-        fallback.lap=1;fallback.checkpoint=0;fallback.recoveries=0;fallback.totalLaps=Math.max(3,Math.min(7,Math.ceil(4600/RacerTracks.arcadeRoute(fallback.level).length)));fallback.sector="DÉPART / ARRIVÉE";
+        fallback.lap=1;fallback.checkpoint=0;fallback.recoveries=0;fallback.lastPassed=0;fallback.lapStart=0;fallback.bestLap=0;fallback.topSpeed=0;fallback.totalLaps=Math.max(3,Math.min(7,Math.ceil(4600/RacerTracks.arcadeRoute(fallback.level).length)));fallback.sector="DÉPART / ARRIVÉE";
         fallback.spawn = 0;
         fallback.score = 0;
         fallback.lives = 5;fallback.collisionCooldown=0;fallback.throttle=false;
@@ -250,6 +250,10 @@ function initFallback2D() {
             fallback.distance += fallback.speed*dt;
             const lap=Math.floor(fallback.distance/route.length)+1,dist=fallback.distance%route.length;
             fallback.lap=Math.min(fallback.totalLaps,lap);fallback.checkpoint=route.checkpoints.filter(v=>dist>=v).length;
+            fallback.topSpeed=Math.max(fallback.topSpeed,fallback.speed*3.6);
+            const passed=(lap-1)*3+fallback.checkpoint;
+            if(passed>fallback.lastPassed){fallback.lastPassed=passed;fallback.score+=125;if(fallback.lives<5)fallback.lives++;fallback.turbo=Math.min(100,fallback.turbo+15);fallback.pursuit.notice='CHECKPOINT +125 · ASSISTANCE';fallback.pursuit.noticeTime=2}
+            if(lap>1&&dist<fallback.speed*dt+.1){const lapTime=fallback.elapsed-fallback.lapStart;if(!fallback.bestLap||lapTime<fallback.bestLap)fallback.bestLap=lapTime;fallback.lapStart=fallback.elapsed}
             fallback.sector=route.sector(dist);
             routeItems(route);
             if(fallback.speed>4&&fallback.distance>120)fallback.spawn += fallback.speed*dt;
@@ -415,6 +419,6 @@ function initFallback2D() {
     setScreen('menu');
     resize();
     requestAnimationFrame(frame);
-    window.__kittFallback2D = { get state(){return state;}, get score(){return fallback.score;}, get level(){return fallback.level;}, get progress(){return {distance:fallback.distance,lap:fallback.lap,totalLaps:fallback.totalLaps,recoveries:fallback.recoveries,checkpoint:fallback.checkpoint,sector:fallback.sector,speed:fallback.speed,lane:fallback.lane,lives:fallback.lives,spm:fallback.spm,jump:fallback.pursuit.jump,cooldown:fallback.pursuit.cooldown,charge:fallback.pursuit.charge,deploy:fallback.pursuit.deploy,spmTime:fallback.pursuit.spm,cleared:fallback.pursuit.cleared,spmCollected:fallback.pursuit.spmCollected,items:fallback.obstacles.filter(v=>['barrier','spm'].includes(v.kind)&&!v.hit).map(v=>({kind:v.kind,lane:v.lane,z:v.z,world:v.world}))}}, startRace };
+    window.__kittFallback2D = { get state(){return state;}, get score(){return fallback.score;}, get level(){return fallback.level;}, get progress(){return {distance:fallback.distance,lap:fallback.lap,totalLaps:fallback.totalLaps,bestLap:fallback.bestLap,topSpeed:fallback.topSpeed,recoveries:fallback.recoveries,checkpoint:fallback.checkpoint,sector:fallback.sector,speed:fallback.speed,lane:fallback.lane,lives:fallback.lives,spm:fallback.spm,jump:fallback.pursuit.jump,cooldown:fallback.pursuit.cooldown,charge:fallback.pursuit.charge,deploy:fallback.pursuit.deploy,spmTime:fallback.pursuit.spm,cleared:fallback.pursuit.cleared,spmCollected:fallback.pursuit.spmCollected,items:fallback.obstacles.filter(v=>['barrier','spm'].includes(v.kind)&&!v.hit).map(v=>({kind:v.kind,lane:v.lane,z:v.z,world:v.world}))}}, startRace };
 }
 
