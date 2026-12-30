@@ -45,10 +45,10 @@ window.KA = (function () {
         return ctx.createPeriodicWave(real,imag);
     }
     function engineRpm(speed, gear, load, boost){
-        if(speed<12) return 780+(Math.min(speed,12)/12)*980+(580*load)*(1-speed/12);
+        if(speed<12) return 780+(Math.min(speed,12)/12)*1180+(880*load)*(1-speed/12);
         const lo=gearAtKmh[gear],hi=gearAtKmh[gear+1];
         const fraction=gear===0?clamp01((speed-12)/(hi-12)):clamp01((speed-lo)/(hi-lo));
-        return Math.min(6500,(gear===0?1760:2300)+fraction*(gear===0?3790:3350)+(gear===0?210*Math.min(1,fraction*3):210)*load+(boost?310:0));
+        return Math.min(6900,(gear===0?1960:2050+gear*185)+fraction*(gear===0?3840:3370)+(gear===0?350*Math.min(1,fraction*3):350)*load+(boost?480:0));
     }
 
     // ---------- utilitaires ----------
@@ -238,16 +238,16 @@ window.KA = (function () {
         }
         const rpmTarget=engineRpm(speed,eng.gear,eng.load,!!turbo);
         eng.rpm+=(rpmTarget-eng.rpm)*(1-Math.exp(-dt/(t<eng.shiftUntil?.024:.085)));
-        const firing=eng.rpm/15, rpm01=clamp01((eng.rpm-760)/5740);
+        const firing=eng.rpm/15, rpm01=clamp01((eng.rpm-760)/6140);
         eng.o1.frequency.setTargetAtTime(firing,t,.028);
         eng.o2.frequency.setTargetAtTime(firing,t,.033);
         eng.o3.frequency.setTargetAtTime(firing*.5,t,.042);
-        eng.lp.frequency.setTargetAtTime(380+rpm01*760+eng.load*340,t,.065);
+        eng.lp.frequency.setTargetAtTime(350+rpm01*1120+eng.load*420,t,.065);
         eng.intakeBP.frequency.setTargetAtTime(560+rpm01*880+eng.load*170,t,.067);
         eng.gIntake.gain.setTargetAtTime(.017+eng.load*.08+rpm01*.036,t,.09);
 
         const shiftDip=t<eng.shiftUntil ? .57+.43*clamp01(1-(eng.shiftUntil-t)/.108) : 1;
-        eng.targetGain=Math.min(.092,(.027+eng.load*.041+rpm01*.013+(turbo?.007:0))*shiftDip);
+        eng.targetGain=Math.min(.105,(.024+eng.load*.052+rpm01*.022+(turbo?.009:0))*shiftDip);
         eng.gain.gain.setTargetAtTime(eng.targetGain,t,.064);
 
         // Vent : croît avec le carré de la vitesse

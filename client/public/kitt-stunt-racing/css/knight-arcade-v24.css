@@ -106,3 +106,30 @@
 #kx26-sector{display:none}
 .retro-race-mode #kx26-sector{display:block;color:#ffdd97;font:700 11px/1.1 monospace;text-shadow:1px 1px #041220;background:#132533b5;padding:3px 6px;margin:2px auto;border:1px solid #536e7c;max-width:185px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:620px){.retro-race-mode #kx26-sector{font-size:8px;max-width:122px;padding:2px 3px}}
+
+/* V27 arcade boost and physical radio trim. */
+.kx27-boost{margin-top:5px;width:100%;min-height:31px;border:1px solid #e3b46b;border-radius:3px;color:#ffe4a0;background:linear-gradient(#62492f,#121e2c);font:800 11px/1.1 monospace;pointer-events:auto!important;cursor:pointer;touch-action:manipulation;letter-spacing:0}
+.kx27-boost[aria-pressed=true]{color:#fff;background:#a84323;border-color:#fff0aa;box-shadow:0 0 12px #fb8e4f}
+#kx27-mobile-boost{display:none}
+#kx27-notice{margin:4px auto;padding:4px 8px;font:700 11px monospace;color:#ffe6a0;background:#172a38e6;border:1px solid #e2bd73;text-shadow:1px 1px #0e1b25;max-width:225px;text-align:center}
+#kx27-notice[hidden]{display:none}
+@media (max-width:700px),(hover:none) and (pointer:coarse){#kx27-mobile-boost{display:block;position:absolute;left:50%;bottom:65px;transform:translateX(-50%);width:65px;min-height:42px;font-size:10px;margin:0;z-index:5}#kx27-notice{font-size:8px;max-width:120px;padding:2px 3px}.hud-left .kx27-boost{font-size:9px;min-height:28px}}
+#kx24-stage .kx27-radio-scale{display:flex;justify-content:space-between;align-items:center;color:#ddd9ba;background:linear-gradient(#4c5050,#1d262b);border:1px inset #889ca7;padding:2px 3px;font:700 6px monospace}
+#kx24-stage .kx27-radio-scale b{white-space:nowrap;letter-spacing:.1px;color:#f6d697;background:repeating-linear-gradient(90deg,transparent 0 4px,#aeb3a333 4px 5px)}
+#kx24-stage .kx24-radio-deck{border-top-color:#cdd4d6;box-shadow:inset 0 0 0 1px #131c22,0 3px #111922,0 0 0 1px #46565e}
+#kx24-stage .kx24-radio-controls button{border:2px outset #9ea9ac;background:linear-gradient(#8b969c,#465764 45%,#202e39 50%,#354e60)}
+#kx24-stage .kx24-radio-controls button[data-radio=play]{background:linear-gradient(#efd49d,#b28c4c 45%,#9c7338 50%,#6a4e2f)}
+#kx24-stage .kx24-radio-deck input[type=range]{accent-color:#e4b85e}
+
+/* Keep the extra tuner scale inside the logical 320x256 screen. */
+#kx24-stage .kx24-radio-page .kx24-radio-deck{gap:2px;padding:3px;margin:1px 0}
+#kx24-stage .kx24-radio-page .kx24-disc-slot{height:14px}
+#kx24-stage .kx24-radio-page .kx24-radio-controls button{min-height:20px;padding:2px 6px}
+#kx24-stage .kx24-radio-page .kx24-radio-vent{height:7px}
+#kx24-stage .kx27-radio-scale{padding:1px 2px;min-height:8px;line-height:1}
+#kx24-stage.kx24-tall .kx24-radio-page .kx24-radio-deck{gap:6px;padding:7px;margin:4px 0}
+#kx24-stage.kx24-tall .kx24-radio-page .kx24-disc-slot{height:22px}
+#kx24-stage.kx24-tall .kx24-radio-page .kx24-radio-controls button{min-height:30px}
+#kx24-stage.kx24-tall .kx24-radio-page .kx24-radio-vent{height:13px}
+
+#kx24-stage .kx24-circuit{gap:3px} #kx24-stage .kx24-circuit .kx24-controls-hint{font-size:7px;line-height:1.05} #kx24-stage.kx24-tall .kx24-circuit .kx24-controls-hint{font-size:8px;line-height:1.1}

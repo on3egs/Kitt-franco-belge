@@ -71,6 +71,19 @@ function classic(){legacyClose.hidden=true;menu.classList.add('kx24-classic');sh
 function optionStatus(s){document.getElementById('kx24-options-status').textContent=s}
 async function full(){try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else optionStatus('PLEIN ECRAN NON DISPONIBLE');resize()}catch(e){optionStatus('AFFICHAGE FENÊTRÉ CONSERVÉ')}}
 function action(a){switch(a){case'play':case'circuit':showPage('circuit',true);break;case'mode2d':modeSet('2d');break;case'mode3d':modeSet('3d');break;case'back':showPage('title',true);break;case'launch':launch();break;case'radio':radioReturn=screen;showPage('radio',true);break;case'radio-back':showPage(radioReturn,true);break;case'garage':showPage('garage',true);break;case'config':showPage('config',true);break;case'legacy':expert();break;case'pixels':integer=!integer;document.getElementById('kx24-pixel-btn').textContent=integer?'PIXEL ENTIER':'AJUSTER';resize();break;case'full':full();break;case'sound':document.getElementById('btn-music')?.click();optionStatus(isRetro?'EFFETS SONORES BASCULÉS':'AUTORADIO BASCULÉ');break;case'editor':if(isRetro){optionStatus('ÉDITEUR : SÉLECTIONNER LE MODE 3D')}else document.getElementById('btn-editor')?.click();break;case'scores':document.getElementById('btn-scores')?.click();if(isRetro){let b=document.getElementById('menu-best');if(b?.textContent)optionStatus(b.textContent)}break}}
+// Short original pulse/chime UI effects; do not start an audio context on load
+// or hover, and do not interfere with the MOD transport.
+let uiAudio=null,uiLast=0,uiMuted=false;
+function uiSound(type){
+ if(!uiAudio||uiAudio.state!=='running'||uiMuted)return;
+ let t=uiAudio.currentTime;if(t-uiLast<.065)return;uiLast=t;
+ let o=uiAudio.createOscillator(),v=uiAudio.createGain();o.type='triangle';o.frequency.setValueAtTime(type==='click'?660:450,t);
+ o.frequency.exponentialRampToValueAtTime(type==='click'?880:330,t+.036);v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(type==='click'?.025:.014,t+.006);v.gain.exponentialRampToValueAtTime(.0001,t+.058);o.connect(v);v.connect(uiAudio.destination);o.start(t);o.stop(t+.062)
+}
+function unlockUI(){try{uiAudio ||=new (window.AudioContext||window.webkitAudioContext)();if(uiAudio.state==='suspended')uiAudio.resume().catch(()=>{})}catch(e){uiMuted=true}}
+stage.addEventListener('pointerover',e=>{if(e.pointerType==='mouse'&&e.target.closest('button,a,select'))uiSound('hover')});
+stage.addEventListener('click',e=>{if(!e.isTrusted||!e.target.closest('button,a,select'))return;unlockUI();uiSound('click')},true);
+stage.addEventListener('keydown',e=>{if(e.isTrusted&&(e.key==='Enter'||e.key===' ')){unlockUI();uiSound('click')}});
 stage.querySelectorAll('[data-kx24]').forEach(b=>b.addEventListener('click',()=>action(b.dataset.kx24)));legacyClose.addEventListener('click',classic);
 document.getElementById('kx24-quality').addEventListener('change',e=>{window.KXRetroRoad?.setQuality(e.target.value);try{localStorage.setItem('kx24-quality',e.target.value)}catch(e){}optionStatus('AFFICHAGE '+e.target.options[e.target.selectedIndex].text+' (ARCADE)')});
 function visibleMenu(){return !menu.classList.contains('hidden')&&menu.classList.contains('kx24-classic')}

@@ -108,6 +108,7 @@ let finishArch = null;
 let turboPickups = [];
 let spmPickups = [];
 let spmActive = false;
+let kx27JumpCooldown=0,kx27SpmRemaining=0;
 let spmProgress = 0;
 let raceDriverAvatar = null;
 let spmDemoTimer = 0;
@@ -1886,7 +1887,10 @@ function createSpmPickups(line, level) {
     const front = new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide });
     const edge = new THREE.MeshBasicMaterial({ color: 0x27dff4 });
     const result = [];
-    const idx = Math.min(line.length - 4, Math.max(8, Math.floor(line.length * .58)));
+    // Select a low-turn stretch of the actual 3D course, well after the grid.
+    let idx=Math.min(line.length-4,Math.max(8,Math.floor(line.length*.58))),best=Infinity;
+    for(let i=8;i<line.length-8;i++){const a=line[i-5],b=line[i],c=line[i+5];let turn=Math.abs(Math.atan2(Math.sin(Math.atan2(b.x-a.x,b.z-a.z)-Math.atan2(c.x-b.x,c.z-b.z)),Math.cos(Math.atan2(b.x-a.x,b.z-a.z)-Math.atan2(c.x-b.x,c.z-b.z))));let score=turn+Math.abs(i/line.length-.48)*.14;if(score<best){best=score;idx=i}}
+
     const p = line[idx];
     const group = new THREE.Group();
     group.position.set(p.x, p.y + 1.12, p.z);
@@ -3727,6 +3731,7 @@ function createSpmTransformParts() {
 function toggleSPM(source = 'manual') {
     if (state !== 'racing') return;
     spmActive = !spmActive;
+    kx27SpmRemaining=spmActive?8:0;
     spmDemoTimer = SPM_SHOWCASE_SECONDS;
     requestedSpmHero = spmActive && source === 'manual';
     document.body.classList.toggle('spm-on', spmActive);
@@ -3741,7 +3746,7 @@ function toggleSPM(source = 'manual') {
     initAudio();
     if (source === 'pickup') {
         window.KA?.sfx?.pickup('spm');
-    } else {
+    } else if(source!=='timeout') {
         if (spmActive) playRaceVoice('spm');
         [220,330,440,660,880].forEach((f,i)=>setTimeout(()=>beep(f,.11),i*120));
     }
@@ -3917,10 +3922,10 @@ function raceControlCode(event) {
         g:'KeyG', j:'KeyJ', k:'KeyK', ' ':'Space', spacebar:'Space'})[letter] || event.code;
 }
 function jumpPlayer() {
-    if (!carBody || !wasGrounded || paused || state !== 'racing') return false;
-    wasGrounded = false;
-    carBody.velocity.y = Math.max(0, carBody.velocity.y) + 5.2;
-    return true;
+    const ground=wasGrounded||vehicle?.wheelInfos?.some(w=>w.raycastResult?.hasHit&&w.raycastResult.hitNormalWorld?.y>.55);
+    if(!carBody||!ground||paused||state!=='racing'||kx27JumpCooldown>0)return false;
+    wasGrounded=false;carBody.velocity.y=Math.max(0,carBody.velocity.y)+5.2;kx27JumpCooldown=2.8;
+    showMessage('TURBO BOOST !');return true;
 }
 function setupControls() {
     window.addEventListener('keydown', (e) => {
@@ -4236,7 +4241,8 @@ function setupUI() {
     const bMusicP = document.getElementById('btn-music-pause');
     if (bMusicP) bMusicP.addEventListener('click', () => toggleMusic());
     const bSpm = document.getElementById('spm-toggle');
-    if (bSpm) bSpm.addEventListener('click', toggleSPM);
+    if (bSpm) bSpm.addEventListener('click',()=>toggleSPM());
+    document.getElementById('kx27-boost')?.addEventListener('click',jumpPlayer);document.getElementById('kx27-mobile-boost')?.addEventListener('click',jumpPlayer);
     const bFire = document.getElementById('fire-toggle');
     if (bFire) bFire.addEventListener('click', firePlayerWeapon);
     document.getElementById('btn-resume').addEventListener('click', resumeGame);
@@ -4426,6 +4432,7 @@ function beginRace(level) {
     turboTimer = 0;
     turboCooldown = 0;
     spmActive = false;
+    kx27SpmRemaining=0;kx27JumpCooldown=0;
     spmProgress = 0;
     spmDemoTimer = 0;
     requestedSpmHero = reverseCamera = false;
@@ -5160,6 +5167,14 @@ function animate() {
     });
     RacerWorld.update?.(clock.elapsedTime,currentLevel);
     updateScannerVisual(dt);
+    if(state==='racing'&&!paused){
+      kx27JumpCooldown=Math.max(0,kx27JumpCooldown-dt);
+      if(spmActive){kx27SpmRemaining=Math.max(0,kx27SpmRemaining-dt);if(kx27SpmRemaining===0)toggleSPM('timeout')}
+      const b=document.getElementById('kx27-boost'),m=document.getElementById('kx27-mobile-boost'),sp=document.getElementById('spm-toggle');
+      if(b)b.textContent=kx27JumpCooldown>0?'BOOST '+Math.ceil(kx27JumpCooldown)+'s':'BOOST [J]';
+      if(m)m.textContent=kx27JumpCooldown>0?'BOOST '+Math.ceil(kx27JumpCooldown)+'s':'BOOST';
+      if(sp)sp.textContent=spmActive?'SPM '+Math.ceil(kx27SpmRemaining)+'s':'SPM [S]';
+    }
     updateSPM(dt);
     updateDetachedCarParts(dt);
     raceTyreMarks?.tick(clock.elapsedTime);

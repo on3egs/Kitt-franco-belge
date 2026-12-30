@@ -181,12 +181,12 @@ function render(target,f,now,reduced,state){
  if(surf.width!==w||surf.height!==h){surf.width=w;surf.height=h}
  updateFx(f,now,state,reduced);
  const theme=themes[(Math.max(1,f.level)-1)%10],distance=f.distance,night=theme[7],route=RacerTracks.arcadeRoute(f.level),origin=route.at(distance);
- const grade=clamp((route.at(distance+48).y-origin.y)/48,-.2,.2),hor=h*(.31-grade*.37),hill=grade;
+ const grade=clamp((route.at(distance+35).y-route.at(distance-10).y)/45,-.23,.23),hor=h*(.31-grade*.62),hill=grade;
  const look=t=>(.88-t)*180;
  // Sample the original circuit ahead in the camera tangent frame. The visual
  // road is curved by signed lateral displacement rather than repeated sine waves.
- const co=Math.cos(origin.yaw),si=Math.sin(origin.yaw),count=64,project=[];
- for(let i=0;i<=count;i++){let t=i/count,d=look(t),v=route.at(distance+d),lat=(v.x-origin.x)*co-(v.z-origin.z)*si,scale=w*.58/Math.max(29,Math.abs(d)+18),x=w*.5+clamp(lat*scale,-w*.45,w*.45)*(1-t*.82);
+ const ahead=route.at(distance+13),behind=route.at(distance-10),headingYaw=Math.atan2(ahead.x-behind.x,ahead.z-behind.z),co=Math.cos(headingYaw),si=Math.sin(headingYaw),count=64,project=[];
+ for(let i=0;i<=count;i++){let t=i/count,d=look(t),v=route.at(distance+d),lat=(v.x-origin.x)*co-(v.z-origin.z)*si,scale=w*.58/Math.max(29,Math.abs(d)+18),x=w*.5+clamp(lat*scale,-w*.37,w*.37)*(1-t*.82);
    let y=hor+t*t*(h-hor)-clamp((v.y-origin.y)*h*.007,-h*.075,h*.075)*t*(1-t)*3.2;
    if(i)y=Math.max(project[i-1].y+.02,y);project.push({x,y});
  }
@@ -217,15 +217,36 @@ function render(target,f,now,reduced,state){
  if(remaining>=0&&remaining<133){let t=clamp(.88-remaining/180,.11,.86),yy=roadY(t),xx=center(t)+rw(t)*.55,sz=Math.max(7,15+t*16);
   rect(xx,yy-sz,1,sz,'#b7c3ca');rect(xx-sz*.7,yy-sz-8,sz*1.4,8,'#e4d7ae');rect(xx-sz*.64,yy-sz-7,sz*1.28,6,'#1b4755');txt(remaining<35?'!':'SECT.',xx,yy-sz-2,'#f6dda0',5,'center');
  }
- // Existing simulated traffic items: read only, no mutation.
- for(let item of f.obstacles){let t=clamp(item.z,0,1.1),y=roadY(t),x=center(t)+item.lane*rw(t)*.28,s=3+carH*Math.pow(t,1.3);if(item.kind==='pickup'){poly('#57e4f2',[[x,y-s*.32],[x+s*.2,y],[x,y+s*.32],[x-s*.2,y]]);rect(x-1,y-2,2,4,'#e1faff')}else if(!spriteRear(x,y,s,1,item.color))rear(x,y,s*1.5,s,item.color,false,false)}
+ // Original arcade road items: visible hazard/bonus silhouettes and letters.
+ for(let item of f.obstacles){if(item.hit)continue;let t=clamp(item.z,0,1.1),y=roadY(t),x=center(t)+item.lane*rw(t)*.28,s=3+carH*Math.pow(t,1.3);
+  if(item.kind==='barrier'){
+   let bw=s*1.35,bh=s*.40;rect(x-bw/2,y-bh*.76,Math.max(1,s*.08),bh*.78,'#b3c0c3');rect(x+bw/2-s*.08,y-bh*.76,Math.max(1,s*.08),bh*.78,'#b3c0c3');
+   rect(x-bw/2,y-bh,bw,bh*.57,'#f1e1b4');for(let j=0;j<5;j++)if(j%2===0)rect(x-bw/2+j*bw/5,y-bh,bw/5,bh*.57,'#d33e36');
+   rect(x-bw/2,y-bh-1,bw,1,'#ffb95d');if(t>.30)txt('J ↑',x,y-bh-3,'#ffdc81',Math.min(10,4+t*6),'center');
+  }else if(item.kind==='spm'){
+   let bw=s*.91,bh=s*.56;rect(x-bw/2,y-bh,bw,bh,'#132b43');rect(x-bw/2,y-bh,bw,1,'#70e1e8');rect(x-bw/2,y-bh,1,bh,'#70e1e8');rect(x+bw/2-1,y-bh,1,bh,'#f9d27b');rect(x-bw/2,y-1,bw,1,'#f9d27b');if(t>.13)txt('SPM',x,y-bh*.30,'#f4da83',Math.min(11,4+t*8),'center');
+  }else if(item.kind==='pickup'){poly('#57e4f2',[[x,y-s*.32],[x+s*.2,y],[x,y+s*.32],[x-s*.2,y]]);rect(x-1,y-2,2,4,'#e1faff')}
+  else if(!spriteRear(x,y,s,route.curveAt(distance+look(t))<-.012?0:route.curveAt(distance+look(t))>.012?2:1,item.color))rear(x,y,s*1.5,s,item.color,false,false)}
+
  if(night){let t=.87,x=center(t)+f.lane*rw(t)*.26,y=roadY(t),beam=g.createLinearGradient(0,hor,0,y);beam.addColorStop(0,'rgba(255,235,174,0)');beam.addColorStop(.8,'rgba(255,235,174,.11)');beam.addColorStop(1,'rgba(255,235,174,.19)');g.fillStyle=beam;g.beginPath();g.moveTo(x-w*.055,y);g.lineTo(center(.27)-w*.10,roadY(.27));g.lineTo(center(.27)+w*.10,roadY(.27));g.lineTo(x+w*.055,y);g.closePath();g.fill()}
- if(view==='chase'){let t=.88,x=center(t)+f.lane*rw(t)*.26,y=roadY(t),lift=f.jumpTime>0?Math.sin(Math.PI*f.jumpTime/.55)*Math.min(30,h*.08):0,bodyY=y-lift+fx.bob,bodyH=carH*(f.spm?1.06:1);
+ if(view==='chase'){let t=.88,x=center(t)+f.lane*rw(t)*.26,y=roadY(t),lift=f.jumpTime>0?KXArcadePursuit.altitude(f.pursuit)*Math.min(40,h*.13):0,bodyY=y-lift+fx.bob,bodyH=carH*(1+(f.pursuit?.deploy||0)*.06),deploy=f.pursuit?.deploy||0;
   // Contact shadow is anchored to road and fades as suspension extends on jump.
   g.globalAlpha=.47-lift/Math.max(1,h)*1.5;g.fillStyle='#11191e';g.beginPath();g.ellipse(x,y+1,bodyH*.72,bodyH*(.095+lift*.003),0,0,Math.PI*2);g.fill();g.globalAlpha=1;
   drawPuffs(f,w,h,center,rw,roadY,carH,reduced);
+  if(deploy>.02){
+   // Retractable fictional aero kit, drawn behind the preserved KITT sprite.
+   for(let side of [-1,1]){let a=side*bodyH*.56,b=side*bodyH*(.56+.25*deploy);poly('#20323f',[[x+a,bodyY-bodyH*.21],[x+b,bodyY-bodyH*.32],[x+b,bodyY-bodyH*.05],[x+a,bodyY]]);poly('#9dc1cf',[[x+a,bodyY-bodyH*.21],[x+b,bodyY-bodyH*.32],[x+b,bodyY-bodyH*.27],[x+a,bodyY-bodyH*.16]]);let f0=side*bodyH*.42,f1=side*bodyH*(.42+.21*deploy);poly('#233847',[[x+f0,bodyY-bodyH*.53],[x+f1,bodyY-bodyH*.64],[x+f1,bodyY-bodyH*.51],[x+f0,bodyY-bodyH*.44]]);poly('#7698aa',[[x+f0,bodyY-bodyH*.53],[x+f1,bodyY-bodyH*.64],[x+f1,bodyY-bodyH*.60],[x+f0,bodyY-bodyH*.48]])}
+  }
+
   if(!spriteRear(x,bodyY,bodyH,angle,''))rear(x,bodyY,carH*1.6,carH,'#172531',true,f.spm);
-  drawWheelSpin(x,bodyY,bodyH,angle,fx.spin,fx.grounded)
+  drawWheelSpin(x,bodyY,bodyH,angle,fx.spin,fx.grounded);
+  if(deploy>.02){let wingW=bodyH*(.80+.45*deploy),wy=bodyY-bodyH*(.55+.25*deploy);rect(x-wingW*.37,wy,2,bodyH*.23*deploy,'#738e99');rect(x+wingW*.34,wy,2,bodyH*.23*deploy,'#738e99');rect(x-wingW/2,wy,wingW,Math.max(2,bodyH*.06),'#101d2a');rect(x-wingW/2,wy,wingW,1,'#acc4cf');rect(x-wingW/2,wy,1,bodyH*.12,'#b3d2db');rect(x+wingW/2,wy,1,bodyH*.12,'#b3d2db')}
+  // Two exhaust outlets on the rear bumper, twin flame tongues only under
+  // boost, SPM or strong acceleration. Sprite and body remain unchanged.
+  let flames=f.jumpTime>0||f.spm||f.turboRequested||(f.throttle&&f.speed>28);
+  for(let side of [-1,1]){let x0=x+side*bodyH*.29,y0=bodyY-bodyH*.095;rect(x0-2,y0,4,2,'#88949c');rect(x0-1,y0,2,1,'#0b121a');if(flames){let len=bodyH*(.10+.12*hash(Math.floor(now/60)+side))*((f.jumpTime>0||f.spm)?1.35:1);poly('#e76b3b',[[x0-2,y0+1],[x0+2,y0+1],[x0,y0+len]]);poly('#ffd681',[[x0-1,y0+1],[x0+1,y0+1],[x0,y0+len*.65]]);rect(x0,y0+1,1,2,'#eaffff')}}
+
+
  }
  else cockpit(w,h,f);
  if(f.level===5&&!reduced){g.globalAlpha=.36;g.strokeStyle='#c2d6e2';g.lineWidth=1;g.beginPath();for(let i=0;i<40;i++){let xx=(hash(i+611)*w+now*.026)%w,yy=(hash(i+691)*h+now*.13)%h;g.moveTo(xx,yy);g.lineTo(xx-3,yy+7)}g.stroke();g.globalAlpha=1}
