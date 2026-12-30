@@ -1,0 +1,31 @@
+KYRONEXT TRACKER V6 — By Manix
+Diagnostic détaillé par disque, compteur structures/markers/rejets, export rapport texte; aucun module inventé.
+SHA256 c5685e9ec6f60e43a0990eb5b6baea097ae0956f9c0fd4045e9d249f445a6239
+Version successive de V5; aucun contenu tiers intégré.
+Le lecteur ADF n’est pas un émulateur: il ne reconstitue pas les musiques propriétaires, compressées ou absentes.
+
+KYRONEXT TRACKER V7 — By Manix
+Explorateur local lecture seule des répertoires/fichiers OFS/FFS, navigation, sélection, éjection, export exact des fichiers complets.
+SHA256 e5b084ccaab56e44814fe22f4c3409e920faba4df3bce05d1627284ab13a4e19
+Version successive de V5; aucun contenu tiers intégré.
+Le lecteur ADF n’est pas un émulateur: il ne reconstitue pas les musiques propriétaires, compressées ou absentes.
+
+KYRONEXT TRACKER V8 — By Manix
+Support prudent des images UAE-1ADF de 160 pistes sectorisées complètes DD/HD. Refus explicite des pistes MFM brutes/multi-révolutions et données incomplètes.
+SHA256 abc9b13580fd09a874c23e58c43a7e7efc948d92f6702881b9bd58da77092750
+Version successive de V5; aucun contenu tiers intégré.
+Le lecteur ADF n’est pas un émulateur: il ne reconstitue pas les musiques propriétaires, compressées ou absentes.
+
+KYRONEXT TRACKER V9 — By Manix
+Lecture locale en lecture seule de modules XM v1.04 et S3M PCM simples entièrement validés, décodage libopenmpt; éditeur 4 canaux MOD inchangé.
+SHA256 e22f0c9c9d1798ccccddeed3e129efba968d8e4938f96334e2a41a560be408dc
+Version successive de V5; aucun contenu tiers intégré.
+Le lecteur ADF n’est pas un émulateur: il ne reconstitue pas les musiques propriétaires, compressées ou absentes.
+
+KYRONEXT TRACKER V10 — By Manix
+Lecture séquentielle des pistes sélectionnées, liste TXT, import ZIP non chiffré (Store/Deflate) vérifié CRC32, limites mémoire, aucun accès réseau.
+SHA256 475335e4456c3f4a012a131669a67949e1f2a3c877b34e2add3405e902cb6a6a
+Version successive de V5; aucun contenu tiers intégré.
+Le lecteur ADF n’est pas un émulateur: il ne reconstitue pas les musiques propriétaires, compressées ou absentes.
+
+Recette: pour chaque version, ADF OFS/FFS fragmentées et RAW contigu donnent le même SHA exact du MOD Noël original, doublons supprimés et image tronquée rejetée. V7 export fichiers complets: octets exacts. V8 image étendue secteur: exact, MFM et tronquée rejetées. V9/V10 XM/S3M: structure valide, troncature rejetée, PCM WASM réel non nul. V10 ZIP: ADF exacte après CRC et déflation, mutation CRC rejetée.
