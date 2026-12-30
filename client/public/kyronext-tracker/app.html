@@ -154,10 +154,21 @@ body:not(.amiga) #screenFrame{width:auto!important;height:auto!important;max-wid
 body:not(.amiga) main{transform:none!important;position:static!important}
 body:not(.amiga) #screenControls{max-width:100%;justify-content:flex-end}
 @media(max-width:820px){body:not(.amiga) header{flex-wrap:wrap;height:auto;min-height:72px}body:not(.amiga) #screenControls{justify-content:flex-start}}
+
+#adfDialog{box-sizing:border-box;width:min(760px,94vw);max-height:88vh;overflow:auto;background:#b4c5cc;color:#162c3b;border:3px outset #e2eff2;padding:16px;box-shadow:0 12px 50px #000b;font:14px/1.35 "Courier New",monospace}
+#adfDialog::backdrop{background:#071019b8}
+#adfDialog h2{margin:0 0 8px;font-size:19px;color:#143548}
+#adfDialog p{margin:0 0 10px}
+#adfDialog .adfbar{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+#adfDialog button{font:700 12px/1.2 "Courier New",monospace!important;height:auto!important;min-height:34px!important;padding:7px 10px!important;color:#16303d!important;background:#d1dce0!important;white-space:normal!important}
+#adfDialog button:disabled{opacity:.5}
+#adfPlaylist{width:100%;height:auto!important;min-height:125px!important;font:12px/1.3 "Courier New",monospace!important;background:#e4edef!important;color:#162c3b!important;white-space:normal}
+#adfReport{margin:8px 0 0;padding:8px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;background:#203947;color:#e9ffff;font:12px/1.4 "Courier New",monospace}
+body.amiga #adfShow{height:10px!important;min-height:10px!important;font-size:7px;padding:0 2px!important}
 </style></head>
 <body><div id="screenFrame"><main id="amigaMain">
-<header><div><h1>KYRONEXT <strong>TRACKER</strong></h1><small>BY MANIX // SOUND STUDIO 16-BIT // PAULA REPLAY V4 / AMIGA</small></div><div id="screenControls"><span id="screenReadout">AUTO</span><button id="toggleLayout" title="Changer la présentation">MODE AMIGA</button><button id="togglePixels" title="Zoom entier ou ajusté">AJUSTER</button><button id="fullscreen">PLEIN ÉCRAN</button></div></header>
-<section class="panel bar" id="transportPanel"><button class="primary" id="play">▶ MORCEAU</button><button id="patternPlay">▶ PATTERN</button><button class="danger" id="stop">■ STOP</button><button id="record" class="record on">● ÉDITION</button><button id="new">NOUVEAU</button><button id="demo">DÉMO NOËL</button><button id="open">OUVRIR .MOD</button><button id="save">↓ EXPORT .MOD</button><button id="wavExport">↓ EXPORT WAV</button><input id="modfile" accept=".mod" type="file" hidden></section>
+<header><div><h1>KYRONEXT <strong>TRACKER</strong></h1><small>BY MANIX // SOUND STUDIO 16-BIT // PAULA REPLAY V5 / AMIGA</small></div><div id="screenControls"><span id="screenReadout">AUTO</span><button id="toggleLayout" title="Changer la présentation">MODE AMIGA</button><button id="togglePixels" title="Zoom entier ou ajusté">AJUSTER</button><button id="fullscreen">PLEIN ÉCRAN</button></div></header>
+<section class="panel bar" id="transportPanel"><button class="primary" id="play">▶ MORCEAU</button><button id="patternPlay">▶ PATTERN</button><button class="danger" id="stop">■ STOP</button><button id="record" class="record on">● ÉDITION</button><button id="new">NOUVEAU</button><button id="demo">DÉMO NOËL</button><button id="open">MOD / ADF</button><button id="save">↓ EXPORT .MOD</button><button id="wavExport">↓ EXPORT WAV</button><input id="modfile" accept=".mod,.adf" type="file" multiple hidden></section>
 <section class="panel" id="songPanel">
 <div class="bar"><label>TITRE</label><input id="title" class="field" maxlength="20" value="KYRONEXT TRACKER"><span id="engineLabel" class="engineLED">● PAULA INITIALISATION</span><label>PAULA <select id="paulaProfile"><option value="a500" selected>A500</option><option value="a1200">A1200</option><option value="unfiltered">SANS FILTRE</option></select></label><label>VOLUME <input type="range" id="master" min="0" max="100" value="65"></label><label>BPM <input type="number" id="bpm" min="32" max="255" value="125"></label><label>VITESSE <input type="number" id="speed" min="1" max="31" value="6"></label></div>
 <div class="bar" style="margin-top:6px"><label>PATTERN <input type="number" id="pat" min="0" max="127" value="0"></label><button id="copyPat">DUPLIQUER</button><button id="clearPat">VIDER</button><label>ORDRE <input type="number" id="pos" min="0" max="0" value="0"></label><button id="addOrder">+ POSITION</button><button id="removeOrder">– POSITION</button><button id="setOrder">ASSIGNER PATTERN</button></div><div class="order" id="order"></div>
@@ -172,8 +183,12 @@ body:not(.amiga) #screenControls{max-width:100%;justify-content:flex-end}
 <aside class="sidebar"><section class="panel" id="instrumentPanel"><h3>◈ BANQUE D'INSTRUMENTS 8 BITS</h3><select id="instruments" class="instrumentlist" size="8"></select><canvas id="wave" width="270" height="86"></canvas><div class="bar"><button id="preview">▶ ÉCOUTER</button><button id="importSample">IMPORT WAV</button><input type="file" accept="audio/*,.wav" id="samplefile" hidden></div></section>
 <section class="panel" id="samplePanel"><h3>◈ PARAMÈTRES ÉCHANTILLON</h3><input id="sampleName" class="sampleName" maxlength="22"><p><label>VOLUME <input id="sampleVol" type="number" min="0" max="64"></label> <label>FINE <input id="fine" type="number" min="-8" max="7"></label></p><p><label>LOOP DÉBUT <input id="loopStart" type="number" min="0" step="2"></label></p><p><label>LOOP LONG. <input id="loopLen" type="number" min="0" step="2"></label></p><small id="sampleInfo">Échantillon signé 8 bits mono, fréquence de référence C-2.</small><p><button id="sampleApply">APPLIQUER</button><button id="sampleClear" class="danger">VIDER</button></p></section>
 <section class="panel" id="fxHelp"><h3>◈ COMMANDES FX</h3><small><b>0xy</b> arpège • <b>Cxx</b> volume • <b>Fxx</b> vitesse (01–1F), BPM (20–FF) • <b>Axy</b> fondu de volume • <b>9xx</b> offset sample • <b>Bxx</b> saut position • <b>Dxx</b> saut ligne • <b>ECx</b> coupure • <b>E9x</b> retrigger.<br>Tous les effets MOD sont transmis au moteur de replay libopenmpt. Les différences matérielles réelles restent possibles.</small></section></aside></div>
-<footer>KYRONEXT TRACKER V4 • libopenmpt 0.8.10 / Paula • MANIX • entièrement hors ligne • format historique 31 instruments / 4 canaux / 64 lignes • <button id="licensesBtn" style="min-height:20px;padding:2px 5px">LICENCES</button></footer><details id="licensesPanel" hidden class="panel"><summary>Licences du moteur libre libopenmpt et dépendances</summary><pre style="white-space:pre-wrap;font-size:11px" id="licensesText"></pre></details>
-</main></div><script>
+<footer>KYRONEXT TRACKER V5 • libopenmpt 0.8.10 / Paula • MANIX • entièrement hors ligne • format historique 31 instruments / 4 canaux / 64 lignes • <button id="adfShow" style="min-height:20px;padding:2px 5px">PISTES ADF</button> <button id="licensesBtn" style="min-height:20px;padding:2px 5px">LICENCES</button></footer><details id="licensesPanel" hidden class="panel"><summary>Licences du moteur libre libopenmpt et dépendances</summary><pre style="white-space:pre-wrap;font-size:11px" id="licensesText"></pre></details>
+</main></div>
+<dialog id="adfDialog" aria-labelledby="adfTitle"><h2 id="adfTitle">LECTEUR DE DISQUETTES / PLAYLIST</h2><p>Les fichiers restent uniquement sur ton appareil. Ouvre ou dépose un .MOD / .ADF : seuls les MOD 4 canaux complets sont acceptés, sans décompression de jeux ni reconstruction.</p>
+<div class="adfbar"><button id="adfImport">IMPORTER</button><button id="adfClear">VIDER LISTE</button><button id="adfClose">FERMER</button></div><span id="adfCount"></span>
+<select id="adfPlaylist" size="7" aria-label="Pistes locales"></select><div class="adfbar"><button id="adfPrev">◀</button><button id="adfNext">▶</button><button id="adfLoad">CHARGER</button><button id="adfPlay">▶ LIRE</button><button id="adfSave">↓ EXTRACTION EXACTE .MOD</button></div>
+<pre id="adfReport" role="status">Aucune disquette sélectionnée.</pre></dialog><script>
 (function(global){
 let wasmMem; global.KyronextPaula=new Promise((resolve,reject)=>{
  const libopenmpt={
@@ -275,7 +290,7 @@ $('record').onclick=()=>{edit=!edit;$('record').classList.toggle('on',edit);stat
 $('new').onclick=()=>{if(confirm('Créer un nouveau morceau ? Pense à exporter le morceau en cours.')){let p=parseMOD(demoBytes());p.title='KYRONEXT TRACKER';p.order=[0];p.patterns=[pattern()];setup(p);status('Morceau vierge, avec 12 instruments originaux.')}};
 $('demo').onclick=()=>{setup(parseMOD(demoBytes()));status('Démo originale KYRONEXT Noël chargée : 6 patterns / 12 instruments.')};
 $('open').onclick=()=>$('modfile').click();$('modfile').onchange=async e=>{try{let f=e.target.files[0];if(!f)return;setup(parseMOD(await f.arrayBuffer()));status('Module chargé : '+f.name)}catch(e){status(e.message,true)}finally{e.target.value=''}};
-$('save').onclick=()=>{try{project.title=$('title').value;let a=exportMOD(project);download(a,(project.title||'KYRONEXT').replace(/[^a-zA-Z0-9._ -]/g,'_')+'.mod','application/octet-stream');status('MOD M.K. exporté : '+a.length+' octets.')}catch(e){status(e.message,true)}};
+$('save').onclick=()=>{try{project.title=$('title').value;let a=exactUnedited(project,exportMOD(project));download(a,(project.title||'KYRONEXT').replace(/[^a-zA-Z0-9._ -]/g,'_')+'.mod','application/octet-stream');status('MOD M.K. exporté : '+a.length+' octets.')}catch(e){status(e.message,true)}};
 $('title').oninput=e=>project.title=e.target.value;$('master').oninput=e=>{if(master)master.gain.setTargetAtTime(Number(e.target.value)/100*.8,ctx.currentTime,.02)};
 $('bpm').onchange=e=>{bpm=CLAMP(e.target.value,32,255);e.target.value=bpm;let row=project.patterns[project.order[0]][0],c=row.find(c=>c.e===15&&c.a>31)||row.find(c=>!c.e&&!c.a);if(c){c.e=15;c.a=bpm;refreshGrid();status('Tempo enregistré en effet F'+hx(bpm)+' dans le premier pattern.')}else status('Tempo modifié pour la lecture. Place F'+hx(bpm)+' dans le premier pattern pour l’export.',true)};
 $('speed').onchange=e=>{speed=CLAMP(e.target.value,1,31);e.target.value=speed;let row=project.patterns[project.order[0]][0],c=row.find(c=>c.e===15&&c.a>0&&c.a<32)||row.find(c=>!c.e&&!c.a);if(c){c.e=15;c.a=speed;refreshGrid();status('Vitesse enregistrée : F'+hx(speed))}else status('Place F'+hx(speed)+' dans le premier pattern pour l’export.',true)};
@@ -374,7 +389,7 @@ function scopeDraw(left,right){
 }
 function halt(){playing=false;playGeneration++;if(processor){processor.onaudioprocess=null;try{processor.disconnect()}catch{}processor=null}if(liveModule){liveModule.close();liveModule=null}if(previewAudio){try{previewAudio.stop()}catch{}previewAudio=null}displayKey='';document.querySelectorAll('.meter i').forEach(m=>m.style.width='0');document.querySelectorAll('tr.current').forEach(x=>x.classList.remove('current'));scopeDraw(new Float32Array(10),new Float32Array(10));visualsReset()}
 function selectedProfile(){return $('paulaProfile').value||'a500'}
-function moduleBytesFor(m){project.title=$('title').value;if(m==='pattern'){const p={...project,order:[0],patterns:[project.patterns[pindex].map(r=>r.map(c=>({...c})))]};let first=p.patterns[0][0];let rc=first.find(c=>c.e===15&&c.a>31)||first.find(c=>!c.e&&!c.a);if(rc){rc.e=15;rc.a=CLAMP($('bpm').value,32,255)}let sc=first.find(c=>c.e===15&&c.a>0&&c.a<32)||first.find(c=>!c.e&&!c.a);if(sc){sc.e=15;sc.a=CLAMP($('speed').value,1,31)}return exportMOD(p)}return exportMOD(project)}
+function moduleBytesFor(m){project.title=$('title').value;if(m==='pattern'){const p={...project,order:[0],patterns:[project.patterns[pindex].map(r=>r.map(c=>({...c})))]};let first=p.patterns[0][0];let rc=first.find(c=>c.e===15&&c.a>31)||first.find(c=>!c.e&&!c.a);if(rc){rc.e=15;rc.a=CLAMP($('bpm').value,32,255)}let sc=first.find(c=>c.e===15&&c.a>0&&c.a<32)||first.find(c=>!c.e&&!c.a);if(sc){sc.e=15;sc.a=CLAMP($('speed').value,1,31)}return exportMOD(p)}return exactUnedited(project,exportMOD(project))}
 async function start(m){halt();const my=playGeneration,displayPattern=pindex;audio();try{
  const api=paulaAPI||await globalThis.KyronextPaula;if(my!==playGeneration)return;mode=m;
  liveModule=api.open(moduleBytesFor(m),selectedProfile(),-1,m==='pattern'?0:position);
@@ -415,5 +430,203 @@ screenLayout();
 
 let init=parseMOD(demoBytes());init.title='KYRONEXT TRACKER';init.order=[0];init.patterns=[pattern()];setup(init);
 // Test hooks for local verification, no network or data collection.
+/* KYRONEXT Tracker V5: bounded, read-only local ADF parser.
+   Layout references: https://adflib.github.io/FAQ/adf_info.html
+   Only complete, supported, structurally valid MOD files or exact contiguous MOD byte slices. */
+(function(g){
+ 'use strict';
+ const SIGS=new Set(['M.K.','M!K!','4CHN','FLT4']);
+ const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+ const txt=(a,o,n)=>String.fromCharCode(...a.subarray(o,o+n));
+ const clean=(s)=>s.replace(/[\x00-\x1f\x7f]/g,'').trim();
+ const view=(a)=>new DataView(a.buffer,a.byteOffset,a.byteLength);
+ function inspectMOD(bytes,start=0,exact=false){
+  const a=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes);
+  if(!Number.isInteger(start)||start<0||start+1084>a.length)return null;
+  const d=view(a),sig=txt(a,start+1080,4);if(!SIGS.has(sig))return null;
+  const count=a[start+950],restart=a[start+951];if(!count||count>128||restart>127&&restart!==255)return null;
+  let max=0;for(let i=0;i<count;i++){const p=a[start+952+i];if(p>=128)return null;max=Math.max(max,p)}
+  // The tracker supports 4 channels and active pattern order only; reject ambiguous unused-pattern layouts.
+  for(let i=count;i<128;i++)if(a[start+952+i]>max)return null;
+  const patEnd=start+1084+(max+1)*1024;
+  if(patEnd>a.length)return null;
+  let lengths=[],sampleBytes=0,used=0;
+  for(let i=0;i<31;i++){
+   const off=start+20+i*30,len=d.getUint16(off+22)*2,f=a[off+24],vol=a[off+25],loop=d.getUint16(off+26)*2,loopLen=d.getUint16(off+28)*2;
+   if(f>15||vol>64||loopLen>2&&(loop>=len||loop+loopLen>len)||!len&&loop>0||len&&loop>len)return null;
+   lengths.push(len);sampleBytes+=len;
+  }
+  const end=patEnd+sampleBytes;if(!sampleBytes||end>a.length||exact&&end!==a.length)return null;
+  let playing=0;
+  for(let i=start+1084;i<patEnd;i+=4){const period=((a[i]&15)<<8)|a[i+1],inst=(a[i]&240)|(a[i+2]>>4);
+   if(inst>31||period&&(period<28||period>1712))return null;
+   if(period){playing++;if(inst&&lengths[inst-1])used++}
+  }
+  if(!playing||!used)return null;
+  let nonzero=false;for(let i=patEnd;i<end;i++)if(a[i]){nonzero=true;break}if(!nonzero)return null;
+  return {sig,length:end-start,title:clean(txt(a,start,20).split('\0')[0]),patterns:max+1,orders:count,samples:lengths.filter(Boolean).length};
+ }
+ function readADF(input){
+  const a=input instanceof Uint8Array?input:new Uint8Array(input),r={tracks:[],diagnostics:[],format:'RAW',files:0,rejected:0,markers:0};
+  if(![901120,1763328,1802240].includes(a.length))throw Error('ADF invalide : 901 120, 1 802 240 (DD/HD) ou 1 763 328 octets attendus (image complète).');
+  if(a.length===1763328)r.diagnostics.push('Taille 1 763 328 octets : géométrie non standard, validation stricte des structures avant toute lecture.');
+  const n=a.length/512,d=view(a),u=(b,o)=>d.getUint32(b*512+o),i=(b,o)=>d.getInt32(b*512+o),inBounds=b=>Number.isInteger(b)&&b>=2&&b<n;
+  const check=b=>{if(!inBounds(b))return false;let s=0;for(let o=0;o<512;o+=4)s=(s+u(b,o))>>>0;return s===0};
+  const block=(b)=>a.subarray(b*512,b*512+512);
+  const equalTrack=(x)=>r.tracks.some(t=>same(t.bytes,x));
+  const add=(bytes,source,meta)=>{if(!equalTrack(bytes))r.tracks.push({...meta,source,bytes:bytes.slice()})};
+  const scan=(data,source,wholeFile=false)=>{
+   const direct=inspectMOD(data,0,true);if(direct){add(data,source,direct);return}
+   // Do not recover partial data from a named MOD whose header or samples are malformed.
+   if(wholeFile&&/\.mod$/i.test(source)){r.rejected++;return}
+   for(let p=1080;p+4<=data.length;p++){
+    if(data[p]!==77&&data[p]!==52&&data[p]!==70)continue;const sig=txt(data,p,4);if(!SIGS.has(sig))continue;
+    r.markers++;const st=p-1080,m=inspectMOD(data,st,false);if(m){add(data.subarray(st,st+m.length),source+' @'+st,m);p=st+m.length-1}else r.rejected++;
+   }
+  };
+  const boot=txt(a,0,3),flag=a[3],mid=n/2,rootLike=b=>inBounds(b)&&i(b,0)===2&&i(b,508)===1;
+  let root=0,corrupt=false;
+  if(boot==='DOS'&&flag<=5){
+   const bootRoot=d.getUint32(8),candidates=[mid,...(inBounds(bootRoot)&&bootRoot!==mid?[bootRoot]:[])];
+   for(const b of candidates){if(rootLike(b)){if(check(b)&&u(b,12)===72){root=b;break}else corrupt=true}}
+  }
+  if(root){
+   const ofs=(flag&1)===0;r.format=ofs?'AmigaDOS OFS':'AmigaDOS FFS';
+   const visited=new Set([root]),owned=new Set([root,0,1]),queue=[{dir:root,path:'',depth:0}],pendingFiles=[];
+   let damaged=0;
+   // Traverse active directories only. Never follow links, cache entries, deleted records or arbitrary pointers.
+   while(queue.length){const q=queue.shift(),entries=72;
+    if(q.depth>=64){damaged++;continue}
+    for(let k=0;k<entries;k++){let b=u(q.dir,24+k*4),walk=0;
+     while(b){
+      if(!inBounds(b)||visited.has(b)||++walk>n||!check(b)||i(b,0)!==2||u(b,4)!==b||u(b,500)!==q.dir){damaged++;break}
+      visited.add(b);owned.add(b);const chain=u(b,496),sec=i(b,508),nameLen=block(b)[432];
+      if(!nameLen||nameLen>30){damaged++;b=chain;continue}
+      const name=clean(txt(block(b),433,nameLen));
+      if(!name||name.includes('/')||name.includes(':')){damaged++;b=chain;continue}
+      const path=q.path? q.path+'/'+name:name;
+      if(sec===2){queue.push({dir:b,path,depth:q.depth+1})}else if(sec===-3){pendingFiles.push({b,path})}
+      b=chain;
+     }
+    }
+   }
+   for(const f of pendingFiles){
+    const len=u(f.b,324),cap=ofs?488:512,expected=Math.ceil(len/cap);
+    if(!len)continue;
+    if(len>a.length||expected>n-2){damaged++;continue}
+    let current=f.b,dp=[],meta=new Set([f.b]);let bad=false;
+    while(true){
+     const isHead=current===f.b;
+     if(!check(current)||i(current,0)!==(isHead?2:16)||u(current,4)!==current||i(current,508)!==-3||!isHead&&u(current,500)!==f.b){bad=true;break}
+     const cnt=u(current,8),remaining=expected-dp.length;if(!cnt||cnt>72||cnt!==Math.min(remaining,72)){bad=true;break}
+     for(let k=0;k<cnt;k++){
+      const b=u(current,308-k*4);if(!inBounds(b)||owned.has(b)||meta.has(b)||dp.includes(b)){bad=true;break} dp.push(b)
+     }
+     if(bad)break;
+     const ext=u(current,504);
+     if(dp.length===expected){if(ext)bad=true;break}
+     if(!inBounds(ext)||owned.has(ext)||meta.has(ext)||dp.includes(ext)){bad=true;break}
+     meta.add(ext);current=ext;
+    }
+    if(!bad&&dp.length===expected&&ofs&&u(f.b,16)!==dp[0])bad=true;
+    const data=new Uint8Array(len);let pos=0;
+    if(!bad&&dp.length===expected){
+     for(let k=0;k<dp.length;k++){
+      let b=dp[k],take=Math.min(cap,len-pos);
+      if(ofs){if(!check(b)||i(b,0)!==8||u(b,4)!==f.b||u(b,8)!==k+1||u(b,12)!==take||u(b,16)!==(dp[k+1]||0)){bad=true;break} data.set(block(b).subarray(24,24+take),pos)}
+      else data.set(block(b).subarray(0,take),pos);
+      pos+=take;
+     }
+    }else bad=true;
+    if(bad||pos!==len){damaged++;continue}
+    for(const b of dp)owned.add(b);for(const b of meta)owned.add(b);
+    r.files++;scan(data,f.path,true);
+   }
+   r.diagnostics.push(r.format+' : '+r.files+' fichier(s) complet(s) lu(s). FFS : les blocs de données ne possèdent pas de checksum individuel.');
+   if(damaged)r.diagnostics.push(damaged+' structure(s) invalide(s) ou incomplète(s), ignorée(s). Aucun assemblage de secteur perdu.');
+   // Raw scanning on a recognized filesystem risks interpreting filesystem metadata or deleted files as sample bytes.
+   // Search complete logical files only, including a contiguous module within a non-MOD file.
+  }else if(corrupt){
+   r.format='AmigaDOS endommagé';r.diagnostics.push('Racine AmigaDOS non valide : lecture prudente arrêtée, aucune récupération de secteurs.');
+  }else{
+   r.diagnostics.push('Pas de système AmigaDOS OFS/FFS reconnu : recherche de MOD complets contigus uniquement (aucune décompression ni reconstruction).');
+   scan(a,'Image ADF brute');
+  }
+  if(!r.tracks.length)r.diagnostics.push('0 piste MOD standard complète trouvée. Une ADF est une image disquette ; le format propriétaire/compressé peut nécessiter un lecteur du jeu. Fournis un MOD complet.');
+  return r;
+ }
+ const api={inspectMOD,readADF,same};
+ g.KyronextADF=api;if(typeof module==='object'&&module.exports)module.exports=api;
+})(globalThis);
+
+/* V5 ADF UX: all data local to the document, no requests or persistence. */
+const adfSources=new WeakMap(),adfPlaylist=[];
+let adfBusy=false;
+const adfDialog=$('adfDialog'),adfList=$('adfPlaylist');
+function exactUnedited(p,edited){const src=adfSources.get(p);return src&&KyronextADF.same(src.baseline,edited)?src.raw:edited}
+function safeFileName(name){return (name||'Module').replace(/[^a-zA-Z0-9._ -]/g,'_').replace(/\.mod$/i,'').slice(0,100)+'.mod'}
+function displayADF(){
+ const current=adfList.value;adfList.replaceChildren();
+ for(const [idx,p] of adfPlaylist.entries()){
+  const opt=new Option((idx+1)+'. '+(p.title||p.name)+' • '+p.bytes.length+' o • '+p.source,idx);adfList.add(opt);
+ }
+ if(adfPlaylist.length)adfList.value=adfPlaylist[Number(current)]?current:'0';
+ $('adfCount').textContent=adfPlaylist.length+' piste(s) en mémoire locale';
+ for(const id of ['adfLoad','adfPlay','adfSave','adfPrev','adfNext'])$(id).disabled=adfPlaylist.length===0;
+}
+function showADF(){displayADF();if(!adfDialog.open)adfDialog.showModal()}
+function selectedADF(){return adfPlaylist[Number(adfList.value)]}
+function loadExact(p,playNow){
+ const parsed=parseMOD(p.bytes);setup(parsed);
+ adfSources.set(parsed,{raw:p.bytes.slice(),baseline:exportMOD(parsed)});
+ status('Piste locale chargée : '+(p.title||p.name)+' • octets originaux conservés tant que non modifiée.');
+ if(adfDialog.open)adfDialog.close();if(playNow)start('song')
+}
+$('adfShow').onclick=showADF;
+$('adfClose').onclick=()=>adfDialog.close();
+$('adfImport').onclick=()=>$('modfile').click();
+$('adfLoad').onclick=()=>{try{let p=selectedADF();if(p)loadExact(p,false)}catch(e){status(e.message,true)}};
+$('adfPlay').onclick=()=>{try{let p=selectedADF();if(p)loadExact(p,true)}catch(e){status(e.message,true)}};
+$('adfSave').onclick=()=>{let p=selectedADF();if(p)download(p.bytes,safeFileName(p.title||p.name),'application/octet-stream')};
+$('adfClear').onclick=()=>{adfPlaylist.length=0;displayADF();$('adfReport').textContent='Liste locale vidée. Le morceau déjà chargé reste disponible.'};
+$('adfPrev').onclick=()=>{if(adfPlaylist.length)adfList.value=String((Number(adfList.value)-1+adfPlaylist.length)%adfPlaylist.length)};
+$('adfNext').onclick=()=>{if(adfPlaylist.length)adfList.value=String((Number(adfList.value)+1)%adfPlaylist.length)};
+adfList.ondblclick=$('adfLoad').onclick;
+function insertTrack(p){if(adfPlaylist.some(x=>KyronextADF.same(x.bytes,p.bytes)))return false;if(adfPlaylist.length>=128||adfPlaylist.reduce((n,x)=>n+x.bytes.length,0)+p.bytes.length>32*1024*1024)throw Error('Playlist pleine (128 pistes ou 32 Mio). Vide-la pour importer davantage.');adfPlaylist.push(p);return true}
+async function importLocalTrackerFiles(files){
+ if(adfBusy)return;adfBusy=true;let report=[],added=0,adfSeen=false,singleMod=null;
+ try{
+  const list=Array.from(files).slice(0,32);if(files.length>32)report.push('32 fichiers maximum par import.');
+  for(const f of list){
+   try{
+    if(!/\.(adf|mod)$/i.test(f.name)){report.push(f.name+' : format non pris en charge.');continue}
+    const isADF=/\.adf$/i.test(f.name);if(isADF)adfSeen=true;
+    if(f.size>2*1024*1024)throw Error('Fichier trop volumineux pour cet import local (2 Mio).');
+    const data=new Uint8Array(await f.arrayBuffer());
+    if(isADF){
+     const result=KyronextADF.readADF(data);let n=0;
+     for(const track of result.tracks){const path=f.name+' : '+track.source;
+      // A second independent validation by the existing tracker parser. ADF results remain byte-exact.
+      parseMOD(track.bytes);if(insertTrack({name:track.title||'Piste ADF',title:track.title,source:path,bytes:track.bytes})){n++;added++}
+     }
+     report.push(f.name+' : '+result.tracks.length+' piste(s) valide(s), '+n+' nouvelle(s).\n'+result.diagnostics.join('\n')+(result.rejected?'\n'+result.rejected+' marqueur(s) ou fichiers invalides ignorés.':''));
+    }else{
+     // Preserve V4 direct MOD import workflow. Raw extraction has stricter validation.
+     const p=parseMOD(data);const track={name:f.name,title:p.title,source:f.name,bytes:data};
+     if(list.length===1){singleMod=track;report.push(f.name+' : MOD chargé.')}
+     else if(insertTrack(track)){added++;report.push(f.name+' : MOD ajouté.')}
+    }
+   }catch(e){report.push(f.name+' : '+e.message)}
+  }
+  $('adfReport').textContent=report.join('\n\n')||'Aucun fichier sélectionné.';
+  if(singleMod&&!adfSeen){loadExact(singleMod,false);return}
+  showADF();status(added?'Import local : '+added+' nouvelle(s) piste(s).':'Import terminé : 0 nouvelle piste. Voir le diagnostic.',!added);
+ }finally{adfBusy=false}
+}
+$('modfile').onchange=async e=>{try{await importLocalTrackerFiles(e.target.files)}finally{e.target.value=''}};
+window.addEventListener('dragover',e=>{if(Array.from(e.dataTransfer?.types||[]).includes('Files'))e.preventDefault()});
+window.addEventListener('drop',e=>{if(e.dataTransfer?.files?.length){e.preventDefault();importLocalTrackerFiles(e.dataTransfer.files)}});
+displayADF();
+
 window.KyronextTracker={parseMOD,exportMOD,decodeDemo:demoBytes,getProject:()=>project,load:setup};
 </script></body></html>
