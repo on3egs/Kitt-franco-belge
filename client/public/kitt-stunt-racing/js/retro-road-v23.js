@@ -242,7 +242,10 @@ function render(target,f,now,reduced,state){
   }else if(item.kind==='spm'){
    let bw=s*.91,bh=s*.56;rect(x-bw/2,y-bh,bw,bh,'#132b43');rect(x-bw/2,y-bh,bw,1,'#70e1e8');rect(x-bw/2,y-bh,1,bh,'#70e1e8');rect(x+bw/2-1,y-bh,1,bh,'#f9d27b');rect(x-bw/2,y-1,bw,1,'#f9d27b');if(t>.13)txt('SPM',x,y-bh*.30,'#f4da83',Math.min(11,4+t*8),'center');
   }else if(item.kind==='pickup'){poly('#57e4f2',[[x,y-s*.32],[x+s*.2,y],[x,y+s*.32],[x-s*.2,y]]);rect(x-1,y-2,2,4,'#e1faff')}
-  else if(!spriteRear(x,y,s,route.curveAt(distance+look(t))<-.012?0:route.curveAt(distance+look(t))>.012?2:1,item.color))rear(x,y,s*1.5,s,item.color,false,false)}
+  else{let turn=route.curveAt(distance+look(t)),which=turn<-.012?0:turn>.012?2:1;g.globalAlpha=.38;g.fillStyle='#11191f';g.beginPath();g.ellipse(x,y+1,s*.60,Math.max(1,s*.08),0,0,Math.PI*2);g.fill();g.globalAlpha=1;
+   if(!spriteRear(x,y,s,which,item.color))rear(x,y,s*1.5,s,item.color,false,false);
+   if(night&&t>.24){let span=s*angles[which][2]/angles[which][3],pair=[[.45,.76],[.25,.75],[.24,.55]][which];for(let q of pair){g.globalAlpha=.45;rect(x+(q-.5)*span,y-s*.29,Math.max(1,s*.10),Math.max(1,s*.025),'#ff6650');g.globalAlpha=1}}
+  }}
 
  if(night){let t=.87,x=center(t)+f.lane*rw(t)*.26,y=roadY(t),beam=g.createLinearGradient(0,hor,0,y);beam.addColorStop(0,'rgba(255,235,174,0)');beam.addColorStop(.8,'rgba(255,235,174,.11)');beam.addColorStop(1,'rgba(255,235,174,.19)');g.fillStyle=beam;g.beginPath();g.moveTo(x-w*.055,y);g.lineTo(center(.27)-w*.10,roadY(.27));g.lineTo(center(.27)+w*.10,roadY(.27));g.lineTo(x+w*.055,y);g.closePath();g.fill()}
  if(view==='chase'){let t=.88,x=center(t)+f.lane*rw(t)*.26,y=roadY(t),lift=f.jumpTime>0?KXArcadePursuit.altitude(f.pursuit)*Math.min(40,h*.13):0,bodyY=y-lift+fx.bob,bodyH=carH*(1+(f.pursuit?.deploy||0)*.06),deploy=f.pursuit?.deploy||0;
