@@ -14,7 +14,7 @@ const themes=[
 ['#080e2d','#5f57a0','#3d406e','#242745','#676581','#373956','#b1c8ea',1,'ORBITE'],
 ['#1c3558','#f3a172','#9b6c71','#443b61','#82728d','#3a4358','#e3cda9',0,'FINALE']];
 const surf=document.createElement('canvas'),g=surf.getContext('2d',{alpha:false});
-let view='chase',quality='classic',prevLane=0,prevDistance=0,lean=0;
+let view='chase',quality='classic',prevLane=0,prevDistance=0,lean=0,camGrade=0,camYaw=0,camLevel=0;
 let fx={last:0,lane:0,dist:0,level:0,spin:0,slip:0,bob:0,markClock:0,puffClock:0,marks:[],puffs:[],grounded:true};
 try{let q=localStorage.getItem('kx24-quality');if(['classic','modern','detail'].includes(q))quality=q}catch(e){}
 const sourceSprite=new Image(),spriteFrames=new Map(),angles=[[49,610,676,350],[955,119,479,336],[814,610,673,350]];
@@ -181,11 +181,14 @@ function render(target,f,now,reduced,state){
  if(surf.width!==w||surf.height!==h){surf.width=w;surf.height=h}
  updateFx(f,now,state,reduced);
  const theme=themes[(Math.max(1,f.level)-1)%10],distance=f.distance,night=theme[7],route=RacerTracks.arcadeRoute(f.level),origin=route.at(distance);
- const grade=clamp((route.at(distance+35).y-route.at(distance-10).y)/45,-.23,.23),hor=h*(.31-grade*.62),hill=grade;
+ const targetGrade=clamp((route.at(distance+32).y-route.at(distance-18).y)/50,-.23,.23);
+ const resetCamera=camLevel!==f.level||distance<prevDistance;camLevel=f.level;
+ camGrade=resetCamera?targetGrade:camGrade+(targetGrade-camGrade)*.16;
+ const grade=camGrade,hor=h*(.31-grade*.63),hill=grade;
  const look=t=>(.88-t)*180;
  // Sample the original circuit ahead in the camera tangent frame. The visual
  // road is curved by signed lateral displacement rather than repeated sine waves.
- const ahead=route.at(distance+13),behind=route.at(distance-10),headingYaw=Math.atan2(ahead.x-behind.x,ahead.z-behind.z),co=Math.cos(headingYaw),si=Math.sin(headingYaw),count=64,project=[];
+ const ahead=route.at(distance+13),behind=route.at(distance-10),headingYaw=Math.atan2(ahead.x-behind.x,ahead.z-behind.z),turnDelta=Math.atan2(Math.sin(headingYaw-camYaw),Math.cos(headingYaw-camYaw));camYaw=resetCamera?headingYaw:camYaw+turnDelta*.18;const co=Math.cos(camYaw),si=Math.sin(camYaw),count=64,project=[];
  for(let i=0;i<=count;i++){let t=i/count,d=look(t),v=route.at(distance+d),lat=(v.x-origin.x)*co-(v.z-origin.z)*si,scale=w*.58/Math.max(29,Math.abs(d)+18),x=w*.5+clamp(lat*scale,-w*.37,w*.37)*(1-t*.82);
    let y=hor+t*t*(h-hor)-clamp((v.y-origin.y)*h*.007,-h*.075,h*.075)*t*(1-t)*3.2;
    if(i)y=Math.max(project[i-1].y+.02,y);project.push({x,y});
