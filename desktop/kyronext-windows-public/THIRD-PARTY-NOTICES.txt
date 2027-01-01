@@ -1,0 +1,6 @@
+Python 3.13 : Python Software Foundation License, runtime/LICENSE.txt, https://www.python.org/downloads/source/
+Tcl/Tk : licences dans runtime/tcl et runtime/Lib/tkinter.
+pywin32 : licence upstream dans runtime/Lib/site-packages/pywin32-*.dist-info, https://github.com/mhammond/pywin32
+Windows Speech and .NET Framework are Windows components; not redistributed.
+
+Optional components downloaded by user: faster-whisper MIT https://github.com/SYSTRAN/faster-whisper ; model MIT https://huggingface.co/Systran/faster-whisper-tiny ; Piper GPL https://github.com/OHF-Voice/piper1-gpl ; SIWIS voice model card CC-BY 4.0 https://huggingface.co/rhasspy/piper-voices/blob/main/fr/fr_FR/siwis/medium/MODEL_CARD ; voice model card also downloaded with model. Dependencies retain their original licenses. Not included in this archive.

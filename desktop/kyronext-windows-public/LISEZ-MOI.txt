@@ -1,0 +1,23 @@
+# KYRONEXT By Manix - Edition publique Windows (candidate)
+Windows 10/11 64 bits. Lancer KYRONEXT.exe. Aucun micro actif avant un clic sur Parler.
+Le moteur vocal existant Windows Speech fonctionne localement avec les composants linguistiques francais (Parametres > Heure et langue).
+Calculatrice, Bloc-notes, Explorateur : commandes directes.
+Jeux et applications : nom exact d'un raccourci du menu Demarrer, executable local sans arguments, confirmation a l'ecran. Les jeux sans ce type de raccourci ne sont pas pris en charge.
+Impression : choix du fichier et confirmation, application Windows associee et imprimante configuree requises.
+Conversation locale : installer Ollama pour Windows depuis https://ollama.com/download/windows, puis lancer ollama pull qwen2.5:3b. Le modele peut etre change dans la fenetre. Ollama et ses poids ne sont pas inclus; ils sont telecharges a part. Le choix CPU/GPU depend du materiel et du moteur Ollama.
+Cette edition publique reprend l'adaptateur vocal local de KYRONEXT en l'isolant des outils prives. Les poids Whisper/Piper, voix personnalisees, configurations domestiques/vehicule et historiques ne sont pas distribues. La voix et la reconnaissance Windows Speech sont CPU; aucune promesse full-GPU pour cette version.
+A venir : transcription et synthese neuronales en continu, identification de locuteur, modele rapide de conversation et agent local avance avec confirmations.
+Aucun envoi de fichiers, action destructive ou controle vehicule. Les reponses LLM ne sont pas executees comme code.
+Le logiciel est un lanceur .NET compile avec moteur Python embarque. Source du projet fournie separement. Consultez les notices des dependances.
+Versions candidates : tests de routage hors interaction physique; test d'une installation sur un PC Windows vierge encore requis.
+
+## V2 - Modules voix IA facultatifs
+Choisir IA CPU ou IA CUDA, puis Installer voix IA. La fenetre console demande une confirmation avant de telecharger des paquets depuis PyPI et les modeles publics depuis Hugging Face. Internet n'est necessaire que pendant l'installation. Le mode Windows demeure utilisable sans ces telechargements. Rien n'est telecharge automatiquement au premier demarrage.
+Whisper tiny multilingual (MIT) https://huggingface.co/Systran/faster-whisper-tiny ; faster-whisper MIT https://github.com/SYSTRAN/faster-whisper .
+Voix SIWIS medium francaise : https://huggingface.co/rhasspy/piper-voices/blob/main/fr/fr_FR/siwis/medium/MODEL_CARD (fiche CC-BY 4.0). Le moteur Piper GPL est installe sur demande et utilise comme processus separe : https://github.com/OHF-Voice/piper1-gpl . Le moteur et les poids ne sont pas redistribues dans cet installateur.
+Le mode IA CPU utilise Whisper INT8 et Piper CPU. Le mode IA CUDA utilise CTranslate2 INT8 FLOAT32 et Piper ONNX CUDA; prevoir pilotes NVIDIA compatibles, CUDA 12 et cuDNN 9 (https://github.com/SYSTRAN/faster-whisper#gpu ). La branche GPU de Piper exige ONNX Runtime GPU (https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/API_PYTHON.md). Sur GPU anciens ou configurations incompatibles, CUDA peut echouer; selectionner IA CPU ou Windows. Aucune promesse de compatibilite GPU universelle. DirectML n'est pas configure dans cette edition. Diagnostic sans micro produit et transcrit un court fichier audio temporaire, sans le jouer. Les moteurs locaux de conversation et de voix sont independants. Le choix du GPU dans Ollama reste gere par Ollama.
+La voix neurale utilise un enregistrement par demande et un moteur lance pour chaque traitement, pas encore le streaming temps reel.
+
+Test developpement V2 : sur un PC disposant deja des moteurs et modeles publics, Piper a produit un fichier WAV (111660 octets, 1,63 s), Whisper a transcrit ce fichier (2,94 s, formulation approximative). Ni micro ni lecture physique. La procedure de telechargement depuis un PC vierge et le GPU n ont pas encore ete testes. Version beta.
+
+Licence KYRONEXT : utilisation personnelle gratuite, code consultable, droits reserves. Les modifications, la redistribution et la revente du code propre necessitent une autorisation ecrite, sous reserve des droits legaux. Le logiciel n est pas open source. Les composants tiers conservent leurs licences. Voir LICENCE-KYRONEXT.txt.
