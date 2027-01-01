@@ -1,0 +1,13 @@
+KYRONEXT By Manix — Licence de l'edition publique
+Copyright (c) 2027 KYRONEXT By Manix. Tous droits reserves.
+
+1. Utilisation gratuite
+Vous pouvez telecharger et utiliser gratuitement, a titre personnel, l'executable officiel de KYRONEXT By Manix. Aucun don n'est obligatoire.
+2. Code source consultable
+Le code source propre a KYRONEXT By Manix est fourni pour consultation. La mise a disposition publique du code ne constitue pas une licence libre ou open source.
+3. Droits reserves
+Sauf autorisation ecrite prealable de KYRONEXT By Manix ou exception imposée par la loi applicable, la modification, la redistribution, la revente ou la diffusion de versions modifiees du logiciel ou de son code propre n'est pas autorisee.
+4. Composants tiers
+Cette licence concerne uniquement le code et les elements propres a KYRONEXT By Manix. Elle n'affecte ni ne restreint les droits accordes par les licences des composants tiers (Python, Tcl/Tk, pywin32, moteurs et modeles optionnels, etc.). Les notices et licences d'origine restent applicables a ces composants. Consultez THIRD-PARTY-NOTICES.txt.
+5. Version beta
+Les fonctionnalites et la compatibilite materielle sont indiquees dans LISEZ-MOI.txt. Cette edition publique ne contient ni les configurations privees ni les poids des modeles neuronaux.

@@ -1,0 +1,10 @@
+Python 3.13 : Python Software Foundation License, runtime/LICENSE.txt, https://www.python.org/downloads/source/
+Tcl/Tk : licences dans runtime/tcl et runtime/Lib/tkinter.
+pywin32 : licence upstream dans runtime/Lib/site-packages/pywin32-*.dist-info, https://github.com/mhammond/pywin32
+Windows Speech and .NET Framework are Windows components; not redistributed.
+
+Optional components downloaded by user: faster-whisper MIT https://github.com/SYSTRAN/faster-whisper ; model MIT https://huggingface.co/Systran/faster-whisper-tiny ; Piper GPL https://github.com/OHF-Voice/piper1-gpl ; SIWIS voice model card CC-BY 4.0 https://huggingface.co/rhasspy/piper-voices/blob/main/fr/fr_FR/siwis/medium/MODEL_CARD ; voice model card also downloaded with model. Dependencies retain their original licenses. Not included in this archive.
+
+Qwen2.5 models and Ollama are downloaded separately by the user from https://ollama.com/library/qwen2.5 and https://ollama.com/download/windows with their own model-specific license terms. No model weights or Ollama binaries are redistributed. Windows PowerShell/WMI are Windows components; nvidia-smi is supplied by the existing NVIDIA driver and is not redistributed.
+
+Exact model selection: Qwen2.5 0.5B, 1.5B, 7B, 14B Instruct catalog variants, Apache-2.0, Copyright Alibaba Cloud. Official model pages: https://ollama.com/library/qwen2.5:0.5b ; https://ollama.com/library/qwen2.5:1.5b ; https://ollama.com/library/qwen2.5:7b ; https://ollama.com/library/qwen2.5:14b . Qwen2.5 3B (Qwen Research License) is intentionally excluded. Nothing from these models is bundled.
