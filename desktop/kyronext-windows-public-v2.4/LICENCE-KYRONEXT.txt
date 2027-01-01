@@ -1,0 +1,18 @@
+KYRONEXT By Manix — Licence de l'edition publique
+Copyright (c) 2027 KYRONEXT By Manix. Tous droits reserves.
+
+1. Utilisation gratuite
+Vous pouvez telecharger et utiliser gratuitement, a titre personnel, l'executable officiel de KYRONEXT By Manix. Aucun don n'est obligatoire.
+2. Code source consultable
+Le code source propre a KYRONEXT By Manix est fourni pour consultation. La mise a disposition publique du code ne constitue pas une licence libre ou open source.
+3. Droits reserves
+Sauf autorisation ecrite prealable de KYRONEXT By Manix ou exception imposée par la loi applicable, la modification, la redistribution, la revente ou la diffusion de versions modifiees du logiciel ou de son code propre n'est pas autorisee.
+4. Composants tiers
+Cette licence concerne uniquement le code et les elements propres a KYRONEXT By Manix. Elle n'affecte ni ne restreint les droits accordes par les licences des composants tiers (Python, Tcl/Tk, pywin32, moteurs et modeles optionnels, etc.). Les notices et licences d'origine restent applicables a ces composants. Consultez THIRD-PARTY-NOTICES.txt.
+5. Version beta
+Les fonctionnalites et la compatibilite materielle sont indiquees dans LISEZ-MOI.txt. Cette edition publique ne contient ni les configurations privees ni les poids des modeles neuronaux.
+
+6. Plateformes publiques
+Lors de la consultation d un depot GitHub public, les droits de consultation et de fork au sein du service decoulant de ses conditions restent applicables. Aucune licence generale supplementaire de modification, redistribution ou revente du code propre n est accordee en dehors de ces droits, sauf autorisation ecrite ou exception legale. Conditions : https://docs.github.com/en/site-policy/github-terms/github-terms-of-service
+7. Reservation des droits pour fouille et entrainement
+Pour les elements originaux proprietaires sur lesquels KYRONEXT By Manix detient les droits, aucune autorisation de fouille de textes et de donnees, collecte aux fins d entrainement de modeles, ou reutilisation pour entrainement ou evaluation de modeles n est accordee par cette licence. Cette reservation s applique dans la mesure permise par la loi, sous reserve des exceptions imperatives et des droits et conditions applicables de la plateforme. Elle ne modifie aucun droit relatif aux composants tiers, dependances ou modeles tiers. Voir RIGHTS-RESERVATION.txt et rights-reservation.json.

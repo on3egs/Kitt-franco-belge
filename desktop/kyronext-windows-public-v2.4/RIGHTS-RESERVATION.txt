@@ -1,0 +1,10 @@
+KYRONEXT By Manix
+RESERVATION DES DROITS — ELEMENTS PROPRIETAIRES UNIQUEMENT
+Copyright (c) 2027 KYRONEXT By Manix. Tous droits reserves.
+Usage personnel gratuit de l'executable officiel; code consultable.
+Aucune autorisation supplementaire de redistribution, modification ou revente.
+Aucune autorisation accordee par cette licence pour la fouille de textes et donnees (TDM), la collecte aux fins d'entrainement, l'entrainement ou l'evaluation de modeles sur les elements originaux proprietaires.
+Cette reservation est soumise au droit applicable, aux exceptions imperatives et aux conditions de la plateforme, y compris les droits de consultation et de fork au sein de GitHub.
+Les droits, restrictions et licences des composants tiers restent inchanges.
+Voir LICENCE-KYRONEXT.txt et THIRD-PARTY-NOTICES.txt.
+Cette mention n'est ni un mecanisme technique de blocage ni une garantie contre tous les usages.

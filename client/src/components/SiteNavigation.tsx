@@ -4,7 +4,7 @@ import LangSelector from "./LangSelector";
 import { useLanguage } from "@/contexts/LanguageContext";
 
 export const SITE_LINKS: { href: string; label: string; detail: string; keywords?: string }[] = [
-  { href: "/kyronext-windows/index.html?v=2.3", label: "KYRONEXT · Assistant Windows", detail: "Téléchargement gratuit, IA locale, voix et commandes", keywords: "assistant IA locale windows ollama qwen téléchargement installateur Manix" },
+  { href: "/kyronext-windows/index.html?v=2.4", label: "KYRONEXT · Assistant Windows", detail: "Téléchargement gratuit, IA locale, voix et commandes", keywords: "assistant IA locale windows ollama qwen téléchargement installateur Manix" },
   { href: "/kyronext-grand-tour-windows/", label: "Grand Tour · Jeu Windows", detail: "Installer ou emporter le jeu KITT/KARR · By Manix", keywords: "windows installer télécharger portable knight rider stunt grand tour jeu" },
   { href: "/kyronext-legacy/", label: "Legacy Transmission · Amiga & archives", detail: "KITT, KARR, Atomium, rock tracker et huit capsules mémoire · By Manix", keywords: "demo démo amiga atari 3d rock skid row fairlight paradox quartex trsi razor anarchy d-mob" },
   { href: "/kyronext-midnight/", label: "Midnight Disk · Démo 1990", detail: "KITT, KARR, 3D rétro et musique chiptune · By Manix", keywords: "amiga demo démo manix 1990 demoscene kitt karr musique" },
@@ -41,7 +41,7 @@ export const SITE_LINKS: { href: string; label: string; detail: string; keywords
   { href: "/#contact", label: "Contact", detail: "Échanger avec KITT Franco-Belge" },
 ];
 
-const MENU_GROUPS: [string, string[]][] = [["Logiciels et jeux", ["/kyronext-windows/index.html?v=2.3", "/guide-logiciels/", "/jeux/", "/outils", "/kyronext-os/", "/kyronex/", "/nouveautes/"]], ["Communauté", ["/#histoire", "/#services", "/videos", "/communaute-pontiac", "/salon-kitt", "/musique", "/documents", "/karr", "/soumettre", "/soutenir/", "/#contact"]], ["Démos et archives", ["/kyronext-legacy/", "/kyronext-midnight/"]]];
+const MENU_GROUPS: [string, string[]][] = [["Logiciels et jeux", ["/kyronext-windows/index.html?v=2.4", "/guide-logiciels/", "/jeux/", "/outils", "/kyronext-os/", "/kyronex/", "/nouveautes/"]], ["Communauté", ["/#histoire", "/#services", "/videos", "/communaute-pontiac", "/salon-kitt", "/musique", "/documents", "/karr", "/soumettre", "/soutenir/", "/#contact"]], ["Démos et archives", ["/kyronext-legacy/", "/kyronext-midnight/"]]];
 
 export default function SiteNavigation() {
   const [open, setOpen] = useState(false);
